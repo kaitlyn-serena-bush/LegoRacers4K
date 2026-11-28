@@ -163,8 +163,9 @@ void PowerupProjectile::LaunchAtRacer(
 		GolVec3 sweepOld3;
 		sweepOld3 = *target;
 		scaledVelocity.m_x = targetVelocity.m_x * durationMs;
-		scaledVelocity.m_y = targetVelocity.m_y * durationMs;
-		LegoFloat sweepOld4 = targetVelocity.m_z * durationMs;
+		scaledVelocity.m_y = GOL_MUL(targetVelocity.m_y, durationMs);
+		LegoFloat sweepOld4 = targetVelocity.m_z;
+		sweepOld4 *= durationMs;
 		scaledVelocity.m_z = sweepOld4;
 		sweepOld3 += scaledVelocity;
 		racerDirection = p_racer->m_physics.m_facingDirection;
