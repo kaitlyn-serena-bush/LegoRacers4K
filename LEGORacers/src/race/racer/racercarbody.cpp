@@ -1514,9 +1514,10 @@ next3:
 		LegoFloat dot = GolCameraBase::Dot2(&m_velocity, &sn);
 		if (dot < 0.0f) {
 			if (dot < -g_landingBounceThreshold) {
-				LegoFloat scaled = dot * g_landingBounceScale;
-				m_contactCount = 0;
+				LegoFloat scaled = g_landingBounceScale;
+				scaled *= dot;
 				m_velocity.m_z -= scaled;
+				m_contactCount = 0;
 
 				for (entry = m_wheelProbes; entry < entriesEnd; entry++) {
 					entry->m_flags &= ~WheelProbe::c_flagContact;
