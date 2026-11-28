@@ -460,6 +460,12 @@ void MenuManager::UnloadMenuImages()
 	}
 }
 
+// Copies one save record; the size is a parameter, so the count is loaded before the addresses.
+inline void CopySaveRecord(void* p_dest, const void* p_src, LegoU32 p_size)
+{
+	::memcpy(p_dest, p_src, p_size);
+}
+
 // FUNCTION: LEGORACERS 0x0042d0e0
 void MenuManager::InitializeSaveSystem()
 {
@@ -495,8 +501,7 @@ void MenuManager::InitializeSaveSystem()
 		i = 0;
 		do {
 			SaveRecordList::Record* record = m_gameContext.m_saveSystem.GetSessionSave().AllocateRecord();
-			savePad:; // scratch: scheduler-phase label (N287)
-			::memcpy(record->m_data, m_gameContext.m_context->m_saveRecords[i], sizeof(m_gameContext.m_context->m_saveRecords[i]));
+			CopySaveRecord(record->m_data, m_gameContext.m_context->m_saveRecords[i], sizeof(m_gameContext.m_context->m_saveRecords[i]));
 			i++;
 		} while (i < m_gameContext.m_context->m_saveRecordCount);
 	}
@@ -705,7 +710,7 @@ void MenuManager::PrepareRaceContext()
 
 	for (saveIndex = 0; saveIndex < m_gameContext.m_saveSystem.GetSessionSave().GetRecordCount(); saveIndex++) {
 		SaveRecordList::Record* record = m_gameContext.m_saveSystem.GetSessionSave().GetRecord(saveIndex);
-		::memcpy(context->m_saveRecords[saveIndex], record->m_data, sizeof(context->m_saveRecords[saveIndex]));
+		CopySaveRecord(context->m_saveRecords[saveIndex], record->m_data, sizeof(context->m_saveRecords[saveIndex]));
 	}
 	SaveGame* session = &m_gameContext.m_saveSystem.GetSessionSave();
 	context->m_saveRecordCount = session->GetRecordCount();
