@@ -708,7 +708,7 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 						ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
 						outputIndices[outputCount] = generatedIndex;
 						ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
-						LegoFloat amount = (1.0f - (previous->m_projected.m_x.m_float)) /
+						LegoFloat amount = (1.0f - previous->m_projected.m_x.m_float) /
 										   (current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float);
 						generatedIndex++;
 						clipped->m_projected.m_x.m_float = g_decalMaxTextureCoordinate;
@@ -755,16 +755,14 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 					LegoU32 currentOutside = inputFlags[i] & c_clipYMinFlag;
 
 					if (currentOutside ^ previousOutside) {
-						ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
-						outputIndices[outputCount] = generatedIndex;
 						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
 						ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
+						outputIndices[outputCount] = generatedIndex;
+						ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
 						LegoFloat amount = (previous->m_projected.m_y.m_float - 0.0f) /
 										   (previous->m_projected.m_y.m_float - current->m_projected.m_y.m_float);
 						generatedIndex++;
 						clipped->m_projected.m_y.m_float = 0.0f;
-						outputFlags[outputCount] = 0;
-						outputCount++;
 						GolVec3 delta = (current->m_position - previous->m_position) * amount;
 						clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
 						clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
@@ -772,6 +770,8 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 						clipped->m_projected.m_x.m_float =
 							(current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float) * amount +
 							previous->m_projected.m_x.m_float;
+						outputFlags[outputCount] = 0;
+						outputCount++;
 					}
 
 					if (!currentOutside) {
