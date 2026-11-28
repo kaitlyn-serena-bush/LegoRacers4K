@@ -8,6 +8,8 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 
+#include <miniwin/miniwinapp.h>
+
 DECOMP_SIZE_ASSERT(OptionsScreenBase, 0x51ac)
 
 // FUNCTION: LEGORACERS 0x004829a0
@@ -587,11 +589,8 @@ void OptionsScreenBase::ShowMainButtons()
 		m_rowTitleStrings[3].CopyFromBufSelection(m_rowTitleBuffers[3], static_cast<undefined2>(length + 1));
 		m_backButton.SetText(&m_rowTitleStrings[3]);
 	}
-	// MAIN MENU is centred on the screen.
-	{
-		const Rect* backRect = m_backButton.GetRect();
-		PlaceAt(&m_backButton, 320 - ((backRect->m_right - backRect->m_left) >> 1), c_backTop);
-	}
+	// MAIN MENU sits in the bottom-left corner of the (wide) screen, as on every menu.
+	PlaceAt(&m_backButton, 3 - MiniwinGetWideExtra(), 418);
 }
 
 // FUNCTION: LEGORACERS 0x00483640

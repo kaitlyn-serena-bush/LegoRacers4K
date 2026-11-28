@@ -6,6 +6,7 @@
 #include "menu/menuscreenid.h"
 
 #include <SDL3/SDL.h>
+#include <miniwin/miniwinapp.h>
 
 DECOMP_SIZE_ASSERT(PickRacerScreen, 0x4c8c)
 
@@ -105,8 +106,12 @@ void PickRacerScreen::LayoutCentered()
 	m_sceneViews[0].RefreshViewport();
 	PlaceWidget(&m_nameSelectors[0], centerX(&m_nameSelectors[0]), 364);
 	m_controlsButton.ClearFlags(2);
-	PlaceWidget(&m_backButton, 3, 418);
-	PlaceWidget(&m_startButton, 640 - 3 - (m_startButton.GetRect()->m_right - m_startButton.GetRect()->m_left), 418);
+	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real corners
+	PlaceWidget(
+		&m_startButton,
+		640 - 3 + MiniwinGetWideExtra() - (m_startButton.GetRect()->m_right - m_startButton.GetRect()->m_left),
+		418
+	);
 }
 
 // [library:input] Points p_string at p_buffer holding p_text.

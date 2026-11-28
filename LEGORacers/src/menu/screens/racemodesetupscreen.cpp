@@ -8,6 +8,7 @@
 #include "race/data/racenameentry.h"
 #include "save/savesystem.h"
 
+#include <miniwin/miniwinapp.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(RaceModeSetupScreen, 0x2e60)
@@ -200,7 +201,8 @@ void RaceModeSetupScreen::LayoutCentered()
 	m_startButton.HideImage();
 	Rect start = *m_borderFrame.GetRect();
 	m_startButton.SetRect(&start);
-	PlaceWidget(&m_backButton, 3, 418);
+	m_previewStartButton = &m_startButton;                      // [library:input]
+	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 
 	// Time Trial: the best time sits under the preview, left-aligned with it (the arrows now
 	// fill its sides): record type on one line, holder and time on the next.

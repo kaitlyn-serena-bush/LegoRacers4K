@@ -4,6 +4,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreenid.h"
 
+#include <miniwin/miniwinapp.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(GarageScreen, 0x6410)
@@ -126,9 +127,10 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 			MoveBy(button, -20);
 		}
 		Rect rect = *m_backButton.GetRect();
-		rect.m_right += 3 - rect.m_left;
+		LegoS32 left = 3 - MiniwinGetWideExtra(); // the screen's real left edge
+		rect.m_right += left - rect.m_left;
 		rect.m_bottom += 418 - rect.m_top;
-		rect.m_left = 3;
+		rect.m_left = left;
 		rect.m_top = 418;
 		m_backButton.SetRect(&rect);
 	}

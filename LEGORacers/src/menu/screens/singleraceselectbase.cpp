@@ -4,6 +4,7 @@
 #include "core/gol.h"
 #include "golanimatedentity.h"
 #include "golhashtable.h"
+#include "input/inputdevice.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/widgets/visualstatecolor.h"
@@ -416,4 +417,51 @@ LegoBool32 SingleRaceSelectBase::NavigateModeSwitch()
 	m_context->m_menuStack.Pop();
 	m_context->m_menuStack.Push(menu);
 	return TRUE;
+}
+
+// [library:input] LegoRacers4K: the race screens have no OK button. Enter, keypad Enter or gamepad A
+// starts from any focus, and so does a click on the preview. Like the menu buttons, it acts on the
+// release, so the release does not reach the next screen.
+LegoBool32 SingleRaceSelectBase::HandleKeyDown(
+	MenuWidget* p_root,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
+{
+	MenuTextButton* start = m_previewStartButton;
+	if (!m_navPending && start && !p_event->m_isRepeat && (start->GetStateFlags() & MenuIcon::c_flagEnabled)) {
+		LegoU32 key = p_event->m_keyCode;
+		LegoBool32 go = key == (InputDevice::c_sourceKeyboard | 0x1c) ||
+						key == (InputDevice::c_sourceKeyboard | 0x9c) ||
+						key == (InputDevice::c_sourceJoystickButton | 0);
+		if (key == InputDevice::c_sourceMouse) {
+			const Rect* frame = m_borderFrame.GetGlobalRect();
+			LegoS32 x = static_cast<LegoS32>(p_x);
+			LegoS32 y = static_cast<LegoS32>(p_y);
+			go = x >= frame->m_left && x < frame->m_right && y >= frame->m_top && y < frame->m_bottom;
+		}
+		if (go) {
+			m_previewStartKey = key;
+			return TRUE;
+		}
+	}
+	return MenuSceneScreen::HandleKeyDown(p_root, p_event, p_x, p_y);
+}
+
+LegoBool32 SingleRaceSelectBase::HandleKeyUp(
+	MenuWidget* p_root,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
+{
+	if (m_previewStartKey && p_event->m_keyCode == m_previewStartKey) {
+		m_previewStartKey = 0;
+		if (!m_navPending && m_previewStartButton) {
+			OnIconUnfocused(m_previewStartButton);
+		}
+		return TRUE;
+	}
+	return MenuSceneScreen::HandleKeyUp(p_root, p_event, p_x, p_y);
 }

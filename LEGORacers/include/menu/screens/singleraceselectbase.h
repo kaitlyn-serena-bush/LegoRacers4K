@@ -8,6 +8,7 @@
 #include "menu/widgets/menucarouselnavigator.h"
 #include "menu/widgets/menuframe.h"
 #include "menu/widgets/menuselector.h"
+#include "menu/widgets/menutextbutton.h"
 #include "menu/widgets/menutextlabel.h"
 #include "race/data/circuitdefinitionlist.h"
 
@@ -19,10 +20,12 @@ class SingleRaceSelectBase : public MenuSceneScreen {
 public:
 	SingleRaceSelectBase();
 
-	void CreateWidgets() override;                                             // vtable+0x4c
-	~SingleRaceSelectBase() override;                                          // vtable+0x68
-	LegoBool32 Destroy() override;                                             // vtable+0x74
-	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override; // vtable+0x8c
+	void CreateWidgets() override;                                                                   // vtable+0x4c
+	~SingleRaceSelectBase() override;                                                                // vtable+0x68
+	LegoBool32 Destroy() override;                                                                   // vtable+0x74
+	LegoBool32 HandleKeyDown(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override; // [library:input]
+	LegoBool32 HandleKeyUp(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override;   // [library:input]
+	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;                       // vtable+0x8c
 
 	// SYNTHETIC: LEGORACERS 0x00488820
 	// SingleRaceSelectBase::`scalar deleting destructor'
@@ -54,6 +57,10 @@ protected:
 	LegoS32 m_modeCurrent = 0;
 	LegoBool32 m_modeSelectorActive = FALSE;
 	LegoBool32 m_modeVersus = FALSE;
+	// The race screens' start button (an invisible area over the preview): Enter, gamepad A or a
+	// click on the preview starts, whichever widget has the focus.
+	MenuTextButton* m_previewStartButton = NULL;
+	LegoU32 m_previewStartKey = 0;
 
 	// Multiplayer: players and laps pickers on the race screens.
 	enum {
