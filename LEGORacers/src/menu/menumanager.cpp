@@ -724,27 +724,26 @@ void MenuManager::PrepareRaceContext()
 	sweepOld2 |= LegoRacers::Context::c_flagSaveStateValid;
 
 
-	if (!selectedRecords.GetSelectedRecordCount()) {
+	if (!selectedRecords.m_selectedRecordCount) {
 		context->m_racerCount = 6;
-		g_randomTableIndex = (g_randomTableIndex + 1) & 0x3ff;
-
-		LegoU16 random = g_randomTable[g_randomTableIndex];
 		context->m_raceMode = LegoRacers::Context::c_raceModeSingle;
+		g_randomTableIndex = (g_randomTableIndex + 1) & 0x3ff;
+		LegoU16 random = g_randomTable[g_randomTableIndex];
 		LegoS32 raceIndex = static_cast<LegoS32>(random) % 4;
-		RaceNameEntry* raceName = m_gameContext.m_circuitList.GetEntries()[0].GetRaceNameEntry(raceIndex);
+		RaceNameEntry* raceName = m_gameContext.m_circuitList.GetRaceNameEntry(0, raceIndex);
 
 		if (raceName) {
-			context->m_raceSlots[0].m_enabled = 1;
-			::memcpy(
-				context->m_raceSlots[0].m_folderName,
-				raceName->GetFolderName(),
-				sizeof(context->m_raceSlots[0].m_folderName)
-			);
 			::memcpy(
 				context->m_raceSlots[0].m_raceName,
 				raceName->GetName(),
 				sizeof(context->m_raceSlots[0].m_raceName)
 			);
+			::memcpy(
+				context->m_raceSlots[0].m_folderName,
+				raceName->GetFolderName(),
+				sizeof(context->m_raceSlots[0].m_folderName)
+			);
+			context->m_raceSlots[0].m_enabled = 1;
 			context->m_raceSlots[0].m_mirror = raceName->GetMirror();
 		}
 
@@ -758,8 +757,7 @@ void MenuManager::PrepareRaceContext()
 	}
 
 	LegoRacers::Context::PlayerSetupSlot* slots = context->m_playerSetupSlots;
-	LegoU32 sweepOld0 = context->m_racerCount;
-	if (sweepOld0 > selectedRecords.GetSelectedRecordCount()) {
+	if (context->m_racerCount > selectedRecords.m_selectedRecordCount) {
 		CircuitDefinitionList::CircuitDefinition* circuitDefinition =
 			static_cast<CircuitDefinitionList::CircuitDefinition*>(
 				m_gameContext.m_circuitList.GetName(context->m_circuitName)
@@ -824,7 +822,6 @@ void MenuManager::PrepareRaceContext()
 
 	ReleasePartResources();
 
-	LegoRacers::Context::PlayerSetupSlot* slot = slots;
 	LoadPartResources(TRUE);
 	for (saveIndex = 0; saveIndex < selectedRecords.GetSelectedRecordCount(); saveIndex++) {
 		sweepPad0_0:; sweepPad0_1:; sweepPad0_2:; sweepPad0_3:; sweepPad0_4:; sweepPad0_5:; sweepPad0_6:; sweepPad0_7:; sweepPad0_8:; sweepPad0_9:; sweepPad0_10:; sweepPad0_11:; sweepPad0_12:; sweepPad0_13:; sweepPad0_14:; sweepPad0_15:;
@@ -853,21 +850,20 @@ void MenuManager::PrepareRaceContext()
 		rendererState.AddLight(&light);
 
 		record->GetName(&string);
-		string.CopyToString(slot->m_playerName);
+		string.CopyToString(slots->m_playerName);
 
-		LegoU32 sweepOld1 = record->m_recordId;
-		context->m_playerRecordStates[saveIndex].m_recordId = sweepOld1;
+		BuildPlayerCarModel(record, slots, &rendererState);
+		BuildPlayerDriverModel(record, slots, &rendererState);
+		LegoU32 recordSource = record->m_recordSource;
+		context->m_playerRecordStates[saveIndex].m_recordSource = recordSource;
+		LegoU32 recordSaveIndex = record->m_saveIndex;
+		context->m_playerRecordStates[saveIndex].m_saveIndex = recordSaveIndex;
+		LegoU32 recordId = record->m_recordId;
+		context->m_playerRecordStates[saveIndex].m_recordId = recordId;
+		record->GetCosmetics(&slots->m_cosmetics);
+		slots->m_slotState = 0;
 
-		LegoU32 sweepTmp0 = record->m_saveIndex;
-		m_gameContext.m_context->m_playerRecordStates[saveIndex].m_saveIndex = sweepTmp0;
-		BuildPlayerCarModel(record, slot, &rendererState);
-		BuildPlayerDriverModel(record, slot, &rendererState);
-		context->m_playerRecordStates[saveIndex].m_recordSource = record->m_recordSource;
-
-		record->GetCosmetics(&slot->m_cosmetics);
-		slot->m_slotState = 0;
-
-		slot++;
+		slots++;
 	}
 
 	for (saveIndex = 0; saveIndex < 4; saveIndex++) {
