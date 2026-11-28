@@ -1531,7 +1531,7 @@ next3:
 
 	LegoFloat responseScale = m_gravityForce;
 	responseScale *= m_supportNormal.m_z;
-	m_supportForce.m_x = (-sn.m_x) * responseScale;
+	m_supportForce.m_x = -(GOL_MUL(m_supportNormal.m_x, responseScale));
 	m_supportForce.m_y = -(GOL_MUL(m_supportNormal.m_y, responseScale));
 	LegoFloat nz = m_supportNormal.m_z;
 	nz *= responseScale;
