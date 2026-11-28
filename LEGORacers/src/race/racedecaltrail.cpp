@@ -601,11 +601,11 @@ void RaceDecalManager::Trail::Decal::EmitPolygon(LegoU32 p_firstPolygon, LegoU32
 	LegoU8* end = m_sourceIndexBytes + 4 * (p_firstPolygon + p_polygonCount);
 
 	while (indices < end) {
-		LegoU32 index1 = indices[1];
 		LegoU32 index2 = indices[2];
-		ProjectedVertex* vertex0 = &g_decalProjectedVertices[indices[0]];
-		ProjectedVertex* vertex1 = &g_decalProjectedVertices[index1];
 		ProjectedVertex* vertex2 = &g_decalProjectedVertices[index2];
+		ProjectedVertex* vertex0 = &g_decalProjectedVertices[indices[0]];
+		LegoU32 index1 = indices[1];
+		ProjectedVertex* vertex1 = &g_decalProjectedVertices[index1];
 		LegoU32 flags0 = vertex0->m_clipFlags;
 		LegoU32 flags1 = vertex1->m_clipFlags;
 		LegoU32 flags2 = vertex2->m_clipFlags;
