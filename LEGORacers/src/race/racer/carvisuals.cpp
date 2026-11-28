@@ -1364,7 +1364,7 @@ void CarVisuals::UpdateShadow(GolCamera* p_camera)
 		m_shadowDecal.SetDepth(g_unk0x004b0af0);
 		center.m_z += g_shadowProbeHeight;
 
-		RaceDecalManager::Trail::Decal* field = &m_shadowDecal;
+		DecalGeometry* field = &m_shadowDecal;
 		MaterialTable* materialTable = &m_shadowMaterialTable;
 		field->m_center.m_x = center.m_x;
 		field->m_center.m_y = center.m_y;
@@ -1409,7 +1409,7 @@ void CarVisuals::DrawTransparent(GolD3DRenderDevice* p_renderer)
 		GolVec3 cameraPosition;
 		camera->m_transform->GetPosition(&cameraPosition);
 
-		RaceDecalManager::Trail::Decal* field = &m_shadowDecal;
+		DecalGeometry* field = &m_shadowDecal;
 		GolVec3 position;
 		LegoFloat deltaX = field->m_center.m_x;
 		if (deltaX == 0) {

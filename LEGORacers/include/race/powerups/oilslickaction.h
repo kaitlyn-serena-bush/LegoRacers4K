@@ -62,7 +62,7 @@ private:
 	SpatialSoundInstance* m_sound;               // 0x058
 	CutsceneAnimation* m_particleAnimation;      // 0x05c
 	CutsceneParticleRef* m_bubbleParticle;       // 0x060
-	RaceDecalManager::Trail::Decal m_slickDecal; // 0x064
+	DecalGeometry m_slickDecal; // 0x064
 	ManagedMaterialTable m_materialTable;        // 0x180
 	GolCollidableEntity* m_collidable;           // 0x18c
 };

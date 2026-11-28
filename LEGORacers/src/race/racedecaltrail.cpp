@@ -12,10 +12,10 @@
 
 #include <float.h>
 
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal, 0x11c)
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal::FloatBits, 0x04)
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal::ProjectedCoordinates, 0x08)
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal::ProjectedVertex, 0x20)
+DECOMP_SIZE_ASSERT(DecalGeometry, 0x11c)
+DECOMP_SIZE_ASSERT(DecalGeometry::FloatBits, 0x04)
+DECOMP_SIZE_ASSERT(DecalGeometry::ProjectedCoordinates, 0x08)
+DECOMP_SIZE_ASSERT(DecalGeometry::ProjectedVertex, 0x20)
 
 // GLOBAL: LEGORACERS 0x004c47a8
 GolVec3 g_decalQueryPoints[5];
@@ -57,9 +57,7 @@ LegoFloat g_decalVOffset;
 LegoFloat g_decalWOffset;
 
 // GLOBAL: LEGORACERS 0x004c3e28
-RaceDecalManager::Trail::Decal::ProjectedVertex g_decalProjectedVertices[76];
-
-DECOMP_SIZE_ASSERT(DecalGeometry, 0x114)
+DecalGeometry::ProjectedVertex g_decalProjectedVertices[76];
 
 // GLOBAL: LEGORACERS 0x004af90c
 const LegoFloat g_decalGeometryMaxFloat = FLT_MAX;
@@ -322,7 +320,7 @@ void DecalGeometry::Destroy()
 }
 
 // FUNCTION: LEGORACERS 0x00414a30
-void RaceDecalManager::Trail::Decal::Project(GolCollidableEntity* p_collidable)
+void DecalGeometry::Project(GolCollidableEntity* p_collidable)
 {
 	ComputeQueryPoints();
 
@@ -341,7 +339,7 @@ void RaceDecalManager::Trail::Decal::Project(GolCollidableEntity* p_collidable)
 }
 
 // FUNCTION: LEGORACERS 0x00414a90
-void RaceDecalManager::Trail::Decal::BeginGeometry(GolModelBase* p_model)
+void DecalGeometry::BeginGeometry(GolModelBase* p_model)
 {
 	ComputeProjection();
 
@@ -371,7 +369,7 @@ void RaceDecalManager::Trail::Decal::BeginGeometry(GolModelBase* p_model)
 }
 
 // FUNCTION: LEGORACERS 0x00414b30
-void RaceDecalManager::Trail::Decal::ProcessGroups(
+void DecalGeometry::ProcessGroups(
 	GolModelBase* p_model,
 	LegoU32 p_firstCommand,
 	LegoU32 p_commandCount
@@ -423,7 +421,7 @@ void RaceDecalManager::Trail::Decal::ProcessGroups(
 }
 
 // FUNCTION: LEGORACERS 0x00414c00
-void RaceDecalManager::Trail::Decal::EndGeometry(GolModelBase* p_model)
+void DecalGeometry::EndGeometry(GolModelBase* p_model)
 {
 	if (m_batchTriangleCount) {
 		FlushBatch();
@@ -447,7 +445,7 @@ void RaceDecalManager::Trail::Decal::EndGeometry(GolModelBase* p_model)
 }
 
 // FUNCTION: LEGORACERS 0x00414c90
-void RaceDecalManager::Trail::Decal::SetOrientation(GolVec3* p_normal, GolVec3* p_lengthAxis)
+void DecalGeometry::SetOrientation(GolVec3* p_normal, GolVec3* p_lengthAxis)
 {
 	GolVec3* normalized = &m_normal;
 	GolMath::NormalizeVector3(*p_normal, normalized);
@@ -490,7 +488,7 @@ void RaceDecalManager::Trail::Decal::SetOrientation(GolVec3* p_normal, GolVec3* 
 }
 
 // FUNCTION: LEGORACERS 0x00414d50
-void RaceDecalManager::Trail::Decal::ComputeProjection()
+void DecalGeometry::ComputeProjection()
 {
 	LegoFloat scaleX = m_width;
 	scaleX = g_decalMaxTextureCoordinate / scaleX;
@@ -549,7 +547,7 @@ void RaceDecalManager::Trail::Decal::ComputeProjection()
 }
 
 // FUNCTION: LEGORACERS 0x00414e40
-void RaceDecalManager::Trail::Decal::TransformVertices(
+void DecalGeometry::TransformVertices(
 	LegoU32 p_destIndex,
 	LegoU32 p_firstVertex,
 	LegoU32 p_vertexCount
@@ -593,7 +591,7 @@ void RaceDecalManager::Trail::Decal::TransformVertices(
 }
 
 // FUNCTION: LEGORACERS 0x00414f40
-void RaceDecalManager::Trail::Decal::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
+void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 {
 	LegoU32 previousOutside;
 	LegoS32 previousIndex;
@@ -856,7 +854,7 @@ void RaceDecalManager::Trail::Decal::EmitPolygon(LegoU32 p_firstPolygon, LegoU32
 }
 
 // FUNCTION: LEGORACERS 0x00415810
-void RaceDecalManager::Trail::Decal::EmitTriangle(
+void DecalGeometry::EmitTriangle(
 	ProjectedVertex* p_vertex0,
 	ProjectedVertex* p_vertex1,
 	ProjectedVertex* p_vertex2
@@ -899,7 +897,7 @@ void RaceDecalManager::Trail::Decal::EmitTriangle(
 }
 
 // FUNCTION: LEGORACERS 0x00415980
-void RaceDecalManager::Trail::Decal::FlushBatch()
+void DecalGeometry::FlushBatch()
 {
 	LegoU32 groupIndex = m_groupIndex;
 	LegoU32 vertexCount = m_batchVertexCount;
@@ -933,7 +931,7 @@ void DecalGeometry::Draw(GolRenderDevice* p_renderer)
 }
 
 // FUNCTION: LEGORACERS 0x00415a60
-GolVec3* RaceDecalManager::Trail::Decal::ComputeQueryPoints()
+GolVec3* DecalGeometry::ComputeQueryPoints()
 {
 	LegoFloat scratch[13];
 

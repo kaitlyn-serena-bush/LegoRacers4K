@@ -89,7 +89,7 @@ private:
 	GolBillboard* m_billboard;                  // 0x0c4
 	MabMaterialTrack m_billboardAnimation;      // 0x0c8
 	LegoU32 m_billboardMaterialIndex;           // 0x0e0
-	RaceDecalManager::Trail::Decal m_scarDecal; // 0x0e4
+	DecalGeometry m_scarDecal; // 0x0e4
 	GolCollidableEntity* m_collidable;          // 0x200
 	ManagedMaterialTable m_materialTable;       // 0x204
 	GolMaterial* m_flashMaterial;               // 0x210
