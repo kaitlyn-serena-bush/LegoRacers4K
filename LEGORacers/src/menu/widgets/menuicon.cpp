@@ -234,6 +234,26 @@ void MenuIcon::SetStateColors(const VisualStateColor& p_normal, const VisualStat
 	SetColor(&m_stateColors[m_visualStateIndex]);
 }
 
+// [library:config] See the header.
+const VisualStateColor& MenuIcon::StandardTextColor(LegoU32 p_state)
+{
+	static const VisualStateColor c_disabled = {{0xff5a5a5a}};
+	static const VisualStateColor c_normal = {{0xff9a9a9a}};
+	static const VisualStateColor c_white = {{0xffffffff}};
+	if (p_state <= c_stateDisabledPressed) {
+		return c_disabled;
+	}
+	return p_state == c_stateNormal ? c_normal : c_white;
+}
+
+void MenuIcon::UseStandardTextColors()
+{
+	for (LegoU32 i = 0; i < 6; i++) {
+		m_stateColors[i] = StandardTextColor(i);
+	}
+	SetColor(&m_stateColors[m_visualStateIndex]);
+}
+
 // FUNCTION: LEGORACERS 0x00471fb0
 void MenuIcon::SetSelected(undefined4 p_flags)
 {

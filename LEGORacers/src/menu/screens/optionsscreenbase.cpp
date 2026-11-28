@@ -718,8 +718,9 @@ void OptionsScreenBase::UpdateRowLabelColors()
 		if (font) {
 			labels[i]->SetFont(font);
 		}
-		VisualStateColor* colors = params.m_hasStateColors ? params.m_iconStateColors : style->m_iconStateColors;
-		labels[i]->SetColor(&colors[state]);
+		// [library:config] Menu text standard: grey, white while the row is selected.
+		VisualStateColor color = MenuIcon::StandardTextColor(state);
+		labels[i]->SetColor(&color);
 	}
 }
 

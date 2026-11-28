@@ -113,7 +113,8 @@ LegoBool32 MenuTextButton::Create(CreateParams* p_createParams, MenuStyleTable::
 	if (MenuIcon::Create(p_createParams, p_styleEntry) && CreateImage(p_createParams) &&
 		CreateLabel(p_createParams, p_styleEntry)) {
 		SetRect(&p_createParams->m_rect);
-		ApplyBackFont(); // [library:config]
+		ApplyBackFont();         // [library:config]
+		UseStandardTextColors(); // [library:config]
 		return TRUE;
 	}
 

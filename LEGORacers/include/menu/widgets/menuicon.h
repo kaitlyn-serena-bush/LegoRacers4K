@@ -112,6 +112,10 @@ public:
 	MenuIcon* FindHotkeyIcon(LegoU32 p_key);
 	void FinishRectTransition();
 	void SetStateColors(const VisualStateColor& p_normal, const VisualStateColor& p_pressed);
+	// [library:config] LegoRacers4K menu text standard: dull grey unless selected, white when
+	// selected, hovered or pressed (titles are labels and stay white).
+	static const VisualStateColor& StandardTextColor(LegoU32 p_state);
+	void UseStandardTextColors();
 	MenuIcon* GetParentIcon() { return m_parent; }
 	MenuIcon* GetNextSiblingIcon() { return m_nextSibling; }
 	void SetHotkey(LegoU32 p_key) { m_unk0x1a4 = p_key; } // [library:input]

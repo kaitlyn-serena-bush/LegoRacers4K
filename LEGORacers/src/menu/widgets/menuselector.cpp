@@ -359,6 +359,8 @@ LegoBool32 MenuSelector::Create(CreateParams* p_createParams, MenuStyleTable::Se
 		static const VisualStateColor c_pressed = {{0xffb8b8b8}};
 		m_prevButton.SetStateColors(c_white, c_pressed);
 		m_nextButton.SetStateColors(c_white, c_pressed);
+		// The value text follows the menu text standard (grey, white while selected).
+		UseStandardTextColors();
 		return TRUE;
 	}
 
