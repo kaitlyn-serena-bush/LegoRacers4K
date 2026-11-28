@@ -96,12 +96,12 @@ struct GolList {
 		first->m_next = (GolListLink*) &p_list.m_first;
 		firstLink->m_prev = (GolListLink*) &p_list.m_sentinel;
 
-		first = m_first;
-		firstLink = m_sentinel.m_next;
 		otherFirst = p_list.m_first;
-		otherFirstLink = p_list.m_sentinel.m_next;
-		m_first = otherFirst;
+		first = m_first;
 		p_list.m_first = first;
+		m_first = otherFirst;
+		firstLink = m_sentinel.m_next;
+		otherFirstLink = p_list.m_sentinel.m_next;
 		p_list.m_sentinel.m_next = firstLink;
 		m_sentinel.m_next = otherFirstLink;
 	}
