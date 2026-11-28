@@ -141,8 +141,15 @@ void OptionsScreenBase::CreateWidgets()
 // [library:config] LegoRacers4K options layout (settings-row rules: short label first,
 // left-aligned in one column; its control right-aligned in a second column; equal row
 // heights with label and control centred on each other; spacing groups the rows).
-static const LegoS32 c_labelLeft = 64;
-static const LegoS32 c_controlRight = 576;
+// Measured from the real screen edges, so on a wide screen the columns follow the edges.
+static LegoS32 LabelLeft()
+{
+	return 64 - MiniwinGetWideExtra();
+}
+static LegoS32 ControlRight()
+{
+	return 576 + MiniwinGetWideExtra();
+}
 static const LegoS32 c_rowFirst = 112;
 static const LegoS32 c_rowStep = 48;
 static const LegoS32 c_backTop = 440;
@@ -168,7 +175,7 @@ static void PlaceAt(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
 static void PlaceRowLabel(MenuWidget* p_widget, LegoS32 p_rowCenter)
 {
 	const Rect* rect = p_widget->GetRect();
-	PlaceAt(p_widget, c_labelLeft, p_rowCenter - ((rect->m_bottom - rect->m_top) >> 1));
+	PlaceAt(p_widget, LabelLeft(), p_rowCenter - ((rect->m_bottom - rect->m_top) >> 1));
 }
 
 // Control: right column, vertically centred on the row.
@@ -177,7 +184,7 @@ static void PlaceRowControl(MenuWidget* p_widget, LegoS32 p_rowCenter)
 	const Rect* rect = p_widget->GetRect();
 	PlaceAt(
 		p_widget,
-		c_controlRight - (rect->m_right - rect->m_left),
+		ControlRight() - (rect->m_right - rect->m_left),
 		p_rowCenter - ((rect->m_bottom - rect->m_top) >> 1)
 	);
 }
@@ -235,8 +242,8 @@ static void PlaceVolumeBar(OptionsRowBase* p_row, LegoS32 p_rowCenter)
 	LegoS32 height = rect.m_bottom - rect.m_top;
 	LegoS32 newHeight = (height * 7) / 10;
 	// Right-aligned in the control column, centred on the row.
-	rect.m_right = c_controlRight;
-	rect.m_left = c_controlRight - (12 + width + 6);
+	rect.m_right = ControlRight();
+	rect.m_left = ControlRight() - (12 + width + 6);
 	rect.m_top = p_rowCenter - (newHeight >> 1);
 	rect.m_bottom = rect.m_top + newHeight;
 	p_row->SetRect(&rect);
@@ -391,11 +398,11 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 		const Rect* rect = links[i]->GetRect();
 		PlaceAt(
 			links[i],
-			c_labelLeft - c_buttonTextInset,
+			LabelLeft() - c_buttonTextInset,
 			c_rowFirst + (4 + i) * c_rowStep - ((rect->m_bottom - rect->m_top) >> 1)
 		);
 	}
-	PlaceAt(&m_backButton, c_labelLeft - c_buttonTextInset - c_backArrowShift, c_backTop);
+	PlaceAt(&m_backButton, LabelLeft() - c_buttonTextInset - c_backArrowShift, c_backTop);
 }
 
 // FUNCTION: LEGORACERS 0x004831d0

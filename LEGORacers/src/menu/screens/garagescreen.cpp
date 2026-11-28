@@ -123,8 +123,9 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 			&m_licenseButton,
 			&m_editCarButton
 		};
+		LegoS32 shift = -20 - MiniwinGetWideExtra(); // follow the real left edge on a wide screen
 		for (MenuWidget* button : buttons) {
-			MoveBy(button, -20);
+			MoveBy(button, shift);
 		}
 		Rect rect = *m_backButton.GetRect();
 		LegoS32 left = 3 - MiniwinGetWideExtra(); // the screen's real left edge

@@ -9,6 +9,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 
+#include <miniwin/miniwinapp.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(ControlConfigScreen, 0x3360)
@@ -182,6 +183,19 @@ void ControlConfigScreen::LayoutPlayerSelector()
 	PlaceControlWidget(&m_deviceLabel, titleWidth, 0, titleWidth, titleHeight);
 	PlaceControlWidget(&m_extraPlayerLabels[0], 2 * titleWidth, 0, titleWidth, titleHeight);
 	PlaceControlWidget(&m_extraPlayerLabels[1], 3 * titleWidth, 0, titleWidth, titleHeight);
+
+	// The key column and FINISH follow the real left edge on a wide screen.
+	LegoS32 shift = MiniwinGetWideExtra();
+	for (LegoS32 i = 0; i < sizeOfArray(m_eventButtons); i++) {
+		Rect rect = *m_eventButtons[i].GetRect();
+		rect.m_left -= shift;
+		rect.m_right -= shift;
+		m_eventButtons[i].SetRect(&rect);
+	}
+	Rect back = *m_backButton.GetRect();
+	back.m_left -= shift;
+	back.m_right -= shift;
+	m_backButton.SetRect(&back);
 }
 
 // FUNCTION: LEGORACERS 0x0047aaa0
