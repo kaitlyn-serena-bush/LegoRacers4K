@@ -229,7 +229,7 @@ void RaceModeSetupScreen::CenterBestTimePanel()
 	text.CopyFromGolString(m_timeLabel.GetString());
 	m_timeLabel.SetString(&text, TRUE);
 
-	LegoS32 row = m_borderFrame.GetRect()->m_bottom - (m_previewLit ? 2 : 0) + 4;
+	LegoS32 row = m_borderFrame.GetRect()->m_bottom + 4;
 	PlaceWidget(&m_recordTypeLabel, CenterLeft(&m_recordTypeLabel), row);
 	row += 26;
 	const LegoS32 gap = 24;

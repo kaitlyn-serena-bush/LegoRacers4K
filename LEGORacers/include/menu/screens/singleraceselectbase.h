@@ -71,8 +71,7 @@ protected:
 	LegoBool32 m_previewLit = FALSE;
 	LegoS32 m_themeIndex = 0;
 	MenuSelector* m_previewArrows = NULL; // the big arrows beside the preview
-	LegoU32 m_previewFillColor = 0;
-	LegoBool32 m_previewFillShown = FALSE;
+	MenuTriangle m_previewEdges[4];       // white strips just outside the preview frame while it is lit
 	void SelectInitialFocus();
 	void UpdateFocusLook();
 	void StepFocus(LegoS32 p_direction);

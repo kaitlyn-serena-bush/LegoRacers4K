@@ -241,6 +241,15 @@ void SingleRaceSelectBase::CreateModeSelector()
 	}
 	m_playersSelector.ClearFlags(2);
 	m_lapsSelector.ClearFlags(2);
+
+	// [library:input] The preview's lit edge (see UpdateFocusLook), beside the frame.
+	for (LegoS32 i = 0; i < 4; i++) {
+		if (CreateTriangle(&m_previewEdges[i], 0x5e)) {
+			m_previewEdges[i].SetParent(m_borderFrame.GetParent());
+			m_previewEdges[i].SetAlphaOverride(0);
+			m_previewEdges[i].ClearFlags(2);
+		}
+	}
 }
 
 // A compact picker: small arrows either side of a fixed-width value.
@@ -502,8 +511,19 @@ LegoBool32 SingleRaceSelectBase::HandleKeyDown(
 		// Left/right go to the focused row (title, players, laps); on the preview or with
 		// nothing focused they fall through to the race/circuit picker.
 		MenuIcon* row = GetFocusedRow();
-		if (row && m_modeSelector.TranslateNavigationEvent(navKey) != (InputDevice::c_sourceJoystickButton | 0x1)) {
+		LegoBool32 sideways =
+			m_modeSelector.TranslateNavigationEvent(navKey) != (InputDevice::c_sourceJoystickButton | 0x1);
+		if (row && sideways) {
 			static_cast<MenuSelector*>(row)->OnKeyDown(p_event, 0, 0);
+			return TRUE;
+		}
+		// On the preview they step the race/circuit and the preview keeps the focus (and its
+		// highlight).
+		if (sideways && m_previewArrows && start && (start->GetStateFlags() & MenuIcon::c_flagSelected)) {
+			m_previewArrows->OnKeyDown(p_event, 0, 0);
+			if (!(start->GetStateFlags() & MenuIcon::c_flagSelected)) {
+				start->Select(4);
+			}
 			return TRUE;
 		}
 	}
@@ -603,13 +623,12 @@ void SingleRaceSelectBase::SelectInitialFocus()
 	}
 }
 
-// [library:input] The preview gets a white, thicker border while it is focused or hovered (the
-// frame grows 2 px and its fill, showing in the gap, turns white). The title keeps its colour.
+// [library:input] The preview gets a white, thicker border while it is focused or hovered (white
+// strips touch the frame's outside edge). The title keeps its colour.
 // The arrows beside the preview light up only while the cursor is on that arrow.
 void SingleRaceSelectBase::UpdateFocusLook()
 {
 	static VisualStateColor s_white = {{0xffffffff}};
-	const LegoS32 grow = 2;
 	LegoS32 x = m_cursor ? m_cursor->m_originX + m_cursor->m_cursorX : -1;
 	LegoS32 y = m_cursor ? m_cursor->m_originY + m_cursor->m_cursorY : -1;
 	const Rect* frame = m_borderFrame.GetGlobalRect();
@@ -618,31 +637,40 @@ void SingleRaceSelectBase::UpdateFocusLook()
 	LegoBool32 preview =
 		hovered || (m_previewStartButton && (m_previewStartButton->GetStateFlags() & MenuIcon::c_flagSelected));
 	if (preview != m_previewLit) {
-		Rect rect = *m_borderFrame.GetRect();
-		LegoS32 d = preview ? grow : -grow;
-		rect.m_left -= d;
-		rect.m_top -= d;
-		rect.m_right += d;
-		rect.m_bottom += d;
-		m_borderFrame.SetRect(&rect);
-		MenuTriangle* fill = m_borderFrame.GetFill();
 		if (preview) {
-			m_previewFillColor = fill->GetColorPacked();
-			m_previewFillShown = (fill->GetFlags() & 2) != 0;
 			m_borderFrame.SetBorderColors(&s_white);
-			fill->SetColor(&s_white);
-			fill->SetFlags(2);
 		}
 		else {
 			ApplyThemeColor(m_themeIndex);
-			VisualStateColor color;
-			color.m_packed = m_previewFillColor;
-			fill->SetColor(&color);
-			if (!m_previewFillShown) {
-				fill->ClearFlags(2);
-			}
 		}
 		m_previewLit = preview;
+	}
+	if (m_previewLit) {
+		m_borderFrame.SetBorderColors(&s_white); // a race change re-applies the theme colour
+	}
+	// The thicker look: white strips touching the frame's outside edge.
+	// Solid white strips over the 2 px border and 2 px beyond, touching the preview picture
+	// (the frame's own rect has a margin, so measure from the picture).
+	const Rect* f = &m_sceneWidget.m_viewportRect;
+	const LegoS32 band = 4;
+	Rect edges[4] = {
+		{f->m_left - band, f->m_top - band, f->m_left, f->m_bottom + band},
+		{f->m_right, f->m_top - band, f->m_right + band, f->m_bottom + band},
+		{f->m_left, f->m_top - band, f->m_right, f->m_top},
+		{f->m_left, f->m_bottom, f->m_right, f->m_bottom + band}
+	};
+	for (LegoS32 i = 0; i < 4; i++) {
+		if (!(m_previewEdges[i].GetFlags() & 1)) {
+			continue; // not created
+		}
+		if (m_previewLit) {
+			m_previewEdges[i].SetRect(&edges[i]);
+			m_previewEdges[i].SetColor(&s_white);
+			m_previewEdges[i].SetFlags(2);
+		}
+		else {
+			m_previewEdges[i].ClearFlags(2);
+		}
 	}
 
 	if (m_previewArrows) {
