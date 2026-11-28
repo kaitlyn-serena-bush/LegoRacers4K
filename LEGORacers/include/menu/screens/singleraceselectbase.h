@@ -70,6 +70,9 @@ protected:
 	LegoBool32 m_titleLit = FALSE;
 	LegoBool32 m_previewLit = FALSE;
 	LegoS32 m_themeIndex = 0;
+	MenuSelector* m_previewArrows = NULL; // the big arrows beside the preview
+	LegoU32 m_previewFillColor = 0;
+	LegoBool32 m_previewFillShown = FALSE;
 	void SelectInitialFocus();
 	void UpdateFocusLook();
 	void StepFocus(LegoS32 p_direction);

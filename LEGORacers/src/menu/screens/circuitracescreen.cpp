@@ -147,6 +147,7 @@ void CircuitRaceScreen::LayoutCentered()
 	selector.m_top = selectorTop;
 	selector.m_bottom = selectorTop + arrowSize;
 	m_trackSelector.SetRect(&selector);
+	m_previewArrows = &m_trackSelector; // [library:input]
 	Rect arrow;
 	arrow.m_left = 0;
 	arrow.m_top = 0;

@@ -184,6 +184,7 @@ void RaceModeSetupScreen::LayoutCentered()
 	rect.m_top = nameTop;
 	rect.m_bottom = arrowTop + arrowSize;
 	selector->SetRect(&rect);
+	m_previewArrows = selector; // [library:input]
 	Rect arrow;
 	arrow.m_left = 0;
 	arrow.m_top = arrowTop - nameTop;
@@ -228,7 +229,7 @@ void RaceModeSetupScreen::CenterBestTimePanel()
 	text.CopyFromGolString(m_timeLabel.GetString());
 	m_timeLabel.SetString(&text, TRUE);
 
-	LegoS32 row = m_borderFrame.GetRect()->m_bottom + 4;
+	LegoS32 row = m_borderFrame.GetRect()->m_bottom - (m_previewLit ? 2 : 0) + 4;
 	PlaceWidget(&m_recordTypeLabel, CenterLeft(&m_recordTypeLabel), row);
 	row += 26;
 	const LegoS32 gap = 24;

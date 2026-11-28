@@ -603,29 +603,61 @@ void SingleRaceSelectBase::SelectInitialFocus()
 	}
 }
 
-// [library:input] The focused preview gets a bright border and the focused title a bright colour (the
-// mode picker's arrows have no focused look of their own).
+// [library:input] The preview gets a white, thicker border while it is focused or hovered (the
+// frame grows 2 px and its fill, showing in the gap, turns white). The title keeps its colour.
+// The arrows beside the preview light up only while the cursor is on that arrow.
 void SingleRaceSelectBase::UpdateFocusLook()
 {
-	static VisualStateColor s_lit = {{0xff00dfff}};
-	static VisualStateColor s_litBorder = {{0xffffffff}};
-	LegoBool32 preview = m_previewStartButton && (m_previewStartButton->GetStateFlags() & MenuIcon::c_flagSelected);
-	if (preview) {
-		m_borderFrame.SetBorderColors(&s_litBorder);
-	}
-	else if (m_previewLit) {
-		ApplyThemeColor(m_themeIndex);
-	}
-	m_previewLit = preview;
-
-	LegoBool32 title = m_modeTitle && (m_modeSelector.GetStateFlags() & MenuIcon::c_flagSelected);
-	if (m_modeTitle && title != m_titleLit) {
-		if (title) {
-			m_titleBaseColor = m_modeTitle->GetColorPacked();
+	static VisualStateColor s_white = {{0xffffffff}};
+	const LegoS32 grow = 2;
+	LegoS32 x = m_cursor ? m_cursor->m_originX + m_cursor->m_cursorX : -1;
+	LegoS32 y = m_cursor ? m_cursor->m_originY + m_cursor->m_cursorY : -1;
+	const Rect* frame = m_borderFrame.GetGlobalRect();
+	LegoBool32 hovered = m_cursor && m_cursor->m_isCursorVisible && x >= frame->m_left && x < frame->m_right &&
+						 y >= frame->m_top && y < frame->m_bottom;
+	LegoBool32 preview =
+		hovered || (m_previewStartButton && (m_previewStartButton->GetStateFlags() & MenuIcon::c_flagSelected));
+	if (preview != m_previewLit) {
+		Rect rect = *m_borderFrame.GetRect();
+		LegoS32 d = preview ? grow : -grow;
+		rect.m_left -= d;
+		rect.m_top -= d;
+		rect.m_right += d;
+		rect.m_bottom += d;
+		m_borderFrame.SetRect(&rect);
+		MenuTriangle* fill = m_borderFrame.GetFill();
+		if (preview) {
+			m_previewFillColor = fill->GetColorPacked();
+			m_previewFillShown = (fill->GetFlags() & 2) != 0;
+			m_borderFrame.SetBorderColors(&s_white);
+			fill->SetColor(&s_white);
+			fill->SetFlags(2);
 		}
-		VisualStateColor color;
-		color.m_packed = title ? s_lit.m_packed : m_titleBaseColor;
-		m_modeTitle->SetColor(&color);
-		m_titleLit = title;
+		else {
+			ApplyThemeColor(m_themeIndex);
+			VisualStateColor color;
+			color.m_packed = m_previewFillColor;
+			fill->SetColor(&color);
+			if (!m_previewFillShown) {
+				fill->ClearFlags(2);
+			}
+		}
+		m_previewLit = preview;
+	}
+
+	if (m_previewArrows) {
+		MenuButton* buttons[2] = {&m_previewArrows->GetPrevButton(), &m_previewArrows->GetNextButton()};
+		for (LegoS32 i = 0; i < 2; i++) {
+			const Rect* r = buttons[i]->GetGlobalRect();
+			LegoBool32 over = m_cursor && m_cursor->m_isCursorVisible && x >= r->m_left && x < r->m_right &&
+							  y >= r->m_top && y < r->m_bottom;
+			LegoBool32 lit = (buttons[i]->GetStateFlags() & MenuIcon::c_flagSelected) != 0;
+			if (over && !lit) {
+				buttons[i]->Select(2 | 4);
+			}
+			else if (!over && lit) {
+				buttons[i]->Deselect(2);
+			}
+		}
 	}
 }

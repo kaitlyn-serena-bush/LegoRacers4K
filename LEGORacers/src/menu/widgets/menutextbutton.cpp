@@ -252,7 +252,8 @@ void MenuTextButton::ApplyBackFont()
 	GolString copy;
 	copy.CopyFromGolString(text);
 	m_label.SetString(&copy, TRUE);
-	SetTextScale(static_cast<LegoFloat>(originalHeight) / static_cast<LegoFloat>(backHeight));
+	// A little smaller than the button font: it reads larger in the title font.
+	SetTextScale(0.78f * static_cast<LegoFloat>(originalHeight) / static_cast<LegoFloat>(backHeight));
 }
 
 // FUNCTION: LEGORACERS 0x00482890
