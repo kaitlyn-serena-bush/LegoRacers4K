@@ -14,12 +14,14 @@ class PickRacerScreen : public RacerPickScreenBase {
 public:
 	PickRacerScreen();
 
-	void OnIconUnfocused(MenuWidget*) override;                                // vtable+0x38
-	void OnWidgetValueChanged(MenuWidget*) override;                           // vtable+0x44
-	void CreateWidgets() override;                                             // vtable+0x4c
-	~PickRacerScreen() override;                                               // vtable+0x68
-	void Navigate() override;                                                  // vtable+0x84
-	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override; // vtable+0x8c
+	void OnIconUnfocused(MenuWidget*) override;                                                      // vtable+0x38
+	void OnWidgetValueChanged(MenuWidget*) override;                                                 // vtable+0x44
+	void CreateWidgets() override;                                                                   // vtable+0x4c
+	~PickRacerScreen() override;                                                                     // vtable+0x68
+	void Navigate() override;                                                                        // vtable+0x84
+	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;                       // vtable+0x8c
+	LegoBool32 HandleKeyDown(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override; // [library:input]
+	LegoBool32 HandleKeyUp(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override;   // [library:input]
 
 	// SYNTHETIC: LEGORACERS 0x00484cc0
 	// PickRacerScreen::`scalar deleting destructor'
@@ -41,6 +43,9 @@ protected:
 	undefined2 m_coopTitleBuffer[64];
 	GolString m_coopAddText;
 	undefined2 m_coopAddBuffer[32];
+	// [library:input] No OK button outside Versus: Enter or a click on the racer picture picks.
+	LegoBool32 m_previewStartActive = FALSE;
+	LegoU32 m_previewStartKey = 0;
 };
 
 #endif // PICKRACERSCREEN_H

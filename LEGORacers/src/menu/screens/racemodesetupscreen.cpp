@@ -119,6 +119,11 @@ void RaceModeSetupScreen::CreateWidgets()
 	// [library:config] The race list (see BuildRaceList), made like the race picker.
 	CreateCarousel(&m_listCarousel, 0x3d, 0x3b);
 	CreateSelector(&m_listSelector, &m_listCarousel, 0x95, 0x4d);
+	{
+		// The race name stays bright white, whatever has the focus.
+		static VisualStateColor s_white = {{0xffffffff}};
+		m_listSelector.SetFixedItemColor(&s_white);
+	}
 	for (LegoS32 i = 0; i < sizeOfArray(m_listLabels); i++) {
 		CreateTextLabel(&m_listLabels[i], 0x96, 0x37, 0x70);
 	}

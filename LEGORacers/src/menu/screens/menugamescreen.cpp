@@ -303,7 +303,9 @@ void MenuGameScreen::LoadPartResources(MenuGameContext* p_context, undefined4 p_
 	menuResourceParams.m_golExport = resourceParams.m_golExport;
 	menuResourceParams.m_renderer = resourceParams.m_renderer;
 	menuResourceParams.m_partResources = &p_context->m_partResources;
-	menuResourceParams.m_menuId = 12;
+	// [library:3d] LegoRacers4K: room for the face textures/materials of the Circuit Race screen's
+	// four drivers (5 each) and more; the original 12 only fit two drivers.
+	menuResourceParams.m_menuId = 48;
 	p_context->m_modelBuilder.Load(&menuResourceParams);
 
 	if (g_hashTable) {

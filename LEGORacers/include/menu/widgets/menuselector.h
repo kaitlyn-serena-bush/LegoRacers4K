@@ -35,6 +35,8 @@ public:
 
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::SelectorStyle* p_styleEntry);
 	void SetAcceptUnfocusedInput(undefined4 p_accept) { m_acceptUnfocusedInput = p_accept; }
+	// [library:config] LegoRacers4K: items always draw in this colour (focus/hover never changes it).
+	void SetFixedItemColor(VisualStateColor* p_color) { m_fixedItemColor = p_color; }
 
 	// SYNTHETIC: LEGORACERS 0x00467730
 	// MenuSelector::`scalar deleting destructor'
@@ -42,10 +44,11 @@ public:
 protected:
 	MenuStyleTable::SelectorStyle* GetStyleEntry() { return static_cast<MenuStyleTable::SelectorStyle*>(m_styleEntry); }
 
-	MenuFrame m_unk0x5ec;              // 0x5ec
-	MenuCarousel* m_carousel;          // 0x9e8
-	undefined4 m_acceptUnfocusedInput; // 0x9ec
-	undefined4 m_scrollPending;        // 0x9f0
+	MenuFrame m_unk0x5ec;                      // 0x5ec
+	MenuCarousel* m_carousel;                  // 0x9e8
+	undefined4 m_acceptUnfocusedInput;         // 0x9ec
+	undefined4 m_scrollPending;                // 0x9f0
+	VisualStateColor* m_fixedItemColor = NULL; // [library:config]
 };
 
 #endif // MENUSELECTOR_H

@@ -475,6 +475,13 @@ undefined4 MenuSelector::OnEvent(undefined4)
 		);
 	}
 
+	// [library:config] LegoRacers4K: see SetFixedItemColor.
+	if (m_fixedItemColor) {
+		m_carousel->SetItemColors(m_fixedItemColor, m_fixedItemColor);
+		m_carousel->SetFocusedItemColors(m_fixedItemColor, m_fixedItemColor);
+		m_carousel->SetColor(m_fixedItemColor);
+	}
+
 	return 0;
 }
 

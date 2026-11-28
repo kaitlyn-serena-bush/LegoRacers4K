@@ -2,6 +2,7 @@
 
 #include "app/coopcontrols.h"
 #include "golstringtable.h"
+#include "input/inputdevice.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreenid.h"
 
@@ -74,9 +75,64 @@ LegoBool32 PickRacerScreen::Initialize(MenuGameContext* p_context, MenuScreenCre
 	else {
 		m_nextPlayerButton.ClearFlags(2);
 		m_startButton.Select(0);
+		// [library:input] LegoRacers4K: no OK button, like the race pages. The start button is an
+		// invisible area over the racer picture; Enter, gamepad A or a click on the picture picks.
+		static GolString s_empty;
+		static undefined2 s_emptyBuffer[1] = {0};
+		s_empty.CopyFromBufSelection(s_emptyBuffer, 1);
+		m_startButton.SetText(&s_empty);
+		m_startButton.HideImage();
+		Rect start = *m_sceneViews[0].GetFrame()->GetRect();
+		m_startButton.SetRect(&start);
+		m_previewStartActive = TRUE;
 	}
 
 	return TRUE;
+}
+
+// [library:input] LegoRacers4K: see m_previewStartActive. Acts on the release, like the buttons.
+LegoBool32 PickRacerScreen::HandleKeyDown(
+	MenuWidget* p_root,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
+{
+	if (m_previewStartActive && !m_navPending && !p_event->m_isRepeat &&
+		(m_startButton.GetStateFlags() & MenuIcon::c_flagEnabled)) {
+		LegoU32 key = p_event->m_keyCode;
+		LegoBool32 go = key == (InputDevice::c_sourceKeyboard | 0x1c) ||
+						key == (InputDevice::c_sourceKeyboard | 0x9c) ||
+						key == (InputDevice::c_sourceJoystickButton | 0);
+		if (key == InputDevice::c_sourceMouse) {
+			const Rect* frame = m_sceneViews[0].GetFrame()->GetGlobalRect();
+			LegoS32 x = static_cast<LegoS32>(p_x);
+			LegoS32 y = static_cast<LegoS32>(p_y);
+			go = x >= frame->m_left && x < frame->m_right && y >= frame->m_top && y < frame->m_bottom;
+		}
+		if (go) {
+			m_previewStartKey = key;
+			return TRUE;
+		}
+	}
+	return RacerPickScreenBase::HandleKeyDown(p_root, p_event, p_x, p_y);
+}
+
+LegoBool32 PickRacerScreen::HandleKeyUp(
+	MenuWidget* p_root,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
+{
+	if (m_previewStartKey && p_event->m_keyCode == m_previewStartKey) {
+		m_previewStartKey = 0;
+		if (!m_navPending) {
+			OnIconUnfocused(&m_startButton);
+		}
+		return TRUE;
+	}
+	return RacerPickScreenBase::HandleKeyUp(p_root, p_event, p_x, p_y);
 }
 
 // [library:config] LegoRacers4K layout: title and racer picture centred, arrows and name

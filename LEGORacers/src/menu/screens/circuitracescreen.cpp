@@ -122,7 +122,7 @@ void CircuitRaceScreen::LayoutCentered()
 {
 	PlaceWidget(&m_infoLabel, CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
 
-	const LegoS32 frameTop = 84;
+	const LegoS32 frameTop = 112; // the circuit name sits above the preview
 	LegoS32 frameLeft = CenterLeft(&m_borderFrame);
 	LegoS32 dx = frameLeft - m_borderFrame.GetRect()->m_left;
 	LegoS32 dy = frameTop - m_borderFrame.GetRect()->m_top;
@@ -159,12 +159,12 @@ void CircuitRaceScreen::LayoutCentered()
 	PlaceWidget(&m_trackCarousel, (selectorWidth - arrowSize) >> 1, 0);
 	m_trackCarousel.ClearFlags(2);
 
-	// Circuit name (the race name label) below the preview.
+	// Circuit name (the race name label) above the preview, under the title (as on the race pages).
 	Rect name = *m_raceNameLabel.GetRect();
 	LegoS32 nameHeight = name.m_bottom - name.m_top;
 	name.m_left = 320 - 190;
 	name.m_right = 320 + 190;
-	name.m_top = frameTop + frameHeight + 6;
+	name.m_top = 70;
 	name.m_bottom = name.m_top + nameHeight;
 	m_raceNameLabel.SetRect(&name);
 
@@ -191,6 +191,12 @@ void CircuitRaceScreen::LayoutCentered()
 // FUNCTION: LEGORACERS 0x0047a040
 LegoBool32 CircuitRaceScreen::Initialize(MenuGameContext* p_context, MenuScreenCreateParams* p_createParams)
 {
+	// [library:3d] LegoRacers4K: this screen builds four drivers (the preview plus the three
+	// quadrants). Start from an empty face texture list, or coming back from Racer Select (which
+	// built its own drivers) overflows it and crashes.
+	if (p_context->m_modelBuilder.HasMenuResources()) {
+		p_context->m_modelBuilder.RefreshMenuResources();
+	}
 	if (!SingleRaceSelectBase::Initialize(p_context, p_createParams)) {
 		return FALSE;
 	}
