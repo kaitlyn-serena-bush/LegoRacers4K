@@ -34,6 +34,10 @@ extern const LegoFloat g_hudArrowHalfWidth = 5.5f;
 // GLOBAL: LEGORACERS 0x004b02a8
 extern const LegoFloat g_hudArrowTipLength = 9.5f;
 
+// [library:2d] LegoRacers4K: gauge speedometer size on a full screen, and speedometer + map size in quadrants.
+static const double g_gaugeFullScale = 0.8;
+static const LegoFloat g_gaugeQuadScale = 0.75f;
+
 // GLOBAL: LEGORACERS 0x004b02ac
 extern const LegoFloat g_hudMapSize = 128.0f;
 
@@ -1834,6 +1838,12 @@ void RaceHud::Draw()
 	retainedSpeed *= g_unk0x004b02dc;
 	m_speedValue = newSpeed + retainedSpeed;
 
+	// [library:2d] LegoRacers4K: in 3-4 player quadrants the speedometer and map are drawn smaller.
+	LegoFloat savedMapScale = m_mapScale;
+	if (m_layout >= c_layoutQuadTopLeft && m_layout <= c_layoutQuadBottomRight) {
+		m_mapScale *= g_gaugeQuadScale;
+	}
+
 	switch (m_gadgetMode) {
 	case 1:
 		DrawFixedMap();
@@ -1863,6 +1873,7 @@ void RaceHud::Draw()
 		break;
 	}
 	}
+	m_mapScale = savedMapScale;
 }
 
 // [library:2d] LegoRacers4K gauge speedometer digits: LEGO Movie font set legomovie_v2 digit outlines
@@ -1943,12 +1954,11 @@ static const LegoFloat g_gaugeBaseline = 6.385f;
 void RaceHud::DrawGaugeSpeedometer()
 {
 	GolImage* dial = m_images->GetItem(0);
-	LegoS32 width = static_cast<LegoS32>(
-		static_cast<double>(dial->GetWidth()) * static_cast<double>(m_mapScale) * static_cast<double>(m_textScaleX)
-	);
-	LegoS32 height = static_cast<LegoS32>(
-		static_cast<double>(dial->GetHeight()) * static_cast<double>(m_mapScale) * static_cast<double>(m_scaleY)
-	);
+	double size = m_layout == c_layoutFull ? m_mapScale * g_gaugeFullScale : m_mapScale;
+	LegoS32 width =
+		static_cast<LegoS32>(static_cast<double>(dial->GetWidth()) * size * static_cast<double>(m_textScaleX));
+	LegoS32 height =
+		static_cast<LegoS32>(static_cast<double>(dial->GetHeight()) * size * static_cast<double>(m_scaleY));
 	LegoS32 left = m_viewport.m_right - width - 2;
 	LegoS32 top = m_viewport.m_bottom - height - 2;
 	m_renderer->DrawImage(dial, 0, left, top, width, height);
