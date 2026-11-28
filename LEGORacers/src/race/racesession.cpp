@@ -1211,24 +1211,25 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 		m_huds[1].SetLayout(RaceHud::c_layoutSplitBottom);
 	}
 	else {
-		Racer* hudRacer = m_raceState.GetRacers();
 		if (m_context->m_playerCount == 1) {
-			hudRacer = m_raceState.m_playerRacers[0];
+			m_huds[0].SetRacer(m_raceState.m_playerRacers[0]);
 		}
-		m_huds[0].SetRacer(hudRacer);
+		else {
+			m_huds[0].SetRacer(m_raceState.GetRacers());
+		}
 		m_huds[0].ResetDisplay(-1);
 		m_huds[0].SetLayout(RaceHud::c_layoutFull);
 	}
 
 	DrawLoadProgress(0.9f);
 
+	LegoRacers::Context* sweepOld0 = m_context;
 	gameDataDirectory = m_context->m_commonDataDirectory;
 	hashTable = g_hashTable;
 	if (hashTable) {
 		hashTable->SetCurrentEntry(hashTable->AddString(gameDataDirectory));
 	}
 
-	LegoRacers::Context* sweepOld0 = m_context;
 	if (!m_demoMode) {
 		m_dialog.Initialize(m_loadingFont, m_renderer, &m_stringTable, m_context->m_inputBindings[0].m_events[2]);
 	}
