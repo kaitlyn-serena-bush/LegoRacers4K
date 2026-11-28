@@ -211,6 +211,16 @@ void MenuTextButton::UseBackText()
 	}
 	s_back.CopyFromBufSelection(s_buffer, sizeof(c_back));
 	m_label.SetString(&s_back, TRUE);
+
+	// Text only: no icon (arrow, X, check mark), and the label starts at the button's left.
+	m_image.ClearFlags(2);
+	Rect image = *m_image.GetRect();
+	image.m_right = image.m_left;
+	m_image.SetRect(&image);
+	Rect label = *m_label.GetRect();
+	label.m_right -= label.m_left;
+	label.m_left = 0;
+	m_label.SetRect(&label);
 }
 
 void MenuTextButton::SetBackFont(GolFont* p_font)

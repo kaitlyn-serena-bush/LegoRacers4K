@@ -110,10 +110,10 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 
 	SetupLighting();
 
-	// [library:config] LegoRacers4K: the options sit further from the preview, and MAIN MENU
+	// [library:config] LegoRacers4K: the options are centred between the screen edge and the preview, and BACK (ESC)
 	// is bottom-left as on every screen.
 	{
-		MenuWidget* buttons[] = {
+		MenuTextButton* buttons[] = {
 			&m_newRacerButton,
 			&m_editButton,
 			&m_loadButton,
@@ -123,8 +123,19 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 			&m_licenseButton,
 			&m_editCarButton
 		};
-		LegoS32 shift = -20 - MiniwinGetWideExtra(); // follow the real left edge on a wide screen
-		for (MenuWidget* button : buttons) {
+		// The option column is centred between the real left screen edge and the preview window.
+		LegoS32 columnLeft = 0x7fffffff;
+		LegoS32 columnRight = -0x7fffffff;
+		for (LegoS32 i = 0; i < 5; i++) { // the main page's five options
+			const Rect* r = buttons[i]->GetRect();
+			LegoS32 textLeft = r->m_left + buttons[i]->GetImageWidth(); // the text starts after the blank icon
+			columnLeft = textLeft < columnLeft ? textLeft : columnLeft;
+			columnRight = r->m_right > columnRight ? r->m_right : columnRight;
+		}
+		LegoS32 space = (-MiniwinGetWideExtra() + m_sceneViews[0].GetFrame()->GetRect()->m_left + 14) /
+						2; // 14: the frame art's margin
+		LegoS32 shift = space - (columnLeft + columnRight) / 2;
+		for (MenuTextButton* button : buttons) {
 			MoveBy(button, shift);
 		}
 		Rect rect = *m_backButton.GetRect();
