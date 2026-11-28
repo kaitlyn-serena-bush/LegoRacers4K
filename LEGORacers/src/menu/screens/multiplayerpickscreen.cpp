@@ -192,6 +192,7 @@ LegoBool32 MultiplayerPickScreen::HandleKeyDown(
 					LegoU32 flags = sweepElem0->GetFlags();
 					m_nextMenuId = 0x3f;
 					sweepElem0->SetFlags(flags & ~0x10000);
+					m_nextMenuId = 0x3f;
 				}
 				break;
 			case 0x10000039:
