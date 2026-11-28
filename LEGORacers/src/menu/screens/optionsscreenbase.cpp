@@ -723,10 +723,47 @@ void OptionsScreenBase::UpdateRowLabelColors()
 	}
 }
 
+// [library:input] LegoRacers4K: hovering a row's label selects the row's control, like hovering
+// the control itself. Only acts when the mouse moved, so keyboard navigation is not overridden by
+// a resting cursor. Clicking the label only selects; the value is never changed.
+void OptionsScreenBase::HoverRowLabels()
+{
+	if (!m_cursor) {
+		return;
+	}
+	static LegoBool32 s_havePrevious = FALSE;
+	static LegoS32 s_previousX = 0;
+	static LegoS32 s_previousY = 0;
+	LegoS32 x = m_cursor->m_originX + m_cursor->m_cursorX;
+	LegoS32 y = m_cursor->m_originY + m_cursor->m_cursorY;
+	LegoBool32 moved = !s_havePrevious || x != s_previousX || y != s_previousY;
+	s_havePrevious = TRUE;
+	s_previousX = x;
+	s_previousY = y;
+	if (!moved) {
+		return;
+	}
+
+	MenuTextLabel* labels[4] = {&m_gameOptionLabels[0], &m_audioLabels[0], &m_audioLabels[1], &m_languageTitle};
+	MenuIcon* controls[4] = {&m_racerCountSelector, &m_musicVolumeSlider, &m_soundVolumeSlider, &m_languageSelector};
+	for (LegoS32 i = 0; i < 4; i++) {
+		const Rect* label = labels[i]->GetRect();
+		const Rect* control = controls[i]->GetRect();
+		LegoS32 center = (label->m_top + label->m_bottom) >> 1;
+		if (x >= label->m_left && x < control->m_left && y >= center - c_rowStep / 2 && y < center + c_rowStep / 2) {
+			if (!(controls[i]->GetStateFlags() & MenuIcon::c_flagSelected)) {
+				controls[i]->Select(0);
+			}
+			return;
+		}
+	}
+}
+
 // FUNCTION: LEGORACERS 0x004838e0
 LegoBool32 OptionsScreenBase::Update(undefined4 p_elapsed)
 {
 	UpdateRowLabelColors(); // [library:config]
+	HoverRowLabels();       // [library:input]
 
 	if (m_nextPage != m_page && !(m_clickedWidget->GetAnimFlags() & 1)) {
 		ApplyPageChange();
