@@ -874,7 +874,7 @@ void MenuManager::PrepareRaceContext()
 	}
 
 	if (!selectedRecords.GetSelectedRecordCount()) {
-		context->m_playerCount = m_gameContext.m_inputBindings.GetInputManager()->GetJoystickCount();
+		context->m_playerCount = m_gameContext.m_inputBindings.m_inputManager->GetJoystickCount();
 	}
 
 	for (saveIndex = 0; saveIndex < context->m_playerCount; saveIndex++) {
