@@ -1055,10 +1055,12 @@ void RacerCarBody::UpdateWheelContacts(LegoS32 p_elapsedMs)
 	if (entry < probesEnd) {
 		GolVec3* rayEnd2 = &entry->m_rayEnd;
 		GolVec3* hitPoint3 = &entry->m_hitPoint;
+		RaceEventRecord** hitRecord2 = &entry->m_hitRecord;
 		GolVec3* rayStart2 = &entry->m_rayStart;
 		GolVec3** s_x = &rayEnd2;
 		do {
 			if (entry->m_flags & WheelProbe::c_flagHit) {
+				hitRecord2 = (RaceEventRecord**)((char*)hitRecord2 + sizeof(WheelProbe));
 				entry++;
 				rayStart2 = (GolVec3*)((char*)rayStart2 + sizeof(WheelProbe));
 				hitPoint3 = (GolVec3*)((char*)hitPoint3 + sizeof(WheelProbe));
@@ -1075,8 +1077,8 @@ void RacerCarBody::UpdateWheelContacts(LegoS32 p_elapsedMs)
 			rayEnd2->m_z = entry->m_wheelPosition.m_z - sweepDistance;
 
 			if (!TestCachedPlanes(entry)) {
-				if (trackWorld->IntersectSegment(rayStart2, rayEnd2, collisionContext, hitPoint3, &entry->m_hitRecord, NULL)) {
-					entry->m_cachedPlane = CachePlane(eventContext, entry->m_hitRecord);
+				if (trackWorld->IntersectSegment(rayStart2, rayEnd2, collisionContext, hitPoint3, hitRecord2, NULL)) {
+					entry->m_cachedPlane = CachePlane(eventContext, *hitRecord2);
 				}
 				else {
 					goto next2;
@@ -1095,8 +1097,9 @@ void RacerCarBody::UpdateWheelContacts(LegoS32 p_elapsedMs)
 
 			entry->m_flags |= WheelProbe::c_flagHit;
 		next2:
-			rayStart2 = (GolVec3*)((char*)rayStart2 + sizeof(WheelProbe));
 			entry++;
+			rayStart2 = (GolVec3*)((char*)rayStart2 + sizeof(WheelProbe));
+			hitRecord2 = (RaceEventRecord**)((char*)hitRecord2 + sizeof(WheelProbe));
 			hitPoint3 = (GolVec3*)((char*)hitPoint3 + sizeof(WheelProbe));
 			rayEnd2 = (GolVec3*)((char*)rayEnd2 + sizeof(WheelProbe));
 		} while (entry < probesEnd);
