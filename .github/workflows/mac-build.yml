@@ -1,0 +1,53 @@
+# LegoRacers4K: macOS player build (universal arm64 + x86_64), run on demand by pushing to mac-build.
+name: mac-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac-build]
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Tools
+        run: brew install ninja || true
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDOWNLOAD_DEPENDENCIES=ON \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_SKIP_BUILD_RPATH=ON
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Package
+        run: |
+          set -e
+          mkdir -p pkg
+          cp build/LEGORacers pkg/
+          find build -name 'libGolDP*.dylib' -exec cp -P {} pkg/ \;
+          find build -name 'libSDL3*.dylib' -exec cp -P {} pkg/ \;
+          install_name_tool -add_rpath @executable_path pkg/LEGORacers
+          for f in pkg/*.dylib; do [ -L "$f" ] || install_name_tool -add_rpath @loader_path "$f" 2>/dev/null || true; done
+          for f in pkg/*.dylib pkg/LEGORacers; do [ -L "$f" ] || codesign --force -s - "$f"; done
+          ls -la pkg
+          file pkg/LEGORacers
+          otool -L pkg/LEGORacers
+          otool -l pkg/LEGORacers | grep -A2 LC_RPATH
+          # Smoke test: the binary loads its libraries and prints help/exits.
+          (cd pkg && ./LEGORacers --help || true) 2>&1 | head -20
+          tar -czf LegoRacers4K-mac-bin.tar.gz -C pkg .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LegoRacers4K-mac-bin
+          path: LegoRacers4K-mac-bin.tar.gz
