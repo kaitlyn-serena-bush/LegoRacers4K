@@ -635,7 +635,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 	LegoU32 groupIndex = 0;
 	groupIndex = 1;
 	p_params->m_model->AddFlagsWithBounds(1, FALSE);
-	p_params->m_model->GetMutableGroups()[0] = 0x80000000;
+	p_params->m_model->SetGroup(0, 0x80000000);
 	if (p_params->m_absoluteIndexArray != NULL) {
 		p_params->m_absoluteIndexArray->Allocate(triangleBudget);
 	}
@@ -645,8 +645,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 
 	if (p_params->m_hasTopCap) {
 		vertexIndex = p_params->m_segmentCount + 1;
-		p_params->m_model->GetMutableGroups()[1] = (p_params->m_segmentCount & 0x3f) << 16;
-		p_params->m_model->GetMutableGroups()[2] = ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000;
+		p_params->m_model->SetGroup(1, (p_params->m_segmentCount & 0x3f) << 16);
+		p_params->m_model->SetGroup(2, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000);
 		groupIndex = 3;
 		LegoU32 s1 = 1;
 		while (s1 <= p_params->m_segmentCount) {
@@ -672,23 +672,21 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 			first++;
 		}
 		LegoU32 gx = groupIndex;
-		p_params->m_model->GetMutableGroups()[gx++] =
-			((vertexIndex & 0x3f) << 22) | ((p_params->m_segmentCount & 0x3f) << 16) | (first & 0xffff);
-		p_params->m_model->GetMutableGroups()[gx++] =
-			((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff);
+		p_params->m_model->SetGroup(gx++, ((vertexIndex & 0x3f) << 22) | ((p_params->m_segmentCount & 0x3f) << 16) | (first & 0xffff));
+		p_params->m_model->SetGroup(gx++, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff));
 		groupIndex = gx;
 		for (s2 = 1; s2 <= p_params->m_segmentCount; s2++) {
+			triangle[0] = static_cast<LegoU8>(vertexCount - 1);
 			triangle[third] = static_cast<LegoU8>(first + s2 - 1);
 			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : triangle[third] + 1);
-			triangle[0] = static_cast<LegoU8>(vertexCount - 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
 			LegoU8* sweepElem0 = &triangle[0];
 			(*sweepElem0) += static_cast<LegoU8>(vertexIndex - first);
-			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
+			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
 				->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
 		}
@@ -703,27 +701,20 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		if (p_params->m_hasTopCap) {
 			first++;
 		}
-		LegoU32 gx = groupIndex;
-		p_params->m_model->GetMutableGroups()[gx++] =
-			((vertexIndex & 0x3f) << 22) | (((p_params->m_segmentCount * 2 - 1) & 0x3f) << 16) | (first & 0xffff);
-		p_params->m_model->GetMutableGroups()[gx++] =
-			(((p_params->m_segmentCount * 2) & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff);
-		groupIndex = gx;
+		p_params->m_model->SetGroup(groupIndex++, ((vertexIndex & 0x3f) << 22) | (((p_params->m_segmentCount * 2 - 1) & 0x3f) << 16) | (first & 0xffff));
+		p_params->m_model->SetGroup(groupIndex++, (((p_params->m_segmentCount * 2) & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff));
 		for (segment = 0; segment < p_params->m_segmentCount; segment++) {
 			triangle[0] = static_cast<LegoU8>(first + segment);
 			triangle[second] = static_cast<LegoU8>(triangle[0] + p_params->m_segmentCount);
-			LegoU8* sweepElem0 = &triangle[third];
-			LegoU8* sweepElem1 = &triangle[second];
-			LegoU32 sweepTmp0 = p_params->m_segmentCount;
-			(*sweepElem0) = static_cast<LegoU8>(
-				segment == sweepTmp0 - 1 ? first + sweepTmp0 : (*sweepElem1) + 1
+			triangle[third] = static_cast<LegoU8>(
+				segment == p_params->m_segmentCount - 1 ? first + p_params->m_segmentCount : triangle[second] + 1
 			);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			sweepPad0_0:; sweepPad0_1:; sweepPad0_2:; sweepPad0_3:; sweepPad0_4:; sweepPad0_5:; sweepPad0_6:; sweepPad0_7:; sweepPad0_8:; sweepPad0_9:; sweepPad0_10:; sweepPad0_11:; sweepPad0_12:; sweepPad0_13:; sweepPad0_14:; sweepPad0_15:; sweepPad0_16:; sweepPad0_17:; sweepPad0_18:; sweepPad0_19:; sweepPad0_20:; sweepPad0_21:; sweepPad0_22:; sweepPad0_23:; sweepPad0_24:; sweepPad0_25:; sweepPad0_26:; sweepPad0_27:; sweepPad0_28:; sweepPad0_29:; sweepPad0_30:; sweepPad0_31:; sweepPad0_32:; sweepPad0_33:; sweepPad0_34:; sweepPad0_35:; sweepPad0_36:; sweepPad0_37:; sweepPad0_38:; sweepPad0_39:; sweepPad0_40:; sweepPad0_41:; sweepPad0_42:; sweepPad0_43:; sweepPad0_44:; sweepPad0_45:; sweepPad0_46:; sweepPad0_47:;
-			triangle[0] += static_cast<LegoU8>(vertexIndex - first);
+			LegoU8* sweepElem0 = &triangle[0];
+			(*sweepElem0) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
@@ -733,12 +724,13 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 			triangle[second] = static_cast<LegoU8>(
 				segment == p_params->m_segmentCount - 1 ? first + p_params->m_segmentCount : triangle[0] + p_params->m_segmentCount + 1
 			);
-			triangle[third] = static_cast<LegoU8>(segment == p_params->m_segmentCount - 1 ? first : (static_cast<LegoU8>(first + segment)) + 1);
+			triangle[third] = static_cast<LegoU8>(segment == p_params->m_segmentCount - 1 ? first : triangle[0] + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			triangle[0] += static_cast<LegoU8>(vertexIndex - first);
+			LegoU8* sweepElem1 = &triangle[0];
+			(*sweepElem1) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
@@ -746,7 +738,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		}
 	}
 
-	p_params->m_model->GetMutableGroups()[groupIndex] = 0xc0000000;
+	p_params->m_model->SetGroup(groupIndex, 0xc0000000);
 	p_params->m_model->AddFlags(1);
 
 	return vertexCount;
