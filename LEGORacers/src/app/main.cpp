@@ -85,6 +85,74 @@ void SplitCommand()
 	}
 }
 
+#ifdef __APPLE__
+#include <CoreFoundation/CoreFoundation.h>
+#include <dlfcn.h>
+
+// [library:filesystem] The folder holding the running .app. A downloaded app that wasn't
+// moved by Finder runs from a read-only translocated copy; ask Security.framework for the
+// original location so the data folder next to it is found.
+static bool MacAppFolder(char* p_out, size_t p_size)
+{
+	const char* base = SDL_GetBasePath();
+	const char* mark = base ? SDL_strstr(base, ".app/Contents/Resources") : NULL;
+	if (!mark) {
+		return false;
+	}
+	char app[1024];
+	SDL_strlcpy(app, base, SDL_min(sizeof(app), (size_t) (mark - base) + 5));
+
+	typedef Boolean (*IsTranslocatedFn)(CFURLRef, bool*, CFErrorRef*);
+	typedef CFURLRef (*OriginalPathFn)(CFURLRef, CFErrorRef*);
+	if (void* security = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY)) {
+		IsTranslocatedFn isTranslocated = (IsTranslocatedFn) dlsym(security, "SecTranslocateIsTranslocatedURL");
+		OriginalPathFn originalPath = (OriginalPathFn) dlsym(security, "SecTranslocateCreateOriginalPathForURL");
+		CFURLRef url = CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8*) app, SDL_strlen(app), true);
+		bool translocated = false;
+		if (url && isTranslocated && originalPath && isTranslocated(url, &translocated, NULL) && translocated) {
+			if (CFURLRef original = originalPath(url, NULL)) {
+				CFURLGetFileSystemRepresentation(original, true, (UInt8*) app, sizeof(app));
+				CFRelease(original);
+			}
+		}
+		if (url) {
+			CFRelease(url);
+		}
+	}
+	char* slash = SDL_strrchr(app, '/');
+	if (slash && slash[1] == '\0') {
+		*slash = '\0';
+		slash = SDL_strrchr(app, '/');
+	}
+	if (!slash) {
+		return false;
+	}
+	slash[1] = '\0';
+	SDL_strlcpy(p_out, app, p_size);
+	return true;
+}
+
+static bool MacBundleDataDir(char* p_out, size_t p_size)
+{
+	char folder[1024];
+	if (!MacAppFolder(folder, sizeof(folder))) {
+		return false;
+	}
+	SDL_snprintf(p_out, p_size, "%sLEGO Racers 4K Data/", folder);
+	SDL_PathInfo info;
+	if (SDL_GetPathInfo(p_out, &info) && info.type == SDL_PATHTYPE_DIRECTORY) {
+		return true;
+	}
+	SDL_ShowSimpleMessageBox(
+		SDL_MESSAGEBOX_ERROR,
+		"LEGO Racers 4K",
+		"The \"LEGO Racers 4K Data\" folder wasn't found. Keep it in the same folder as the LEGO Racers 4K app.",
+		NULL
+	);
+	exit(1);
+}
+#endif
+
 static SDL_Thread* g_gameThread;
 static SDL_AtomicInt g_gameThreadDone;
 static SDL_AtomicInt g_gameResult;
@@ -198,21 +266,23 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 	g_commandLine[0] = '\0';
 
 #ifdef __APPLE__
-	// [library:filesystem] LegoRacers4K macOS .app: the game data and HD textures ship in
-	// Contents/Resources/data, so a double-click (no --path) plays the HD version.
+	// [library:filesystem] LegoRacers4K macOS .app: a double-click (no --path) plays the HD
+	// version from the "LEGO Racers 4K Data" folder next to the app (the app itself is
+	// sealed by its code signature, so the data can't live inside it).
 	{
-		const char* base = SDL_GetBasePath();
 		bool hasPath = false;
 		for (int i = 1; i < argc; i++) {
 			hasPath = hasPath || SDL_strcmp(argv[i], "--path") == 0;
 		}
-		if (!hasPath && base && SDL_strstr(base, ".app/Contents/Resources")) {
-			char dir[1024];
-			SDL_snprintf(dir, sizeof(dir), "%sdata/approved", base);
+		char data[1024];
+		if (!hasPath && MacBundleDataDir(data, sizeof(data))) {
+			char dir[1200];
+			SDL_snprintf(dir, sizeof(dir), "%sapproved", data);
 			if (!SDL_getenv("RACERS_HD_DIR")) {
 				SDL_setenv_unsafe("RACERS_HD_DIR", dir, 1);
 			}
-			SDL_snprintf(dir, sizeof(dir), "%sdata/original", base);
+			SDL_setenv_unsafe("RACERS_SEED_DIR", data, 1);
+			SDL_snprintf(dir, sizeof(dir), "%soriginal", data);
 			if (chdir(dir) != 0) {
 				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "app bundle: cannot enter '%s'", dir);
 			}

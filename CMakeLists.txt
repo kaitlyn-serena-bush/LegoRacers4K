@@ -192,6 +192,9 @@ if (RACERS_BUILD_APP)
     "${PROJECT_SOURCE_DIR}/GolDP/include"
   )
   target_link_libraries(legoracers PRIVATE goldp miniwin indeo5 SDL3::SDL3)
+  if (APPLE)
+    target_link_libraries(legoracers PRIVATE "-framework CoreFoundation")
+  endif()
 
   # The decomp headers use MSVC-isms (calling conventions, #pragma warning) that
   # compat.h neutralizes; not every header includes it, so inject it up front for

@@ -32,23 +32,58 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Package
+      - name: Package (.app)
         run: |
           set -e
-          mkdir -p pkg
-          cp build/LEGORacers pkg/
-          find build -name 'libGolDP*.dylib' -exec cp -P {} pkg/ \;
-          find build -name 'libSDL3*.dylib' -exec cp -P {} pkg/ \;
-          install_name_tool -add_rpath @executable_path pkg/LEGORacers
-          for f in pkg/*.dylib; do [ -L "$f" ] || install_name_tool -add_rpath @loader_path "$f" 2>/dev/null || true; done
-          for f in pkg/*.dylib pkg/LEGORacers; do [ -L "$f" ] || codesign --force -s - "$f"; done
-          ls -la pkg
-          file pkg/LEGORacers
-          otool -L pkg/LEGORacers
-          otool -l pkg/LEGORacers | grep -A2 LC_RPATH
-          # Smoke test: the binary loads its libraries and prints help/exits.
-          (cd pkg && ./LEGORacers --help || true) 2>&1 | head -20
-          tar -czf LegoRacers4K-mac-bin.tar.gz -C pkg .
+          APP="pkg/LEGO Racers 4K.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp build/LEGORacers "$APP/Contents/MacOS/"
+          find build -name 'libGolDP*.dylib' -exec cp {} "$APP/Contents/MacOS/" \;
+          find build -name 'libSDL3.0.dylib' -exec cp {} "$APP/Contents/MacOS/" \;
+          install_name_tool -add_rpath @executable_path "$APP/Contents/MacOS/LEGORacers"
+          install_name_tool -add_rpath @loader_path "$APP/Contents/MacOS/libGolDP.dylib" || true
+          # Icon from the original game icon.
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow || true
+          python3 - <<'PY' || true
+          from PIL import Image
+          import os
+          im = Image.open("LEGORacers/resources/racers.ico")
+          sizes = getattr(im, "ico").sizes() if hasattr(im, "ico") else [im.size]
+          im.size = max(sizes)
+          im = im.convert("RGBA")
+          os.makedirs("AppIcon.iconset", exist_ok=True)
+          for s in (16, 32, 128, 256, 512):
+              im.resize((s, s), Image.LANCZOS).save(f"AppIcon.iconset/icon_{s}x{s}.png")
+              im.resize((s * 2, s * 2), Image.LANCZOS).save(f"AppIcon.iconset/icon_{s}x{s}@2x.png")
+          PY
+          iconutil -c icns AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns" || true
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>LEGO Racers 4K</string>
+            <key>CFBundleDisplayName</key><string>LEGO Racers 4K</string>
+            <key>CFBundleIdentifier</key><string>io.github.legoracers4k</string>
+            <key>CFBundleExecutable</key><string>LEGORacers</string>
+            <key>CFBundleIconFile</key><string>AppIcon</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.0</string>
+            <key>CFBundleVersion</key><string>1</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>LSApplicationCategoryType</key><string>public.app-category.racing-games</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          sed -i '' 's/^          //' "$APP/Contents/Info.plist"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --deep -s - "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          ls -laR "$APP"
+          # Smoke test: the bundled binary loads its libraries.
+          "$APP/Contents/MacOS/LEGORacers" --help 2>&1 | head -5 || true
+          tar -czf LegoRacers4K-mac-bin.tar.gz -C pkg "LEGO Racers 4K.app"
 
       - uses: actions/upload-artifact@v4
         with:

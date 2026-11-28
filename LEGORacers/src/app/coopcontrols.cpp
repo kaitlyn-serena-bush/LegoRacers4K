@@ -27,8 +27,10 @@ static bool UserFilePath(const char* p_name, char* p_out, size_t p_size)
 			SDL_free(pref);
 			SDL_PathInfo info;
 			if (!SDL_GetPathInfo(p_out, &info)) {
+				// Seeded from the data folder (RACERS_SEED_DIR) or the bundle's Resources.
+				const char* seed = SDL_getenv("RACERS_SEED_DIR");
 				char bundled[1024];
-				SDL_snprintf(bundled, sizeof(bundled), "%s%s", base, p_name);
+				SDL_snprintf(bundled, sizeof(bundled), "%s%s", seed ? seed : base, p_name);
 				size_t size = 0;
 				if (void* data = SDL_LoadFile(bundled, &size)) {
 					SDL_SaveFile(p_out, data, size);
