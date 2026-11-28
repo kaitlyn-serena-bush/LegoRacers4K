@@ -513,7 +513,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 	LegoU32 s2;
 	LegoU32 vertexIndex = 0;
 	LegoU32 triangleIndex = 0;
-	LegoFloat angleStep = 6.2831855f / (((static_cast<LegoFloat>(static_cast<LegoS32>(p_params->m_segmentCount)))));
+	LegoFloat angleStep = 6.2831855f / (static_cast<LegoFloat>(static_cast<LegoS32>(p_params->m_segmentCount)));
 	LegoU32 ringCount;
 	if (p_params->m_hemisphere) {
 		ringCount = 1 - static_cast<LegoS32>(g_raceSkyNegativeHalfPi / angleStep);
@@ -632,10 +632,10 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		vertexIndex++;
 	}
 
-	LegoU32 groupIndex = 0;
-	groupIndex = 1;
 	p_params->m_model->AddFlagsWithBounds(1, FALSE);
+	LegoU32 groupIndex = 0;
 	p_params->m_model->SetGroup(0, 0x80000000);
+	groupIndex = 1;
 	if (p_params->m_absoluteIndexArray != NULL) {
 		p_params->m_absoluteIndexArray->Allocate(triangleBudget);
 	}
