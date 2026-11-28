@@ -46,6 +46,7 @@ public:
 	static void SetBackFont(GolFont* p_font);
 	void ApplyBackFont();
 	void UseBackText();
+	LegoS32 GetImageWidth() { return m_image.GetRect()->m_right - m_image.GetRect()->m_left; } // [library:config]
 	void HideImage() { m_image.ClearFlags(2); } // [library:config] text and icon gone: a bare click area
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::TextButtonStyle* p_styleEntry);
 
