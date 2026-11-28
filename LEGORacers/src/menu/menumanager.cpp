@@ -720,8 +720,8 @@ void MenuManager::PrepareRaceContext()
 		session->GetFileImage(),
 		sizeof(context->m_saveState)
 	);
-	LegoU8& sweepOld2 = context->m_flags;
-	sweepOld2 |= LegoRacers::Context::c_flagSaveStateValid;
+	LegoU8& flags = context->m_flags;
+	flags |= LegoRacers::Context::c_flagSaveStateValid;
 
 
 	if (!selectedRecords.m_selectedRecordCount) {
@@ -824,7 +824,6 @@ void MenuManager::PrepareRaceContext()
 
 	LoadPartResources(TRUE);
 	for (saveIndex = 0; saveIndex < selectedRecords.GetSelectedRecordCount(); saveIndex++) {
-		sweepPad0_0:; sweepPad0_1:; sweepPad0_2:; sweepPad0_3:; sweepPad0_4:; sweepPad0_5:; sweepPad0_6:; sweepPad0_7:; sweepPad0_8:; sweepPad0_9:; sweepPad0_10:; sweepPad0_11:; sweepPad0_12:; sweepPad0_13:; sweepPad0_14:; sweepPad0_15:;
 		SaveRecordList::Record* record = selectedRecords.GetSelectedRecord(saveIndex);
 
 		rendererState.ResetLighting();
