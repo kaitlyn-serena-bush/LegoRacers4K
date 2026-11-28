@@ -196,6 +196,30 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 	// LegoRacers::ParseArguments untouched.
 	bool rendererFromCli = false;
 	g_commandLine[0] = '\0';
+
+#ifdef __APPLE__
+	// [library:filesystem] LegoRacers4K macOS .app: the game data and HD textures ship in
+	// Contents/Resources/data, so a double-click (no --path) plays the HD version.
+	{
+		const char* base = SDL_GetBasePath();
+		bool hasPath = false;
+		for (int i = 1; i < argc; i++) {
+			hasPath = hasPath || SDL_strcmp(argv[i], "--path") == 0;
+		}
+		if (!hasPath && base && SDL_strstr(base, ".app/Contents/Resources")) {
+			char dir[1024];
+			SDL_snprintf(dir, sizeof(dir), "%sdata/approved", base);
+			if (!SDL_getenv("RACERS_HD_DIR")) {
+				SDL_setenv_unsafe("RACERS_HD_DIR", dir, 1);
+			}
+			SDL_snprintf(dir, sizeof(dir), "%sdata/original", base);
+			if (chdir(dir) != 0) {
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "app bundle: cannot enter '%s'", dir);
+			}
+			SDL_strlcpy(g_commandLine, "-novideo", sizeof(g_commandLine));
+		}
+	}
+#endif
 	for (int i = 1; i < argc; i++) {
 		if (SDL_strcmp(argv[i], "--help") == 0) {
 			DisplayArgumentHelp();

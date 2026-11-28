@@ -17,6 +17,36 @@
 #include <unordered_map>
 #include <unordered_set>
 
+// [library:filesystem] Inside a macOS .app bundle the base path (Contents/Resources) is
+// read-only (and Gatekeeper may run the app from a translocated copy), so files the game
+// writes live in the user's preference folder, seeded from the bundled copy on first use.
+static bool UserFilePath(const char* p_name, char* p_out, size_t p_size)
+{
+	const char* base = SDL_GetBasePath();
+#ifdef __APPLE__
+	if (base && SDL_strstr(base, ".app/Contents/Resources")) {
+		char* pref = SDL_GetPrefPath("LegoRacers4K", "LegoRacers4K");
+		if (pref) {
+			SDL_snprintf(p_out, p_size, "%s%s", pref, p_name);
+			SDL_free(pref);
+			SDL_PathInfo info;
+			if (!SDL_GetPathInfo(p_out, &info)) {
+				char bundled[1024];
+				SDL_snprintf(bundled, sizeof(bundled), "%s%s", base, p_name);
+				size_t size = 0;
+				if (void* data = SDL_LoadFile(bundled, &size)) {
+					SDL_SaveFile(p_out, data, size);
+					SDL_free(data);
+				}
+			}
+			return true;
+		}
+	}
+#endif
+	SDL_snprintf(p_out, p_size, "%s%s", base ? base : "", p_name);
+	return true;
+}
+
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
 #include "nanosvg.h"
@@ -819,8 +849,9 @@ std::string RegionText(const MiniwinHdRegion& r)
 // as they are seen. Caller holds the state mutex.
 std::string LearnedListPath()
 {
-	const char* base = SDL_GetBasePath();
-	return std::string(base ? base : "") + "hdpreload.txt";
+	char path[1024];
+	UserFilePath("hdpreload.txt", path, sizeof(path));
+	return path;
 }
 
 void LoadLearned()
