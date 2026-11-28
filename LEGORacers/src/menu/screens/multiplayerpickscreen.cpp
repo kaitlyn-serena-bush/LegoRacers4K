@@ -189,8 +189,9 @@ LegoBool32 MultiplayerPickScreen::HandleKeyDown(
 				}
 				else {
 					GolAnimatedEntity* sweepElem0 = &m_driverEntities[i];
-					sweepElem0->SetFlags(sweepElem0->GetFlags() & ~0x10000);
+					LegoU32 flags = sweepElem0->GetFlags();
 					m_nextMenuId = 0x3f;
+					sweepElem0->SetFlags(flags & ~0x10000);
 				}
 				break;
 			case 0x10000039:
@@ -213,10 +214,14 @@ LegoBool32 MultiplayerPickScreen::HandleKeyDown(
 					SelectPreviousRecord(i);
 					UpdateNameLabel(i);
 
-					for (LegoS32 j = 0; j < m_modelSlotCount; j++) {
-						if (i != j) {
-							SwapSlotModel(j);
-						}
+					if (m_modelSlotCount > 0) {
+						LegoS32 j = 0;
+						do {
+							if (j != i) {
+								SwapSlotModel(j);
+							}
+							j++;
+						} while (j < m_modelSlotCount);
 					}
 				}
 				break;
@@ -230,7 +235,7 @@ LegoBool32 MultiplayerPickScreen::HandleKeyDown(
 					UpdateNameLabel(i);
 
 					for (LegoS32 j = 0; j < m_modelSlotCount; j++) {
-						if (i != j) {
+						if (j != i) {
 							SwapSlotModel(j);
 						}
 					}
