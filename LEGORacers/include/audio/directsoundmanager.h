@@ -124,7 +124,6 @@ private:
 		p_list.Append(p_soundLink);
 	}
 	void InsertSoundByPriority(SoundBufferList& p_list, GolListLink* p_soundLink);
-	void InsertSoundByPriorityValid(SoundBufferList& p_list, GolListLink* p_soundLink);
 
 	void InsertByPriority(SoundBufferList& p_list, SoundBuffer& p_sound)
 	{
