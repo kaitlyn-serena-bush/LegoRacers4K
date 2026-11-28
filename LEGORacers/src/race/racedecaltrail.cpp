@@ -733,8 +733,8 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 						outputCount++;
 					}
 
-					previousOutside = currentOutside;
 					previousIndex = i;
+					previousOutside = currentOutside;
 				}
 
 				LegoU32* swapIndices = inputIndices;
@@ -780,8 +780,8 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 						outputCount++;
 					}
 
-					previousOutside = currentOutside;
 					previousIndex = i;
+					previousOutside = currentOutside;
 				}
 
 				LegoU32* swapIndices = inputIndices;
@@ -795,14 +795,13 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 			}
 
 			if (combinedFlags & c_clipYMaxFlag) {
-				LegoU32 sweepOld0;
 				previousIndex = inputCount - 1;
-				sweepOld0 = inputFlags[previousIndex] & c_clipYMaxFlag;
+				previousOutside = inputFlags[previousIndex] & c_clipYMaxFlag;
 
 				for (LegoS32 i = 0; i < inputCount; i++) {
 					LegoU32 currentOutside = inputFlags[i] & c_clipYMaxFlag;
 
-					if (currentOutside ^ sweepOld0) {
+					if (currentOutside ^ previousOutside) {
 						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
 						ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
 						outputIndices[outputCount] = generatedIndex;
@@ -829,7 +828,7 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 					}
 
 					previousIndex = i;
-					sweepOld0 = currentOutside;
+					previousOutside = currentOutside;
 				}
 
 				inputIndices = outputIndices;
