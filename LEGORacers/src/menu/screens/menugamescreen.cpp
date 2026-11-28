@@ -161,6 +161,7 @@ undefined4 MenuGameScreen::CreateTextButton(
 	// Esc. The decomp never fills the icon hotkey, so set it here.
 	if (result && p_event == 0x3f) {
 		p_source->SetHotkey(InputDevice::c_sourceKeyboard | 0x01);
+		p_source->SetTextByIndex(p_stringId); // [library:config] now reads BACK (ESC)
 	}
 	return result;
 }

@@ -3,6 +3,7 @@
 #include "font/golfont.h"
 #include "golstringtable.h"
 #include "image/golimage.h"
+#include "input/inputdevice.h"
 
 #include <string.h>
 
@@ -135,6 +136,7 @@ LegoBool32 MenuTextButton::Destroy()
 void MenuTextButton::SetTextByIndex(undefined4 p_stringId)
 {
 	m_label.SetStringByIndex(static_cast<undefined2>(p_stringId), TRUE);
+	UseBackText();   // [library:config]
 	ApplyBackFont(); // [library:config]
 
 	if (m_maxTextWidth && m_label.GetRect()->m_right - m_label.GetRect()->m_left > m_maxTextWidth) {
@@ -153,6 +155,7 @@ void MenuTextButton::SetTextByIndex(undefined4 p_stringId)
 void MenuTextButton::SetText(GolString* p_string)
 {
 	m_label.SetString(p_string, TRUE);
+	UseBackText();   // [library:config]
 	ApplyBackFont(); // [library:config]
 
 	if (m_maxTextWidth && m_label.GetRect()->m_right - m_label.GetRect()->m_left > m_maxTextWidth) {
@@ -192,6 +195,22 @@ void MenuTextButton::SetTextScale(LegoFloat p_scale)
 
 // [library:config] See the header.
 static GolFont* s_backFont = NULL;
+
+// Buttons that answer Esc (every back, cancel and finish button) all read BACK (ESC).
+void MenuTextButton::UseBackText()
+{
+	if (m_unk0x1a4 != (InputDevice::c_sourceKeyboard | 0x01)) {
+		return;
+	}
+	static const char c_back[] = "BACK (ESC)";
+	static undefined2 s_buffer[sizeof(c_back)];
+	static GolString s_back;
+	for (LegoS32 i = 0; i < (LegoS32) sizeof(c_back); i++) {
+		s_buffer[i] = static_cast<LegoU8>(c_back[i]);
+	}
+	s_back.CopyFromBufSelection(s_buffer, sizeof(c_back));
+	m_label.SetString(&s_back, TRUE);
+}
 
 void MenuTextButton::SetBackFont(GolFont* p_font)
 {

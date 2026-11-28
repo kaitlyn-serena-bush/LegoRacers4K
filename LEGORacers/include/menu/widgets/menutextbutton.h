@@ -45,6 +45,7 @@ public:
 	// has: back buttons draw their text in that font, scaled to their own font's size.
 	static void SetBackFont(GolFont* p_font);
 	void ApplyBackFont();
+	void UseBackText();
 	void HideImage() { m_image.ClearFlags(2); } // [library:config] text and icon gone: a bare click area
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::TextButtonStyle* p_styleEntry);
 
