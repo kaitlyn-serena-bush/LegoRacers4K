@@ -1071,16 +1071,15 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 	LegoU32 playerIndex = 0;
 	for (racerIndex = 0; racerIndex < m_context->m_racerCount; racerIndex++) {
 		if (m_context->m_playerSetupSlots[racerIndex].m_slotState == 0) {
-			RaceCameraController* cameraController = &m_cameraControllers[playerIndex];
 			m_raceState.m_playerRacers[playerIndex] = &m_raceState.GetRacers()[racerIndex];
 
-			cameraController->SetRacer(m_raceState.m_playerRacers[playerIndex]);
-			m_raceState.m_playerRacers[playerIndex]->InitializeSounds(cameraController, FALSE);
+			m_cameraControllers[playerIndex].SetRacer(m_raceState.m_playerRacers[playerIndex]);
+			m_raceState.m_playerRacers[playerIndex]->InitializeSounds(&m_cameraControllers[playerIndex], FALSE);
 			m_raceState.m_playerRacers[playerIndex]->SetCameraView(m_context->m_cameraViewIndex, m_splitScreen);
-			cameraController->Update(1.0f);
-			cameraController->SetMode(0);
-			cameraController->SnapPosition(&m_cameraStartPosition);
-			cameraController->SetOrientation(&m_cameraStartDirection, &m_cameraStartUp);
+			m_cameraControllers[playerIndex].Update(1.0f);
+			m_cameraControllers[playerIndex].SetMode(0);
+			m_cameraControllers[playerIndex].SnapPosition(&m_cameraStartPosition);
+			m_cameraControllers[playerIndex].SetOrientation(&m_cameraStartDirection, &m_cameraStartUp);
 			playerIndex++;
 		}
 
