@@ -1445,11 +1445,11 @@ next3:
 	}
 
 	LegoFloat contactLimitSquared = contactLimit * contactLimit;
-	WheelProbe* entriesEnd = &m_wheelProbes[sizeOfArray(m_axleMidpoints)];
 	GolVec3& sn = m_supportNormal;
 	m_supportNormal.m_z = 0.0f;
-	sn.m_x = 0.0f;
 	m_supportNormal.m_y = 0.0f;
+	m_supportNormal.m_x = 0.0f;
+	WheelProbe* entriesEnd = &m_wheelProbes[sizeOfArray(m_axleMidpoints)];
 
 	for (entry = m_wheelProbes; entry < entriesEnd; entry++) {
 		if (entry->m_hitDistanceSquared >= contactLimitSquared) {
