@@ -882,6 +882,19 @@ void MenuManager::PrepareRaceContext()
 			continue;
 		}
 
+		// [library:input] LegoRacers4K: a pad given to this player on the Player Controls screen
+		// (a pad button bound there) drives single player too, with that pad's buttons.
+		LegoS32 namedPad = CoopControls_GetPlayerPad(playerIndex, TRUE);
+		if (selectedRecords.GetSelectedRecordCount() && namedPad >= 0 &&
+			(MiniwinGamepad_ConnectedMask() & (1 << namedPad)) &&
+			CoopControls_GetBinding(
+				m_gameContext.m_inputBindings.GetInputManager(),
+				playerIndex,
+				&context->m_inputBindings[playerIndex]
+			)) {
+			continue;
+		}
+
 		LegoU32 entryIndex = m_gameContext.m_saveSystem.GetGameState().GetSelectedInputBindingEntryIndex(playerIndex);
 		m_gameContext.m_saveSystem.GetGameState()
 			.GetInputBindingEntry(playerIndex, entryIndex, &context->m_inputBindings[playerIndex]);

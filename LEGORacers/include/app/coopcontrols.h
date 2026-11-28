@@ -58,6 +58,21 @@ void CoopControls_GetPresetEvents(LegoS32 p_preset, LegoU32 p_events[c_coopActio
 // Binds one action of keyboard set p_set (0-3) to a keyboard event and saves controls.ini.
 void CoopControls_SetKeyboardEvent(LegoS32 p_set, LegoS32 p_action, LegoU32 p_event);
 
+// Saves a raw pad event (button or stick/trigger direction) for an action to [gamepadN]
+// (p_pad 0-3), which overrides the shared [gamepad] section for that pad.
+void CoopControls_SetPadEvent(LegoS32 p_pad, LegoS32 p_action, LegoU32 p_event);
+
+// The pad slot (0-3) a player uses, or -1 for their keyboard set ([players] in controls.ini;
+// "auto" = pad N unless another player claims it).
+// p_namedOnly: only a pad named in [players] (set by binding a pad button), not "auto".
+LegoS32 CoopControls_GetPlayerPad(LegoU32 p_player, LegoBool32 p_namedOnly = FALSE);
+
+// Gives pad p_pad to player p_player only: anyone else using it goes back to their keyboard set.
+void CoopControls_AssignPad(LegoU32 p_player, LegoS32 p_pad);
+
+// The controls.ini name of a raw pad event ("A", "RT", "StickUp", "Button12", ...).
+void CoopControls_GetPadEventName(LegoU32 p_event, char* p_buffer, LegoU32 p_size);
+
 // Uppercase key legend for a preset, two lines separated by '\n'.
 void CoopControls_DescribePreset(LegoS32 p_preset, char* p_buffer, LegoU32 p_size);
 

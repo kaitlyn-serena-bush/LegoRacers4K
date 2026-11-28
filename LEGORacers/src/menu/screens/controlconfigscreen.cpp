@@ -53,6 +53,9 @@ void ControlConfigScreen::Reset()
 	m_awaitingButton = 0;
 	m_savedButtonMapping = NULL;
 	m_savedAxisMapping = NULL;
+	::memset(m_padEvents, 0, sizeof(m_padEvents)); // [library:input]
+	::memset(m_savedPadMappings, 0, sizeof(m_savedPadMappings));
+	m_padsRaw = FALSE;
 
 	::memset(devices, 0, sizeof(m_devices));
 	::memset(bindings, 0, sizeof(m_bindingIndices));
@@ -192,6 +195,15 @@ void ControlConfigScreen::LayoutPlayerSelector()
 		rect.m_right -= shift;
 		m_eventButtons[i].SetRect(&rect);
 	}
+	// [library:input] The action names sit right-aligned at the real right edge, so the key /
+	// pad text on the left has room ("RIGHT CTRL / RSTICKRIGHT").
+	for (LegoS32 i = 0; i < sizeOfArray(m_eventLabels); i++) {
+		Rect rect = *m_eventLabels[i].GetRect();
+		LegoS32 width = rect.m_right - rect.m_left;
+		rect.m_right = 640 + shift - 24;
+		rect.m_left = rect.m_right - width;
+		m_eventLabels[i].SetRect(&rect);
+	}
 	Rect back = *m_backButton.GetRect();
 	back.m_left -= shift;
 	back.m_right -= shift;
@@ -214,6 +226,7 @@ LegoBool32 ControlConfigScreen::Initialize(MenuGameContext* p_context, MenuScree
 	for (LegoS32 i = 0; i < 4; i++) {
 		CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + i, m_keyEvents[i]); // [library:config]
 	}
+	ReloadPadEvents(); // [library:input]
 	m_selectedDevice = FindPlayerDevice(m_playerIndex);
 	LayoutPlayerSelector();
 	m_deviceCarousel.SetSelection(m_playerIndex);
@@ -248,6 +261,8 @@ void ControlConfigScreen::OnIconFocused(MenuIcon* p_source)
 	LegoS32 eventIndex = p_source->GetId() - m_eventButtons[0].GetId();
 
 	if (eventIndex >= 0 && static_cast<LegoU32>(eventIndex) <= 8) {
+		EndAwaiting(); // [library:input] another row may still be waiting
+		BeginRawPads();
 		InputDevice* device = m_devices[m_selectedDevice];
 		m_savedButtonMapping = device->GetCustomButtonMapping();
 		m_savedAxisMapping = device->GetCustomAxisMapping();
@@ -263,6 +278,7 @@ void ControlConfigScreen::OnIconFocused(MenuIcon* p_source)
 void ControlConfigScreen::OnIconUnfocused(MenuWidget* p_source)
 {
 	if (p_source == &m_backButton) {
+		EndAwaiting(); // [library:input] never leave the pads unmapped
 		m_nextMenuId = 8;
 		m_navPending = TRUE;
 	}
@@ -285,31 +301,60 @@ LegoBool32 ControlConfigScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Even
 			return FALSE;
 		}
 
-		if (source == InputDevice::c_sourceJoystickButton || source == InputDevice::c_sourceKeyboard) {
-			for (LegoU32 i = 0; i < sizeOfArray(g_controlConfigBlockedEvents); i++) {
-				if (keyCode == g_controlConfigBlockedEvents[i]) {
-					m_soundGroupBinding->PlaySoundByIndex(8);
-					return TRUE;
+		// [library:input] LegoRacers4K: any key, or any button / stick / trigger on any pad.
+		// Keys go to the player's keyboard set, pad input to their pad ([gamepadN]); Esc cancels.
+		if (keyCode == (InputDevice::c_sourceKeyboard | 0x01)) {
+			if (m_playerIndex < 2) {
+				state.SetInputEvent(
+					entryIndex,
+					m_awaitingButton->GetId() - m_eventButtons[0].GetId(),
+					m_keyEvents[m_playerIndex][m_awaitingButton->GetId() - m_eventButtons[0].GetId()]
+				);
+			}
+			EndAwaiting();
+			return TRUE;
+		}
+
+		if (source == InputDevice::c_sourceJoystickButton || source == InputDevice::c_sourceJoystickAxisButton ||
+			source == InputDevice::c_sourceKeyboard) {
+			if (source == InputDevice::c_sourceKeyboard) {
+				for (LegoU32 i = 0; i < sizeOfArray(g_controlConfigBlockedEvents); i++) {
+					if (keyCode == g_controlConfigBlockedEvents[i]) {
+						m_soundGroupBinding->PlaySoundByIndex(8);
+						return TRUE;
+					}
 				}
 			}
 
-			if (source == InputDevice::c_sourceJoystickButton && p_item->m_device != device) {
-				m_soundGroupBinding->PlaySoundByIndex(8);
-				return TRUE;
-			}
-
 			LegoS32 eventIndex = m_awaitingButton->GetId() - m_eventButtons[0].GetId();
-			if (m_playerIndex < 2) { // [library:config]
-				state.SetInputEvent(entryIndex, eventIndex, keyCode);
+			if (source == InputDevice::c_sourceKeyboard) {
+				if (m_playerIndex < 2) {
+					state.SetInputEvent(entryIndex, eventIndex, keyCode);
+				}
+				if (m_playerIndex < 4) {
+					m_keyEvents[m_playerIndex][eventIndex] = keyCode;
+					CoopControls_SetKeyboardEvent(m_playerIndex, eventIndex, keyCode);
+				}
 			}
-			// [library:config] LegoRacers4K: every player's keys are saved to controls.ini.
-			if (source == InputDevice::c_sourceKeyboard && m_playerIndex < 4) {
-				m_keyEvents[m_playerIndex][eventIndex] = keyCode;
-				CoopControls_SetKeyboardEvent(m_playerIndex, eventIndex, keyCode);
+			else {
+				if (m_playerIndex < 2) {
+					state.SetInputEvent(entryIndex, eventIndex, m_keyEvents[m_playerIndex][eventIndex]);
+				}
+				// The pad pressed becomes this player's pad (taken from anyone else who had it).
+				LegoS32 pad = -1;
+				for (LegoS32 slot = 0; slot < 4; slot++) {
+					if (m_inputManager->FindJoystickByDeviceId(slot) == p_item->m_device) {
+						pad = slot;
+					}
+				}
+				if (pad >= 0 && m_playerIndex < 4) {
+					CoopControls_AssignPad(m_playerIndex, pad);
+					CoopControls_SetPadEvent(pad, eventIndex, keyCode);
+					ReloadPadEvents();
+				}
 			}
-			device->SetEventMappings(m_savedButtonMapping, m_savedAxisMapping);
-			m_awaitingButton->Unfocus(0);
-			m_awaitingButton = NULL;
+			(void) device;
+			EndAwaiting();
 		}
 	}
 
@@ -329,40 +374,97 @@ LegoBool32 ControlConfigScreen::HandleKeyUp(MenuWidget*, InputEventQueue::Event*
 // FUNCTION: LEGORACERS 0x0047adb0
 void ControlConfigScreen::RefreshEventTexts()
 {
-	GameState& state = m_context->m_saveSystem.GetGameState();
-
 	for (LegoS32 i = 0; i < sizeOfArray(m_eventButtons); i++) {
 		m_eventTexts[i].CopyFromBufSelection(m_ellipsisText, 0);
 
-		if (!(m_eventButtons[i].GetStateFlags() & MenuIcon::c_flagFocused)) {
-			// [library:config] LegoRacers4K: the player's keyboard set from controls.ini.
-			LegoU32 event = m_playerIndex < 4 ? m_keyEvents[m_playerIndex][i] : 0;
-
-			if (event) {
-				InputDevice* device;
-				if ((event & InputDevice::c_sourceMask) == InputDevice::c_sourceKeyboard) {
-					device = m_inputManager->GetKeyboard();
+		if (!(m_eventButtons[i].GetStateFlags() & MenuIcon::c_flagFocused) && m_playerIndex < 4) {
+			// [library:input] LegoRacers4K: "KEY / PAD BUTTON" from the player's sets in controls.ini.
+			char text[64] = "";
+			LegoU32 key = m_keyEvents[m_playerIndex][i];
+			LegoU32 pad = m_padEvents[m_playerIndex][i];
+			if ((key & InputDevice::c_sourceMask) == InputDevice::c_sourceKeyboard && key) {
+				// Short forms keep "KEY / PAD" inside the row: R CTRL, L SHIFT, KP 8.
+				const char* name = MiniwinInput_KeyNameFromDik(static_cast<int>(key & 0xff));
+				if (SDL_strncasecmp(name, "Right ", 6) == 0) {
+					SDL_snprintf(text, sizeof(text), "R %s", name + 6);
+				}
+				else if (SDL_strncasecmp(name, "Left ", 5) == 0) {
+					SDL_snprintf(text, sizeof(text), "L %s", name + 5);
+				}
+				else if (SDL_strncasecmp(name, "Keypad ", 7) == 0) {
+					SDL_snprintf(text, sizeof(text), "KP %s", name + 7);
 				}
 				else {
-					device = m_devices[m_selectedDevice];
+					SDL_strlcpy(text, name, sizeof(text));
 				}
-
-				m_eventTexts[i].CopyFromBufSelection((undefined2*) device->GetControlName(event), 0);
-				m_eventTexts[i].ToUpperCase();
 			}
-			else if (i < 2) {
-				InputDevice* device = m_devices[m_selectedDevice];
-				if (device->GetDeviceType() == 4 && (device->GetAxisMask() & 1)) {
-					m_eventTexts[i].CopyFromBufSelection(
-						(undefined2*) device->GetControlName(InputDevice::c_sourceJoystickAxisButton),
-						0
-					);
-					m_eventTexts[i].ToUpperCase();
+			if (pad) {
+				char padName[24];
+				CoopControls_GetPadEventName(pad, padName, sizeof(padName));
+				if (text[0]) {
+					SDL_strlcat(text, " / ", sizeof(text));
 				}
+				SDL_strlcat(text, padName, sizeof(text));
+			}
+			if (text[0]) {
+				LegoS32 n = 0;
+				for (; text[n] && n < 63; n++) {
+					m_rowBuffers[i][n] = static_cast<undefined2>(SDL_toupper(static_cast<unsigned char>(text[n])));
+				}
+				m_rowBuffers[i][n] = 0;
+				m_eventTexts[i].CopyFromBufSelection(m_rowBuffers[i], 0);
 			}
 		}
 
 		m_eventButtons[i].SetText(&m_eventTexts[i]);
+	}
+}
+
+void ControlConfigScreen::ReloadPadEvents()
+{
+	for (LegoU32 player = 0; player < 4; player++) {
+		LegoS32 pad = CoopControls_GetPlayerPad(player);
+		if (pad >= 0) {
+			CoopControls_GetPresetEvents(c_coopPresetGamepad1 + pad, m_padEvents[player]);
+		}
+		else {
+			::memset(m_padEvents[player], 0, sizeof(m_padEvents[player]));
+		}
+	}
+}
+
+void ControlConfigScreen::BeginRawPads()
+{
+	if (m_padsRaw) {
+		return;
+	}
+	for (LegoS32 i = 0; i < m_inputManager->GetJoystickCount() && i < 4; i++) {
+		JoystickDevice* joystick = m_inputManager->GetJoystick(i);
+		if (joystick) {
+			m_savedPadMappings[i][0] = joystick->GetCustomButtonMapping();
+			m_savedPadMappings[i][1] = joystick->GetCustomAxisMapping();
+			joystick->SetEventMappings(NULL, NULL);
+		}
+	}
+	m_padsRaw = TRUE;
+}
+
+void ControlConfigScreen::EndAwaiting()
+{
+	if (m_padsRaw) {
+		for (LegoS32 i = 0; i < m_inputManager->GetJoystickCount() && i < 4; i++) {
+			JoystickDevice* joystick = m_inputManager->GetJoystick(i);
+			if (joystick) {
+				joystick->SetEventMappings(m_savedPadMappings[i][0], m_savedPadMappings[i][1]);
+			}
+		}
+		m_padsRaw = FALSE;
+	}
+	if (m_awaitingButton) {
+		m_devices[m_selectedDevice]->SetEventMappings(m_savedButtonMapping, m_savedAxisMapping);
+		MenuIcon* button = m_awaitingButton;
+		m_awaitingButton = NULL;
+		button->Unfocus(0);
 	}
 }
 
@@ -375,7 +477,7 @@ LegoBool32 ControlConfigScreen::Update(undefined4 p_source)
 	// button's hit rectangle to the right edge (SetText resets it, so every frame).
 	for (LegoS32 i = 0; i < sizeOfArray(m_eventButtons); i++) {
 		Rect rect = *m_eventButtons[i].GetRect();
-		rect.m_right = 640 - MiniwinGetWideExtra();
+		rect.m_right = 640 + MiniwinGetWideExtra();
 		m_eventButtons[i].SetRectRaw(rect);
 	}
 

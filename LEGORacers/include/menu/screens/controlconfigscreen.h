@@ -68,6 +68,16 @@ protected:
 	GolString m_extraPlayerStrings[2];
 	undefined2 m_extraPlayerBuffers[2][32];
 	LegoU32 m_keyEvents[4][9];
+
+	// [library:input] LegoRacers4K: every player's pad buttons too ([gamepadN] in controls.ini).
+	// While a key is being set, pads send raw buttons (menus otherwise map them all to accept).
+	void BeginRawPads();
+	void EndAwaiting();
+	void ReloadPadEvents();
+	LegoU32 m_padEvents[4][9];
+	undefined2* m_savedPadMappings[4][2];
+	LegoBool32 m_padsRaw;
+	undefined2 m_rowBuffers[9][64];
 };
 
 #endif // CONTROLCONFIGSCREEN_H
