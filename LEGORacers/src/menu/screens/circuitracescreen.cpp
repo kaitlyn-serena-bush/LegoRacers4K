@@ -183,6 +183,7 @@ void CircuitRaceScreen::LayoutCentered()
 	Rect start = *m_borderFrame.GetRect();
 	m_startButton.SetRect(&start);
 	m_previewStartButton = &m_startButton;                      // [library:input]
+	m_focusBackButton = &m_backButton;                          // [library:input]
 	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 	LayoutModeSelector(&m_infoLabel, 0);
 	ShowAllRaces();
@@ -204,6 +205,7 @@ LegoBool32 CircuitRaceScreen::Initialize(MenuGameContext* p_context, MenuScreenC
 	OnWidgetValueChanged(&m_trackSelector);
 	m_startButton.Select(0);
 	LayoutCentered();
+	SelectInitialFocus(); // [library:input]
 	return TRUE;
 }
 
@@ -534,6 +536,7 @@ LegoBool32 CircuitRaceScreen::Update(undefined4 p_elapsed)
 		Navigate();
 		return FALSE;
 	}
+	UpdateFocusLook(); // [library:input]
 
 	if (m_transition && !m_transition->IsActive()) {
 		m_transition = NULL;

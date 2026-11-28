@@ -207,6 +207,7 @@ void RaceModeSetupScreen::LayoutCentered()
 	Rect start = *m_borderFrame.GetRect();
 	m_startButton.SetRect(&start);
 	m_previewStartButton = &m_startButton;                      // [library:input]
+	m_focusBackButton = &m_backButton;                          // [library:input]
 	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 
 	CenterBestTimePanel();
@@ -359,6 +360,7 @@ LegoBool32 RaceModeSetupScreen::Initialize(MenuGameContext* p_context, MenuScree
 		}
 	}
 	LayoutModeSelector(&m_infoLabel, m_menuId == 0x1d ? 2 : 1);
+	SelectInitialFocus(); // [library:input]
 	return TRUE;
 }
 
@@ -567,6 +569,7 @@ LegoBool32 RaceModeSetupScreen::Update(undefined4 p_elapsed)
 		Navigate();
 		return FALSE;
 	}
+	UpdateFocusLook(); // [library:input]
 
 	if (p_elapsed > m_recordToggleMs) {
 		m_showLapTime = (m_showLapTime == 0);

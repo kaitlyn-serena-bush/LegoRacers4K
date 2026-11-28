@@ -6,6 +6,7 @@
 #include "golhashtable.h"
 #include "input/inputdevice.h"
 #include "menu/menugamecontext.h"
+#include "menu/menuinputdispatcher.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/widgets/visualstatecolor.h"
 #include "save/savesystem.h"
@@ -189,6 +190,7 @@ void SingleRaceSelectBase::SetPreviewDriver(const LegoChar* p_name)
 // FUNCTION: LEGORACERS 0x00488cb0
 void SingleRaceSelectBase::ApplyThemeColor(LegoS32 p_index)
 {
+	m_themeIndex = p_index; // [library:input]
 	m_borderFrame.SetBorderColors(&g_singleRaceVisualStates[g_singleRaceVisualStateMap[p_index]]);
 }
 
@@ -292,6 +294,7 @@ void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mod
 	SetAscii(&s_versusTitles[1], s_versusTitleBuffers[1], "MULTIPLAYER CIRCUIT");
 	m_modeVersus = (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowVersus) != 0;
 	m_modeSelectorActive = TRUE;
+	m_modeTitle = p_title; // [library:input]
 	LegoS32 modeCount = 3;
 
 	if (m_modeVersus) {
@@ -477,11 +480,38 @@ LegoBool32 SingleRaceSelectBase::HandleKeyDown(
 )
 {
 	MenuTextButton* start = m_previewStartButton;
+	LegoU32 navKey = p_event->m_keyCode;
+	if (!m_navPending && m_modeSelectorActive && (navKey & InputDevice::c_sourceMask) != InputDevice::c_sourceMouse) {
+		LegoBool32 up = navKey == MenuInputDispatcher::c_keyboardUp ||
+						navKey == MenuInputDispatcher::c_joystickButton6 ||
+						navKey == MenuInputDispatcher::c_joystickAxisButton3;
+		LegoBool32 down = navKey == MenuInputDispatcher::c_keyboardDown ||
+						  navKey == MenuInputDispatcher::c_joystickButton8 ||
+						  navKey == MenuInputDispatcher::c_joystickAxisButton2;
+		if (up || down) {
+			StepFocus(down ? 1 : -1);
+			return TRUE;
+		}
+
+		// Left/right go to the focused row (title, players, laps); on the preview or with
+		// nothing focused they fall through to the race/circuit picker.
+		MenuIcon* row = GetFocusedRow();
+		if (row && m_modeSelector.TranslateNavigationEvent(navKey) != (InputDevice::c_sourceJoystickButton | 0x1)) {
+			static_cast<MenuSelector*>(row)->OnKeyDown(p_event, 0, 0);
+			return TRUE;
+		}
+	}
 	if (!m_navPending && start && !p_event->m_isRepeat && (start->GetStateFlags() & MenuIcon::c_flagEnabled)) {
 		LegoU32 key = p_event->m_keyCode;
 		LegoBool32 go = key == (InputDevice::c_sourceKeyboard | 0x1c) ||
 						key == (InputDevice::c_sourceKeyboard | 0x9c) ||
 						key == (InputDevice::c_sourceJoystickButton | 0);
+		if (go && m_focusBackButton && (m_focusBackButton->GetStateFlags() & MenuIcon::c_flagSelected)) {
+			go = FALSE; // BACK is focused: Enter / A press it
+		}
+		else if (go && GetFocusedRow() == &m_modeSelector) {
+			return TRUE; // the title does nothing
+		}
 		if (key == InputDevice::c_sourceMouse) {
 			const Rect* frame = m_borderFrame.GetGlobalRect();
 			LegoS32 x = static_cast<LegoS32>(p_x);
@@ -511,4 +541,85 @@ LegoBool32 SingleRaceSelectBase::HandleKeyUp(
 		return TRUE;
 	}
 	return MenuSceneScreen::HandleKeyUp(p_root, p_event, p_x, p_y);
+}
+
+MenuIcon* SingleRaceSelectBase::GetFocusedRow()
+{
+	MenuIcon* row = NULL;
+	if (m_modeSelector.GetStateFlags() & MenuIcon::c_flagSelected) {
+		row = &m_modeSelector;
+	}
+	else if (m_modeVersus && (m_playersSelector.GetStateFlags() & MenuIcon::c_flagSelected)) {
+		row = &m_playersSelector;
+	}
+	else if (m_modeVersus && (m_lapsSelector.GetStateFlags() & MenuIcon::c_flagSelected)) {
+		row = &m_lapsSelector;
+	}
+	return row;
+}
+
+void SingleRaceSelectBase::StepFocus(LegoS32 p_direction)
+{
+	// [library:input] The focus rows in order; rows not shown on this page are left out.
+	MenuIcon* rows[5];
+	LegoS32 count = 0;
+	rows[count++] = &m_modeSelector;
+	if (m_previewStartButton) {
+		rows[count++] = m_previewStartButton;
+	}
+	if (m_modeVersus) {
+		rows[count++] = &m_playersSelector;
+		rows[count++] = &m_lapsSelector;
+	}
+	if (m_focusBackButton) {
+		rows[count++] = m_focusBackButton;
+	}
+	LegoS32 current = -1;
+	for (LegoS32 i = 0; i < count; i++) {
+		if (rows[i]->GetStateFlags() & MenuIcon::c_flagSelected) {
+			current = i;
+		}
+	}
+	LegoS32 next = current;
+	for (LegoS32 tries = 0; tries < count; tries++) {
+		next = next < 0 ? (p_direction > 0 ? 0 : count - 1) : (next + p_direction + count) % count;
+		if (next != current && rows[next]->IsEnabled()) {
+			rows[next]->Select(0);
+			return;
+		}
+	}
+}
+
+void SingleRaceSelectBase::SelectInitialFocus()
+{
+	if (m_modeSelector.IsEnabled()) {
+		m_modeSelector.Select(4);
+	}
+}
+
+// [library:input] The focused preview gets a bright border and the focused title a bright colour (the
+// mode picker's arrows have no focused look of their own).
+void SingleRaceSelectBase::UpdateFocusLook()
+{
+	static VisualStateColor s_lit = {{0xff00dfff}};
+	static VisualStateColor s_litBorder = {{0xffffffff}};
+	LegoBool32 preview = m_previewStartButton && (m_previewStartButton->GetStateFlags() & MenuIcon::c_flagSelected);
+	if (preview) {
+		m_borderFrame.SetBorderColors(&s_litBorder);
+	}
+	else if (m_previewLit) {
+		ApplyThemeColor(m_themeIndex);
+	}
+	m_previewLit = preview;
+
+	LegoBool32 title = m_modeTitle && (m_modeSelector.GetStateFlags() & MenuIcon::c_flagSelected);
+	if (m_modeTitle && title != m_titleLit) {
+		if (title) {
+			m_titleBaseColor = m_modeTitle->GetColorPacked();
+		}
+		VisualStateColor color;
+		color.m_packed = title ? s_lit.m_packed : m_titleBaseColor;
+		m_modeTitle->SetColor(&color);
+		m_titleLit = title;
+	}
 }

@@ -385,7 +385,9 @@ LegoBool32 MenuSelector::Destroy()
 void MenuSelector::SetColor(VisualStateColor* p_visualState)
 {
 	if (m_carousel) {
-		m_carousel->SetColor(p_visualState);
+		// [library:input] A fixed item colour also holds across the state changes that call this
+		// (hover selects the selector): otherwise the labels flash for the frame before OnEvent.
+		m_carousel->SetColor(m_fixedItemColor ? m_fixedItemColor : p_visualState);
 	}
 
 	MenuWidget::SetColor(p_visualState);
