@@ -889,7 +889,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 		const LegoU16* cursor = library->GetIndexCursor(p_pieceRecord->m_indexOffset);
 
 		while (remaining != 0) {
-			
+
 			LegoU32 command = *cursor++;
 			LegoS32 mode = command & c_indexCommandModeMask;
 
@@ -1920,7 +1920,7 @@ void CarBuildModel::RefreshOverlay(Placement* p_placement, GolModelEntity* p_ent
 	if (y == 0) {
 	}
 	GolModelBase* model = p_entity->GetModel(0);
-	LegoU32* cells = (LegoU32*)m_overlayCells;
+	LegoU32* cells = (LegoU32*) m_overlayCells;
 	for (LegoS32 k = 0; k < 24; k++) {
 		cells[k] = 0;
 	}
@@ -1953,27 +1953,26 @@ void CarBuildModel::RefreshOverlay(Placement* p_placement, GolModelEntity* p_ent
 			if (entryIndex < 0) {
 				p_placement->GetPlacement(&x, &y, &rotation);
 				m_overlayCells[x + 1][y + 1].m_flags |= c_overlayCellFlagOccupiedDraw;
-				BuildOverlay(FALSE, -1);
-				return;
-			}
-
-			LegoPieceLibrary::PieceRecord* overlayPieceRecord = pieceRecord;
-			if (rotation & 1) {
-				width = overlayPieceRecord->GetHeight();
-				height = overlayPieceRecord->GetWidth();
 			}
 			else {
-				width = overlayPieceRecord->GetWidth();
-				height = overlayPieceRecord->GetHeight();
-			}
+				LegoPieceLibrary::PieceRecord* overlayPieceRecord = pieceRecord;
+				if (rotation & 1) {
+					width = overlayPieceRecord->GetHeight();
+					height = overlayPieceRecord->GetWidth();
+				}
+				else {
+					width = overlayPieceRecord->GetWidth();
+					height = overlayPieceRecord->GetHeight();
+				}
 
-			for (i = 0; i < width; i++) {
-				for (j = 0; j < height; j++) {
-					LegoPieceLibrary::ShapeCell* cell = pieceRecord->GetCell(i, j, static_cast<LegoU8>(rotation));
-					if ((cell->m_first | cell->m_second) & 0x3f) {
-						m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagOccupied;
-						if (entryIndex != GetCellEntryIndex(x + i, y + j)) {
-							m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagDraw;
+				for (i = 0; i < width; i++) {
+					for (j = 0; j < height; j++) {
+						LegoPieceLibrary::ShapeCell* cell = pieceRecord->GetCell(i, j, static_cast<LegoU8>(rotation));
+						if ((cell->m_first | cell->m_second) & 0x3f) {
+							m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagOccupied;
+							if (entryIndex != GetCellEntryIndex(x + i, y + j)) {
+								m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagDraw;
+							}
 						}
 					}
 				}
