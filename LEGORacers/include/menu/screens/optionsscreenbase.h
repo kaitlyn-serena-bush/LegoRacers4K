@@ -80,6 +80,7 @@ protected:
 	// [library:config] LegoRacers4K: single options page (language picker inline).
 	void CreateSinglePageWidgets();
 	void UpdateRowLabelColors(); // [library:config]
+	void HoverRowLabels();       // [library:input]
 	MenuSelector m_languageSelector;
 	MenuCarouselNavigator m_languageCarousel;
 	MenuTextLabel m_languageLabels[9];
