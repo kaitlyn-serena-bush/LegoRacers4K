@@ -1459,7 +1459,7 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 	impulseNumerator *= (g_collisionRestitution + 1.0f);
 
 	LegoFloat collisionNormalLengthSquared = DotVectorsZxy(collisionNormal, collisionNormal, *normal);
-	LegoFloat inverseMassTerm =GOL_MUL((((((secondTarget->m_inverseMass + firstTarget->m_inverseMass))))), collisionNormalLengthSquared);
+	LegoFloat inverseMassTerm =GOL_MUL(((secondTarget->m_inverseMass + firstTarget->m_inverseMass)), collisionNormalLengthSquared);
 
 	SoundVector* contactPosition = reinterpret_cast<SoundVector*>(&collision->m_contactPoint);
 
@@ -1488,7 +1488,7 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 
 	GolMath::CrossVector3(&firstContactOffset, normal, &firstAxis);
 
-	angular.m_x =GOL_MUL((firstInertia.m_m[0][0]), firstAxis.m_x);
+	angular.m_x =(GOL_MUL((firstInertia.m_m[0][0]), firstAxis.m_x));
 	angular.m_y =GOL_MUL((firstInertia.m_m[0][1]), firstAxis.m_x);
 	angular.m_z =GOL_MUL((firstInertia.m_m[0][2]), firstAxis.m_x);
 	angular.m_x +=GOL_MUL((firstInertia.m_m[1][0]), firstAxis.m_y);
