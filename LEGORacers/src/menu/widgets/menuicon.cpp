@@ -196,6 +196,44 @@ MenuIcon* MenuIcon::FindSelectedLeaf()
 	return result;
 }
 
+// [library:input] See the header.
+MenuIcon* MenuIcon::FindHotkeyIcon(LegoU32 p_key)
+{
+	if (!(m_flags & 2)) {
+		return NULL;
+	}
+	if (m_unk0x1a4 == p_key && (m_stateFlags & c_flagEnabled)) {
+		return this;
+	}
+	for (MenuIcon* child = m_firstChild; child; child = child->m_nextSibling) {
+		MenuIcon* found = child->FindHotkeyIcon(p_key);
+		if (found) {
+			return found;
+		}
+	}
+	return NULL;
+}
+
+void MenuIcon::FinishRectTransition()
+{
+	m_transitionRemainingMs = 0;
+	m_animFlags &= ~1;
+	m_rect = m_stateTargetRects[m_visualStateIndex];
+	m_rectDeltaTop = 0.0f;
+	m_rectDeltaBottom = 0.0f;
+	m_rectDeltaLeft = 0.0f;
+	m_rectDeltaRight = 0.0f;
+}
+
+// [library:config] One colour for every state (the pressed states get their own).
+void MenuIcon::SetStateColors(const VisualStateColor& p_normal, const VisualStateColor& p_pressed)
+{
+	for (LegoS32 i = 0; i < 6; i++) {
+		m_stateColors[i] = (i & 1) ? p_pressed : p_normal;
+	}
+	SetColor(&m_stateColors[m_visualStateIndex]);
+}
+
 // FUNCTION: LEGORACERS 0x00471fb0
 void MenuIcon::SetSelected(undefined4 p_flags)
 {

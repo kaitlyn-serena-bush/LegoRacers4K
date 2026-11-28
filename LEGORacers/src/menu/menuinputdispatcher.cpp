@@ -282,6 +282,18 @@ LegoS32 MenuInputDispatcher::ProcessInputEvents(MenuIcon*)
 		case c_joystickButton1:
 			break;
 		default:
+			// [library:input] LegoRacers4K: Esc goes back at once: the back button acts on the
+			// press, without waiting for its press and release animations.
+			if (item->m_isPressed && !item->m_isRepeat && item->m_keyCode == (InputDevice::c_sourceKeyboard | 0x01)) {
+				MenuIcon* back = m_activeScreen->GetRootIcon()->FindHotkeyIcon(item->m_keyCode);
+				if (back) {
+					back->Focus(0);
+					back->FinishRectTransition();
+					back->Unfocus(0);
+					back->FinishRectTransition();
+					break;
+				}
+			}
 			if (item->m_isPressed) {
 				m_activeScreen->GetRootIcon()->DispatchKeyDown(item, x, y);
 			}

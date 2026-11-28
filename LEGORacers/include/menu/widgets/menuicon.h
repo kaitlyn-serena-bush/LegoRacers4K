@@ -107,6 +107,14 @@ public:
 	undefined2 GetHelpStringId() const { return m_helpStringId; }
 	MenuIcon* FindSelectedLeaf();
 
+	// [library:input] LegoRacers4K: the visible, enabled icon in this tree whose hotkey is p_key
+	// (Esc for back buttons), and a way to skip an icon's press/release animation.
+	MenuIcon* FindHotkeyIcon(LegoU32 p_key);
+	void FinishRectTransition();
+	void SetStateColors(const VisualStateColor& p_normal, const VisualStateColor& p_pressed);
+	MenuIcon* GetParentIcon() { return m_parent; }
+	MenuIcon* GetNextSiblingIcon() { return m_nextSibling; }
+
 	// SYNTHETIC: LEGORACERS 0x00471c80
 	// MenuIcon::`scalar deleting destructor'
 

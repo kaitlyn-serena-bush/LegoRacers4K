@@ -11,6 +11,8 @@
 #include "save/savesystem.h"
 #include "world/golworlddatabase.h"
 
+#include <miniwin/miniwinapp.h>
+
 DECOMP_SIZE_ASSERT(SingleRaceSelectBase, 0x1908)
 
 // GLOBAL: LEGORACERS 0x004c2278
@@ -240,6 +242,7 @@ void SingleRaceSelectBase::CreateModeSelector()
 }
 
 // A compact picker: small arrows either side of a fixed-width value.
+static const LegoS32 c_smallValueWidth = 156;
 static void LayoutSmallSelector(
 	MenuSelector* p_selector,
 	MenuCarouselNavigator* p_carousel,
@@ -248,15 +251,15 @@ static void LayoutSmallSelector(
 )
 {
 	const LegoS32 arrowSize = 32;
-	const LegoS32 valueWidth = 130;
+	const LegoS32 valueWidth = c_smallValueWidth;
 	LegoS32 width = valueWidth + 2 * arrowSize;
 	LegoS32 carouselHeight = p_carousel->GetRect()->m_bottom - p_carousel->GetRect()->m_top;
 	LegoS32 height = carouselHeight > arrowSize ? carouselHeight : arrowSize;
 	Rect rect;
 	rect.m_left = p_center - (width >> 1);
 	rect.m_right = rect.m_left + width;
-	rect.m_top = p_top;
-	rect.m_bottom = p_top + height;
+	rect.m_top = p_top - ((height - arrowSize) >> 1); // p_top is the arrows' top
+	rect.m_bottom = rect.m_top + height;
 	p_selector->SetRect(&rect);
 	Rect arrow;
 	arrow.m_left = 0;
@@ -279,19 +282,22 @@ static void LayoutSmallSelector(
 	p_selector->SetFlags(2);
 }
 
+static GolString s_versusTitles[2];
+static const LegoS32 c_maxModeTitleWidth = 460;
+static undefined2 s_versusTitleBuffers[2][32];
+
 void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mode)
 {
+	SetAscii(&s_versusTitles[0], s_versusTitleBuffers[0], "MULTIPLAYER SINGLE");
+	SetAscii(&s_versusTitles[1], s_versusTitleBuffers[1], "MULTIPLAYER CIRCUIT");
 	m_modeVersus = (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowVersus) != 0;
 	m_modeSelectorActive = TRUE;
 	LegoS32 modeCount = 3;
 
 	if (m_modeVersus) {
-		// Multiplayer: MULTIPLAYER SINGLE RACE <-> MULTIPLAYER CIRCUIT RACE (menus 6 and 5); the
+		// Multiplayer: MULTIPLAYER SINGLE <-> MULTIPLAYER CIRCUIT (menus 6 and 5); the
 		// circuit screen runs every race of the circuit.
-		static GolString s_titles[2];
-		static undefined2 s_titleBuffers[2][32];
-		SetAscii(&s_titles[0], s_titleBuffers[0], "MULTIPLAYER SINGLE RACE");
-		SetAscii(&s_titles[1], s_titleBuffers[1], "MULTIPLAYER CIRCUIT RACE");
+		GolString* s_titles = s_versusTitles;
 		modeCount = 2;
 		p_mode = p_mode == 0 ? 1 : 0;
 		for (LegoS32 i = 0; i < 2; i++) {
@@ -301,8 +307,21 @@ void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mod
 		m_modeLabels[2].ClearFlags(2);
 		MenuTextLabel* title = static_cast<MenuTextLabel*>(p_title);
 		title->SetString(&s_titles[p_mode], TRUE);
-		LegoS32 titleWidth = title->GetRect()->m_right - title->GetRect()->m_left;
-		MoveWidget(title, 320 - (titleWidth >> 1), title->GetRect()->m_top);
+		// The multiplayer titles are long: they are drawn smaller, to fit between the arrows.
+		Rect titleRect = *title->GetRect();
+		LegoS32 titleWidth = titleRect.m_right - titleRect.m_left;
+		LegoS32 titleHeight = titleRect.m_bottom - titleRect.m_top;
+		if (titleWidth > c_maxModeTitleWidth) {
+			LegoFloat scale = static_cast<LegoFloat>(c_maxModeTitleWidth) / static_cast<LegoFloat>(titleWidth);
+			title->SetTextScale(scale);
+			LegoS32 height = static_cast<LegoS32>(static_cast<LegoFloat>(titleHeight) * scale);
+			titleRect.m_top += (titleHeight - height) >> 1;
+			titleRect.m_bottom = titleRect.m_top + height;
+			titleWidth = c_maxModeTitleWidth;
+		}
+		titleRect.m_left = 320 - (titleWidth >> 1);
+		titleRect.m_right = titleRect.m_left + titleWidth;
+		title->SetRect(&titleRect);
 
 		CoopVersusSettings* settings = CoopVersus_GetSettings();
 		settings->m_grandPrix = p_mode == 1;
@@ -314,9 +333,14 @@ void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mod
 		}
 		m_playersCarousel.SetSelection(settings->m_playerCount - 2);
 		m_lapsCarousel.SetSelection(settings->m_lapCount - 1);
-		// Bottom row, right of MAIN MENU.
-		LayoutSmallSelector(&m_playersSelector, &m_playersCarousel, 312, 420);
-		LayoutSmallSelector(&m_lapsSelector, &m_lapsCarousel, 522, 420);
+		// Centred under the preview: players, then laps below.
+		// On a 4:3 screen both move right, clear of BACK (ESC) in the corner.
+		LegoS32 row = m_borderFrame.GetRect()->m_bottom - 8;
+		const LegoS32 pickerHalfWidth = (c_smallValueWidth + 2 * 32) >> 1;
+		LegoS32 backRight = 252 - MiniwinGetWideExtra();
+		LegoS32 center = backRight + 8 + pickerHalfWidth > 320 ? backRight + 8 + pickerHalfWidth : 320;
+		LayoutSmallSelector(&m_playersSelector, &m_playersCarousel, center, row);
+		LayoutSmallSelector(&m_lapsSelector, &m_lapsCarousel, center, row + 34);
 	}
 	else {
 		// English: the third mode is TIME TRIAL.
@@ -353,12 +377,35 @@ void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mod
 	// An arrow either side of the title; the title itself names the mode (the picker's own
 	// carousel only holds the selection and is not shown).
 	m_modeCarousel.ClearFlags(2);
+	// The arrows stay in one place on every mode screen (single player and multiplayer): they
+	// sit outside the widest of all the mode titles, centred on the screen.
+	LegoS32 widest = 0;
+	{
+		MenuTextLabel* probe = &m_modeLabels[2];
+		GolString saved;
+		saved.CopyFromGolString(probe->GetString());
+		GolString* titles[5] =
+			{m_modeLabels[0].GetString(), m_modeLabels[1].GetString(), &saved, &s_versusTitles[0], &s_versusTitles[1]};
+		for (LegoS32 i = 0; i < 5; i++) {
+			GolString copy;
+			copy.CopyFromGolString(titles[i]);
+			probe->SetString(&copy, TRUE);
+			LegoS32 width = probe->GetRect()->m_right - probe->GetRect()->m_left;
+			if (width > c_maxModeTitleWidth) {
+				width = c_maxModeTitleWidth;
+			}
+			if (width > widest) {
+				widest = width;
+			}
+		}
+		probe->SetString(&saved, TRUE);
+	}
 	const Rect* title = p_title->GetRect();
 	const LegoS32 arrowSize = 40;
 	const LegoS32 gap = 16;
 	LegoS32 titleHeight = title->m_bottom - title->m_top;
-	LegoS32 left = title->m_left - gap - arrowSize;
-	LegoS32 width = (title->m_right + gap + arrowSize) - left;
+	LegoS32 left = 320 - (widest >> 1) - gap - arrowSize;
+	LegoS32 width = 2 * (320 - left);
 	Rect rect;
 	rect.m_left = left;
 	rect.m_right = left + width;

@@ -112,6 +112,7 @@ LegoBool32 MenuTextButton::Create(CreateParams* p_createParams, MenuStyleTable::
 	if (MenuIcon::Create(p_createParams, p_styleEntry) && CreateImage(p_createParams) &&
 		CreateLabel(p_createParams, p_styleEntry)) {
 		SetRect(&p_createParams->m_rect);
+		ApplyBackFont(); // [library:config]
 		return TRUE;
 	}
 
@@ -134,6 +135,7 @@ LegoBool32 MenuTextButton::Destroy()
 void MenuTextButton::SetTextByIndex(undefined4 p_stringId)
 {
 	m_label.SetStringByIndex(static_cast<undefined2>(p_stringId), TRUE);
+	ApplyBackFont(); // [library:config]
 
 	if (m_maxTextWidth && m_label.GetRect()->m_right - m_label.GetRect()->m_left > m_maxTextWidth) {
 		Rect rect;
@@ -151,6 +153,7 @@ void MenuTextButton::SetTextByIndex(undefined4 p_stringId)
 void MenuTextButton::SetText(GolString* p_string)
 {
 	m_label.SetString(p_string, TRUE);
+	ApplyBackFont(); // [library:config]
 
 	if (m_maxTextWidth && m_label.GetRect()->m_right - m_label.GetRect()->m_left > m_maxTextWidth) {
 		Rect rect;
@@ -180,10 +183,57 @@ void MenuTextButton::SetTextScale(LegoFloat p_scale)
 	LegoS32 centerY = (m_rect.m_top + m_rect.m_bottom) >> 1;
 	Rect rect = m_rect;
 	rect.m_right = label.m_right + rect.m_left;
-	LegoS32 boxHeight = label.m_bottom > (m_rect.m_bottom - m_rect.m_top) ? label.m_bottom : (m_rect.m_bottom - m_rect.m_top);
+	LegoS32 boxHeight =
+		label.m_bottom > (m_rect.m_bottom - m_rect.m_top) ? label.m_bottom : (m_rect.m_bottom - m_rect.m_top);
 	rect.m_top = centerY - (boxHeight >> 1);
 	rect.m_bottom = rect.m_top + boxHeight;
 	m_rect = rect;
+}
+
+// [library:config] See the header.
+static GolFont* s_backFont = NULL;
+
+void MenuTextButton::SetBackFont(GolFont* p_font)
+{
+	s_backFont = p_font;
+}
+
+void MenuTextButton::ApplyBackFont()
+{
+	GolFont* original = m_styleEntry ? m_styleEntry->m_stateFonts[0] : NULL;
+	if (!s_backFont || !original || original == s_backFont) {
+		return;
+	}
+	GolString* text = m_label.GetString();
+	const undefined2* chars = text->FromCursor(0);
+	if (!chars) {
+		return;
+	}
+	while (*chars == ' ') {
+		chars++;
+	}
+	static const char c_back[] = "BACK (";
+	for (LegoS32 i = 0; c_back[i]; i++) {
+		if (chars[i] != static_cast<LegoU8>(c_back[i])) {
+			return;
+		}
+	}
+	LegoS32 width;
+	LegoS32 originalHeight;
+	LegoS32 backHeight;
+	original->MeasureString("B", &width, &originalHeight);
+	s_backFont->MeasureString("B", &width, &backHeight);
+	if (originalHeight <= 0 || backHeight <= 0) {
+		return;
+	}
+	for (LegoS32 i = 0; i < 6; i++) {
+		m_stateFonts[i] = s_backFont;
+	}
+	m_label.SetFont(s_backFont);
+	GolString copy;
+	copy.CopyFromGolString(text);
+	m_label.SetString(&copy, TRUE);
+	SetTextScale(static_cast<LegoFloat>(originalHeight) / static_cast<LegoFloat>(backHeight));
 }
 
 // FUNCTION: LEGORACERS 0x00482890

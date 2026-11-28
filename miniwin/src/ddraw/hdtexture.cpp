@@ -266,6 +266,26 @@ std::shared_ptr<HdImage> DecodeFile(const std::string& p_file)
 	image->m_hasAlpha = channels == 2 || channels == 4;
 	image->m_rgba.assign(pixels, pixels + (size_t) width * height * 4);
 	stbi_image_free(pixels);
+
+	// [library:2d] LegoRacers4K: the menu picker arrows (MENUDATA/ARROWL*, ARROWR*) are white:
+	// each pixel's brightest channel becomes grey, so the yellow fill turns white and the dark
+	// outline and shading stay.
+	std::string stem = fs::path(p_file).stem().string();
+	std::string folder = fs::path(p_file).parent_path().filename().string();
+	for (char& c : stem) {
+		c = (char) SDL_toupper((unsigned char) c);
+	}
+	for (char& c : folder) {
+		c = (char) SDL_toupper((unsigned char) c);
+	}
+	if (folder == "MENUDATA" && stem.size() == 7 && stem.compare(0, 5, "ARROW") == 0 &&
+		(stem[5] == 'L' || stem[5] == 'R')) {
+		for (size_t i = 0; i < image->m_rgba.size(); i += 4) {
+			uint8_t* px = &image->m_rgba[i];
+			uint8_t grey = std::max(px[0], std::max(px[1], px[2]));
+			px[0] = px[1] = px[2] = grey;
+		}
+	}
 	return image;
 }
 

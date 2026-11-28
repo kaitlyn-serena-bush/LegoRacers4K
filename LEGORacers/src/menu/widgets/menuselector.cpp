@@ -354,6 +354,11 @@ LegoBool32 MenuSelector::Create(CreateParams* p_createParams, MenuStyleTable::Se
 		m_carousel->SetColor(&m_stateColors[m_visualStateIndex]);
 		m_acceptUnfocusedInput = p_createParams->m_acceptUnfocusedInput;
 		m_carousel->SetParent(this);
+		// [library:config] LegoRacers4K: the arrows are white (light grey while pressed).
+		static const VisualStateColor c_white = {{0xffffffff}};
+		static const VisualStateColor c_pressed = {{0xffb8b8b8}};
+		m_prevButton.SetStateColors(c_white, c_pressed);
+		m_nextButton.SetStateColors(c_white, c_pressed);
 		return TRUE;
 	}
 

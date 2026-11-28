@@ -40,7 +40,11 @@ public:
 	void SetIconEventHandler(MenuScreenInterface*) override;                       // vtable+0x40
 	void SetTextByIndex(undefined4);
 	void SetText(GolString* p_string);
-	void SetTextScale(LegoFloat p_scale);       // [library:config]
+	void SetTextScale(LegoFloat p_scale); // [library:config]
+	// [library:config] LegoRacers4K: BACK (ESC) needs round brackets, which only the title font
+	// has: back buttons draw their text in that font, scaled to their own font's size.
+	static void SetBackFont(GolFont* p_font);
+	void ApplyBackFont();
 	void HideImage() { m_image.ClearFlags(2); } // [library:config] text and icon gone: a bare click area
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::TextButtonStyle* p_styleEntry);
 

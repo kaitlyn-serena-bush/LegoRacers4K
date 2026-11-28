@@ -151,6 +151,10 @@ undefined4 MenuGameScreen::CreateTextButton(
 
 	createParams.m_stringTable = m_menuTextStrings;
 	createParams.m_stringId = p_stringId;
+	// [library:config] The title font (it has round brackets) for BACK (ESC).
+	if (MenuStyleTable::TextStyle* title = static_cast<MenuStyleTable::TextStyle*>(GetStyleEntry(0x3a))) {
+		MenuTextButton::SetBackFont(title->m_font);
+	}
 	return p_source->Create(&createParams, styleEntry);
 }
 

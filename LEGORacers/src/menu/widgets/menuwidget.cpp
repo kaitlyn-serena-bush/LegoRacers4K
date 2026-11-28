@@ -296,12 +296,20 @@ void MenuWidget::DrawString(
 		LegoS32 x = p_source->m_left;
 		LegoFloat width = static_cast<LegoFloat>(p_source->m_right - x);
 		LegoFloat height = static_cast<LegoFloat>(p_source->m_bottom - y);
-		if (m_scaleX != 1.0f) {
+		if (m_scaleX > 1.0f) {
 			// Grow around the centre of the natural text rectangle.
 			x -= static_cast<LegoS32>(width * (m_scaleX - 1.0f) * 0.5f);
 			y -= static_cast<LegoS32>(height * (m_scaleX - 1.0f) * 0.5f);
 			width *= m_scaleX;
 			height *= m_scaleX;
+		}
+		else if (m_scaleX < 1.0f) {
+			// Shrunk text: the label is sized for it (the natural rectangle was clamped to it),
+			// so the text fills the label.
+			x = p_dest->m_left;
+			y = p_dest->m_top;
+			width = static_cast<LegoFloat>(p_dest->m_right - p_dest->m_left);
+			height = static_cast<LegoFloat>(p_dest->m_bottom - p_dest->m_top);
 		}
 		m_renderer->DrawStringFitted(p_string, p_font, x, y, width, height, p_dest, 0);
 	}

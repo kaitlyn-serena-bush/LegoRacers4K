@@ -122,7 +122,7 @@ void CircuitRaceScreen::LayoutCentered()
 {
 	PlaceWidget(&m_infoLabel, CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
 
-	const LegoS32 frameTop = 112; // the circuit name sits above the preview
+	const LegoS32 frameTop = 118; // the circuit name sits above the preview
 	LegoS32 frameLeft = CenterLeft(&m_borderFrame);
 	LegoS32 dx = frameLeft - m_borderFrame.GetRect()->m_left;
 	LegoS32 dy = frameTop - m_borderFrame.GetRect()->m_top;
@@ -164,7 +164,7 @@ void CircuitRaceScreen::LayoutCentered()
 	LegoS32 nameHeight = name.m_bottom - name.m_top;
 	name.m_left = 320 - 190;
 	name.m_right = 320 + 190;
-	name.m_top = 70;
+	name.m_top = 80;
 	name.m_bottom = name.m_top + nameHeight;
 	m_raceNameLabel.SetRect(&name);
 

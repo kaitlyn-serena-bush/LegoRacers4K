@@ -155,7 +155,7 @@ void RaceModeSetupScreen::LayoutCentered()
 	PlaceWidget(&m_trackSelector, CenterLeft(&m_trackSelector), 66);
 
 	// Preview: the frame and the scene inside it move together.
-	const LegoS32 frameTop = 112;
+	const LegoS32 frameTop = 118;
 	LegoS32 frameLeft = CenterLeft(&m_borderFrame);
 	LegoS32 dx = frameLeft - m_borderFrame.GetRect()->m_left;
 	LegoS32 dy = frameTop - m_borderFrame.GetRect()->m_top;
@@ -174,7 +174,7 @@ void RaceModeSetupScreen::LayoutCentered()
 	MenuCarouselNavigator* carousel = m_listActive ? &m_listCarousel : &m_raceCarousel;
 	const LegoS32 arrowSize = 64;
 	const LegoS32 arrowInset = 6; // the arrow art has a margin: overlap it so the arrows touch
-	const LegoS32 nameTop = 70;
+	const LegoS32 nameTop = 80;
 	LegoS32 nameHeight = carousel->GetRect()->m_bottom - carousel->GetRect()->m_top;
 	LegoS32 selectorWidth = frameWidth + 2 * (arrowSize - arrowInset);
 	LegoS32 arrowTop = frameTop + (frameHeight >> 1) - (arrowSize >> 1);
@@ -209,15 +209,33 @@ void RaceModeSetupScreen::LayoutCentered()
 	m_previewStartButton = &m_startButton;                      // [library:input]
 	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 
-	// Time Trial: the best time sits under the preview, left-aligned with it (the arrows now
-	// fill its sides): record type on one line, holder and time on the next.
-	if (m_menuId == 0x1d) {
-		LegoS32 row = frameTop + frameHeight + 4;
-		PlaceWidget(&m_recordTypeLabel, frameLeft, row);
-		row += 26;
-		PlaceWidget(&m_holderNameLabel, frameLeft, row);
-		PlaceWidget(&m_timeLabel, frameLeft + frameWidth - 110, row);
+	CenterBestTimePanel();
+}
+
+// [library:config] Time Trial: the best time sits centred under the preview: record type on one
+// line, holder and time together on the next.
+void RaceModeSetupScreen::CenterBestTimePanel()
+{
+	if (m_menuId != 0x1d) {
+		return;
 	}
+	GolString text;
+	text.CopyFromGolString(m_recordTypeLabel.GetString());
+	m_recordTypeLabel.SetString(&text, TRUE);
+	text.CopyFromGolString(m_holderNameLabel.GetString());
+	m_holderNameLabel.SetString(&text, TRUE);
+	text.CopyFromGolString(m_timeLabel.GetString());
+	m_timeLabel.SetString(&text, TRUE);
+
+	LegoS32 row = m_borderFrame.GetRect()->m_bottom + 4;
+	PlaceWidget(&m_recordTypeLabel, CenterLeft(&m_recordTypeLabel), row);
+	row += 26;
+	const LegoS32 gap = 24;
+	LegoS32 holderWidth = m_holderNameLabel.GetRect()->m_right - m_holderNameLabel.GetRect()->m_left;
+	LegoS32 timeWidth = m_timeLabel.GetRect()->m_right - m_timeLabel.GetRect()->m_left;
+	LegoS32 left = 320 - ((holderWidth + gap + timeWidth) >> 1);
+	PlaceWidget(&m_holderNameLabel, left, row);
+	PlaceWidget(&m_timeLabel, left + holderWidth + gap, row);
 }
 
 // [library:config] Every track once, in circuit order (mirrored repeats left out).
@@ -310,7 +328,7 @@ LegoBool32 RaceModeSetupScreen::Initialize(MenuGameContext* p_context, MenuScree
 	LayoutCentered();
 	if (!m_listActive) {
 		// Grand Prix: the circuit picker takes the race name's place above the preview.
-		PlaceWidget(&m_trackSelector, CenterLeft(&m_trackSelector), 70);
+		PlaceWidget(&m_trackSelector, CenterLeft(&m_trackSelector), 80);
 	}
 
 	// [library:config] English: the Time Trial title says TIME TRIAL.
@@ -608,6 +626,7 @@ void RaceModeSetupScreen::UpdateBestTimePanel()
 
 	m_timeLabel.SetString(&m_timeString, 0);
 	m_recordToggleMs = 2500;
+	CenterBestTimePanel(); // [library:config]
 
 	// [library:config] LegoRacers4K: every race is unlocked, so the "won" note would always show.
 	if (FALSE && static_cast<LegoU16>(unlockedMask & (1 << m_selectedRaceIndex))) {

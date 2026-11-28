@@ -12,6 +12,49 @@ MenuTextLabel::MenuTextLabel()
 	Reset();
 }
 
+// [library:config] LegoRacers4K: every back button reads BACK (ESC) instead of MAIN MENU (any
+// leading spaces are kept). The original string table is English only here; other languages
+// keep their own text.
+static void ReplaceMainMenuText(GolString* p_string)
+{
+	static const char c_from[] = "MAIN MENU";
+	static const char c_to[] = "BACK (ESC)";
+	static undefined2 s_buffers[4][24];
+	static LegoS32 s_next = 0;
+	const undefined2* chars = p_string->FromCursor(0);
+	if (!chars) {
+		return;
+	}
+	LegoS32 spaces = 0;
+	while (chars[spaces] == ' ' && spaces < 4) {
+		spaces++;
+	}
+	LegoS32 i = 0;
+	for (; c_from[i]; i++) {
+		LegoU16 c = chars[spaces + i];
+		if (c >= 'a' && c <= 'z') {
+			c -= 'a' - 'A';
+		}
+		if (c != static_cast<LegoU8>(c_from[i])) {
+			return;
+		}
+	}
+	if (chars[spaces + i]) {
+		return;
+	}
+	undefined2* buffer = s_buffers[s_next];
+	s_next = (s_next + 1) & 3;
+	LegoS32 length = 0;
+	for (; length < spaces; length++) {
+		buffer[length] = ' ';
+	}
+	for (i = 0; c_to[i]; i++) {
+		buffer[length++] = static_cast<LegoU8>(c_to[i]);
+	}
+	buffer[length] = 0;
+	p_string->CopyFromBufSelection(buffer, static_cast<undefined2>(length + 1));
+}
+
 // FUNCTION: LEGORACERS 0x0046f490
 MenuTextLabel::~MenuTextLabel()
 {
@@ -66,6 +109,7 @@ void MenuTextLabel::SetString(GolString* p_string, LegoBool32 p_remeasure)
 {
 	m_string.CopyFromGolString(p_string);
 	m_string.ToUpperCase();
+	ReplaceMainMenuText(&m_string); // [library:config]
 
 	LegoS32 width;
 	LegoS32 height;
