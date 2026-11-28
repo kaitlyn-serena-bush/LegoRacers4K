@@ -847,10 +847,11 @@ void RacerCarBody::AccumulateForces()
 	drag += m_dragCoefficient;
 	drag *= m_speed;
 	drag = -drag;
-	force.m_x = m_velocity.m_x * drag;
-	force.m_y = m_velocity.m_y;
+	GolVec3& velocity = m_velocity;
+	force.m_x = velocity.m_x * drag;
+	force.m_y = velocity.m_y;
 	force.m_y *= drag;
-	force.m_z = m_velocity.m_z;
+	force.m_z = velocity.m_z;
 	force.m_z *= drag;
 	AddForce(&force);
 
