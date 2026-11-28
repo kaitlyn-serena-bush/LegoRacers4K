@@ -1030,7 +1030,8 @@ void MenuManager::BuildPlayerDriverModel(
 
 	LegoU32 count = materialCount;
 	GolExport* golExport = m_gameContext.m_context->m_golApp->GetGolExport();
-	GolD3DRenderDevice* renderer = golExport->GetDrawState()->m_currentRenderer;
+	GolCommonDrawState* drawState = golExport->GetDrawState();
+	GolD3DRenderDevice* renderer = drawState->m_currentRenderer;
 
 	p_slot->m_altMaterials = golExport->CreateMaterialList();
 	p_slot->m_altMaterials->Initialize(renderer, count);
@@ -1043,13 +1044,12 @@ void MenuManager::BuildPlayerDriverModel(
 		sourceMaterial->CopyParamsTo(&params);
 
 		if (sourceMaterial->GetFlags() & GolMaterial::c_flagTextured) {
-			GolD3DTexture* texture = p_slot->m_altTextures->GetItem(textureCount);
+			GolD3DTexture* texture = p_slot->m_altTextures->GetItem(textureCount++);
 			texture->SetNameRecord(static_cast<GolD3DTexture*>(params.m_texture)->GetNameRecord());
 			texture->SetTextureFlags(params.m_texture->GetTextureFlags());
 			texture->CopyMipmapCountFrom(params.m_texture);
 			texture->SetColorKeyValue(params.m_texture->GetColorKey());
 			params.m_texture = texture;
-			textureCount++;
 		}
 		else {
 			params.m_texture = NULL;
