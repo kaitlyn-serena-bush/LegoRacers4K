@@ -793,9 +793,11 @@ void MenuManager::PrepareRaceContext()
 	string.CopyFromBufSelection(emptyName, 14);
 
 	slots = context->m_playerSetupSlots;
-	context->m_playerCount = selectedRecords.GetSelectedRecordCount();
-	if (selectedRecords.GetSelectedRecordCount() > context->m_racerCount) {
-		context->m_racerCount = selectedRecords.GetSelectedRecordCount();
+	LegoU32 racerCount = context->m_racerCount;
+	LegoU32 selectedCount = selectedRecords.GetSelectedRecordCount();
+	context->m_playerCount = selectedCount;
+	if (selectedCount > racerCount) {
+		context->m_racerCount = selectedCount;
 	}
 
 	if (m_gameContext.m_carBuildModel.IsInitialized()) {
