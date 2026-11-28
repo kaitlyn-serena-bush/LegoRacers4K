@@ -640,15 +640,15 @@ void RaceDecalManager::Trail::Decal::EmitPolygon(LegoU32 p_firstPolygon, LegoU32
 			flagsA[0] = flags0;
 			indicesA[2] = index2;
 			flagsA[2] = flags2;
-			LegoU32* inputIndices = indicesA;
+			LegoU32 generatedIndex = c_projectedVertexCount;
 
+			LegoU32* inputIndices = indicesA;
 			flagsA[1] = flags1;
-			LegoU32* inputFlags = flagsA;
 			LegoU32* outputIndices = indicesB;
 			LegoU32* outputFlags = flagsB;
-			LegoU32 generatedIndex = c_projectedVertexCount;
-			LegoS32 outputCount = 0;
+			LegoU32* inputFlags = flagsA;
 			LegoS32 inputCount = 3;
+			LegoS32 outputCount = 0;
 
 			if (combinedFlags & c_clipXMinFlag) {
 				previousIndex = inputCount - 1;
