@@ -1011,9 +1011,8 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 	DrawLoadProgress(0.56f);
 
 	LegoChar* commonDataDirectory = m_context->m_commonDataDirectory;
-	GolHashTable* hashTable = g_hashTable;
-	if (hashTable) {
-		hashTable->SetCurrentEntry(hashTable->AddString(commonDataDirectory));
+	if (g_hashTable) {
+		g_hashTable->SetCurrentEntryFromString(commonDataDirectory);
 	}
 
 	racerContext.m_golExport = m_golExport;
@@ -1039,18 +1038,16 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 	racerParams.m_lapCount = m_lapCount;
 
 	LegoU32 racerIndex;
-	RaceRouteRecord* routeRecord = m_routeRecords;
 	for (racerIndex = 0; racerIndex < racerParams.m_racerCount; racerIndex++) {
 		racerParams.m_slots[racerIndex] = &m_context->m_playerSetupSlots[racerIndex];
 
-		if ((m_context->m_playerSetupSlots[racerIndex].m_slotState == 2 || m_demoMode) && routeRecord->m_pathPoints) {
-			racerParams.m_racerRoutes[racerIndex] = routeRecord;
+		if ((m_context->m_playerSetupSlots[racerIndex].m_slotState == 2 || m_demoMode) &&
+			m_routeRecords[racerIndex].m_pathPoints) {
+			racerParams.m_racerRoutes[racerIndex] = &m_routeRecords[racerIndex];
 		}
 		else {
 			racerParams.m_racerRoutes[racerIndex] = NULL;
 		}
-
-		routeRecord++;
 	}
 
 	for (racerIndex = racerParams.m_racerCount; racerIndex < sizeOfArray(racerParams.m_slots); racerIndex++) {
@@ -1065,7 +1062,7 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 
 	DrawLoadProgress(0.6f);
 
-	hashTable = g_hashTable;
+	GolHashTable* hashTable = g_hashTable;
 	LegoChar* gameDataDirectory = m_context->m_gameDataDirectory;
 	if (hashTable) {
 		hashTable->SetCurrentEntry(hashTable->AddString(gameDataDirectory));
@@ -1075,10 +1072,9 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 	for (racerIndex = 0; racerIndex < m_context->m_racerCount; racerIndex++) {
 		if (m_context->m_playerSetupSlots[racerIndex].m_slotState == 0) {
 			RaceCameraController* cameraController = &m_cameraControllers[playerIndex];
-			Racer* racer = &m_raceState.GetRacers()[racerIndex];
-			m_raceState.m_playerRacers[playerIndex] = racer;
+			m_raceState.m_playerRacers[playerIndex] = &m_raceState.GetRacers()[racerIndex];
 
-			cameraController->SetRacer(racer);
+			cameraController->SetRacer(m_raceState.m_playerRacers[playerIndex]);
 			m_raceState.m_playerRacers[playerIndex]->InitializeSounds(cameraController, FALSE);
 			m_raceState.m_playerRacers[playerIndex]->SetCameraView(m_context->m_cameraViewIndex, m_splitScreen);
 			cameraController->Update(1.0f);
@@ -1223,7 +1219,6 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 
 	DrawLoadProgress(0.9f);
 
-	LegoRacers::Context* sweepOld0 = m_context;
 	gameDataDirectory = m_context->m_commonDataDirectory;
 	hashTable = g_hashTable;
 	if (hashTable) {
@@ -1253,7 +1248,7 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 		m_renderer,
 		m_effectsDatabase->GetMaterialAnimation(0),
 		m_particleAnimationName,
-		sweepOld0->m_useBinaryFiles
+		m_context->m_useBinaryFiles
 	);
 
 	DrawLoadProgress(0.93f);
@@ -1609,7 +1604,6 @@ void RaceSession::InitializeInput()
 						else {
 							inputSink->SetBinding(joystick, event, 8);
 						}
-
 					}
 				}
 				inputSink->AcquireDevices();
@@ -1639,7 +1633,6 @@ void RaceSession::InitializeInput()
 				m_raceState.m_playerRacers[playerIndex]->m_forceFeedback = &m_forceFeedback[playerIndex];
 				m_playerControls[playerIndex].DetectAnalogDevice();
 			}
-
 		}
 	}
 
