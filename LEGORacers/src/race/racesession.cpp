@@ -1509,16 +1509,14 @@ void RaceSession::InitializeInput()
 
 	LegoU32 playerIndex = 0;
 	if (playerCount > 0) {
-		PlayerControls* controls = m_playerControls;
-		Racer** racer = m_raceState.m_playerRacers;
 		LegoU32 remaining = playerCount;
 
-		for (; remaining; racer++, playerIndex++, controls++, remaining--) {
+		for (; remaining; playerIndex++, remaining--) {
 			LegoBool32 bindingAcquired = FALSE;
 
 			if (!m_demoMode) {
-				controls->Initialize(*racer, inputEvents);
-				inputSink = &controls->m_input;
+				m_playerControls[playerIndex].Initialize(m_raceState.m_playerRacers[playerIndex], inputEvents);
+				inputSink = &m_playerControls[playerIndex].m_input;
 			}
 
 			if (m_context->m_inputBindings[playerIndex].m_deviceType == DIDEVTYPE_JOYSTICK &&
@@ -1637,8 +1635,8 @@ void RaceSession::InitializeInput()
 				}
 
 				m_forceFeedback[playerIndex].Initialize(inputSink->m_devices[4]);
-				(*racer)->m_forceFeedback = &m_forceFeedback[playerIndex];
-				controls->DetectAnalogDevice();
+				m_raceState.m_playerRacers[playerIndex]->m_forceFeedback = &m_forceFeedback[playerIndex];
+				m_playerControls[playerIndex].DetectAnalogDevice();
 			}
 
 		}
