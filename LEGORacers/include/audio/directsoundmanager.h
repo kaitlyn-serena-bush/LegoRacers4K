@@ -123,35 +123,8 @@ private:
 
 		p_list.Append(p_soundLink);
 	}
-	void InsertSoundByPriority(SoundBufferList& p_list, GolListLink* p_soundLink)
-	{
-		GolListLink* link = p_list.FirstLink();
-		if (p_list.IsValidLink(link)) {
-			while (link) {
-				if (p_list.GetItem(*p_soundLink).m_priority <= p_list.GetItem(*link).m_priority) {
-					p_soundLink->InsertBefore(link);
-					return;
-				}
-				link = link->NextValid();
-			}
-		}
-
-		p_soundLink->InsertAtEnd(p_list.EndLink());
-	}
-
-	void InsertSoundByPriorityValid(SoundBufferList& p_list, GolListLink* p_soundLink)
-	{
-		GolListLink* link = p_list.FirstValidLink();
-		while (link) {
-			if (p_list.GetItem(*p_soundLink).m_priority <= p_list.GetItem(*link).m_priority) {
-				p_soundLink->InsertBefore(link);
-				return;
-			}
-			link = link->NextValid();
-		}
-
-		p_soundLink->InsertAtEnd(p_list.EndLink());
-	}
+	void InsertSoundByPriority(SoundBufferList& p_list, GolListLink* p_soundLink);
+	void InsertSoundByPriorityValid(SoundBufferList& p_list, GolListLink* p_soundLink);
 
 	void InsertByPriority(SoundBufferList& p_list, SoundBuffer& p_sound)
 	{

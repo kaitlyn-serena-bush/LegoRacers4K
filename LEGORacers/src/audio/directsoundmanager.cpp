@@ -150,6 +150,36 @@ void DirectSoundManager::Shutdown()
 	m_maxActiveSoundCount = 0;
 }
 
+inline void DirectSoundManager::InsertSoundByPriority(SoundBufferList& p_list, GolListLink* p_soundLink)
+{
+	GolListLink* link = p_list.FirstLink();
+	if (p_list.IsValidLink(link)) {
+		while (link) {
+			if (p_list.GetItem(*p_soundLink).m_priority <= p_list.GetItem(*link).m_priority) {
+				p_soundLink->InsertBefore(link);
+				return;
+			}
+			link = link->NextValid();
+		}
+	}
+
+	p_soundLink->InsertAtEnd(p_list.EndLink());
+}
+
+inline void DirectSoundManager::InsertSoundByPriorityValid(SoundBufferList& p_list, GolListLink* p_soundLink)
+{
+	GolListLink* link = p_list.FirstValidLink();
+	while (link) {
+		if (p_list.GetItem(*p_soundLink).m_priority <= p_list.GetItem(*link).m_priority) {
+			p_soundLink->InsertBefore(link);
+			return;
+		}
+		link = link->NextValid();
+	}
+
+	p_soundLink->InsertAtEnd(p_list.EndLink());
+}
+
 // FUNCTION: LEGORACERS 0x00418940
 void DirectSoundManager::Update(undefined4)
 {
