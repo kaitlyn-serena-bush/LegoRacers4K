@@ -114,6 +114,7 @@ public:
 	void SetStateColors(const VisualStateColor& p_normal, const VisualStateColor& p_pressed);
 	MenuIcon* GetParentIcon() { return m_parent; }
 	MenuIcon* GetNextSiblingIcon() { return m_nextSibling; }
+	void SetHotkey(LegoU32 p_key) { m_unk0x1a4 = p_key; } // [library:input]
 
 	// SYNTHETIC: LEGORACERS 0x00471c80
 	// MenuIcon::`scalar deleting destructor'

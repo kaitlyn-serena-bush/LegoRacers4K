@@ -279,6 +279,12 @@ static void LayoutSmallSelector(
 	value.m_top = arrow.m_top - 20;
 	value.m_bottom = arrow.m_bottom + 4;
 	p_carousel->SetRect(&value);
+	// [library:config] The items were laid out for the carousel's created width (one page each):
+	// lay them out again for the new width, or the snap and scroll positions miss the items.
+	for (MenuWidget* item = p_carousel->GetFirstChild(); item; item = item->GetNextSibling()) {
+		p_carousel->LayoutItem(item);
+	}
+	p_carousel->SnapToSelection();
 	p_selector->SetAcceptUnfocusedInput(1);
 	p_selector->Enable(5);
 	p_selector->SetFlags(2);

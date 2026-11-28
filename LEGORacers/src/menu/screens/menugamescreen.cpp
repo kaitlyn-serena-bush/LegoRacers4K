@@ -5,6 +5,7 @@
 #include "golerror.h"
 #include "golhashtable.h"
 #include "golstring.h"
+#include "input/inputdevice.h"
 #include "input/inputmanager.h"
 #include "menu/menugamecontext.h"
 #include "menu/widgets/menutextbutton.h"
@@ -155,7 +156,13 @@ undefined4 MenuGameScreen::CreateTextButton(
 	if (MenuStyleTable::TextStyle* title = static_cast<MenuStyleTable::TextStyle*>(GetStyleEntry(0x3a))) {
 		MenuTextButton::SetBackFont(title->m_font);
 	}
-	return p_source->Create(&createParams, styleEntry);
+	undefined4 result = p_source->Create(&createParams, styleEntry);
+	// [library:input] LegoRacers4K: every back button (binding 0x3f: BACK, CANCEL, FINISH) answers
+	// Esc. The decomp never fills the icon hotkey, so set it here.
+	if (result && p_event == 0x3f) {
+		p_source->SetHotkey(InputDevice::c_sourceKeyboard | 0x01);
+	}
+	return result;
 }
 
 // FUNCTION: LEGORACERS 0x0047fec0
