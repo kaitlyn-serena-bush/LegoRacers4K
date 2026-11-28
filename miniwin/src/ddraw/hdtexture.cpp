@@ -556,6 +556,9 @@ std::shared_ptr<HdImage> BuildVectorStrip(
 	double k = (basePx - std::lround(capTop * height)) / capUnits; // pixels per font unit
 	int offset = emboss > 0.0 ? std::max(1, (int) std::lround(emboss * height)) : 0;
 	int gap = std::max(2, (int) std::lround(gapUnits * k));
+	// [library:hd] Very thin black outline (about 0.6 original pixel) so text reads on any backdrop.
+	int outline = std::max(1, (int) std::lround(0.6 * FontRasterScale()));
+	gap += outline;
 
 	NSVGrasterizer* rasterizer = nsvgCreateRasterizer();
 	if (!rasterizer) {
@@ -611,13 +614,13 @@ std::shared_ptr<HdImage> BuildVectorStrip(
 		}
 		// One pixel of padding each side, plus room for the emboss layers.
 		int inkW = (int) std::ceil(svg->width * k);
-		int width = inkW + 2 * offset + 2;
+		int width = inkW + 2 * offset + 2 + 2 * outline;
 		int topPx = (int) std::lround(basePx + viewTop * k); // viewTop = -y1
 		std::vector<Uint8> coverage((size_t) width * height * 4, 0);
 		nsvgRasterize(
 			rasterizer,
 			svg,
-			(float) (offset + 1),
+			(float) (offset + 1 + outline),
 			(float) topPx,
 			(float) k,
 			coverage.data(),
@@ -647,6 +650,40 @@ std::shared_ptr<HdImage> BuildVectorStrip(
 					Over(dst, shadow, cov(x - offset, y - offset));
 				}
 				Over(dst, face, cov(x, y));
+			}
+		}
+
+		// [library:hd] Black outline: dilate the alpha by `outline` pixels and put black under it.
+		// The cell padding above keeps the dilation inside the glyph's own columns.
+		{
+			std::vector<float> dilated((size_t) width * height, 0.f);
+			for (int y = 0; y < height; y++) {
+				for (int x = 0; x < width; x++) {
+					float best = 0.f;
+					for (int dy = -outline; dy <= outline; dy++) {
+						for (int dx = -outline; dx <= outline; dx++) {
+							int xx = x + dx;
+							int yy = y + dy;
+							if (xx < 0 || yy < 0 || xx >= width || yy >= height ||
+								dx * dx + dy * dy > outline * outline + outline / 2) {
+								continue;
+							}
+							best = std::max(best, layered[((size_t) yy * width + xx) * 4 + 3]);
+						}
+					}
+					dilated[(size_t) y * width + x] = best;
+				}
+			}
+			for (size_t i = 0; i < (size_t) width * height; i++) {
+				float* px = &layered[i * 4];
+				float a = px[3];
+				float oa = a + dilated[i] * (1.f - a);
+				if (oa > 0.f) {
+					for (int c = 0; c < 3; c++) {
+						px[c] = px[c] * a / oa;
+					}
+				}
+				px[3] = oa;
 			}
 		}
 
