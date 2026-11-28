@@ -787,16 +787,17 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 	}
 	LegoFloat textureHalfStep = (1.0f / (static_cast<LegoFloat>(static_cast<LegoS32>(p_params->m_segmentCount)) * 2.0f));
 	ColorRGBA color;
+	color.m_red = 0xff;
 	color.m_grn = 0xff;
-	color.m_red = (0xff);
-	color.m_alp = 0xff;
 	color.m_blu = 0xff;
+	color.m_alp = 0xff;
 	GolVec2 textureCoordinate;
 	GolVec3 position;
 	GolVec3 normal;
 	GdbVertexArray *vertices;
 	p_params->m_model->GetVertexArray(&vertices);
 	LegoU32 segment;
+	LegoU32 i;
 	LegoFloat segmentAngle;
 	if (p_params->m_hasTopCap) {
 		position.m_x = p_params->m_origin.m_x;
@@ -814,7 +815,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 			else if (p_params->m_vertexType == Params::c_vertexLit) {
 				vertices->SetNormal(vertexIndex, normal);
 			}
-			textureCoordinate.m_x = (segmentAngle * g_raceSkyInverseTwoPi);
+			textureCoordinate.m_x = segmentAngle * g_raceSkyInverseTwoPi;
 			textureCoordinate.m_x += (textureHalfStep);
 			textureCoordinate.m_y = 0.0f;
 			vertices->SetTextureCoordinate(vertexIndex, textureCoordinate);
@@ -824,8 +825,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 
 	LegoFloat ringAngle = angleStep;
 	
-	for (LegoU32 ring = 0; ring < ringCount; ring++) {
-		if (p_params->m_hemisphere && ring == ringCount - 1) {
+	for (i = 0; i < ringCount; i++) {
+		if (p_params->m_hemisphere && i == ringCount - 1) {
 			ringAngle = 1.5707964f;
 		}
 		position.m_z = p_params->m_origin.m_z + (static_cast<LegoFloat>(::cos(ringAngle)) * p_params->m_radius);
@@ -885,7 +886,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 		normal.m_y = (0.0f);
 		normal.m_z = -1.0f;
 		segmentAngle = 0.0f;
-		for (segment = 0; segment < p_params->m_segmentCount; segment++) {
+		for (i = 0; i < p_params->m_segmentCount; i++) {
 			vertices->SetPosition(vertexIndex, position);
 			if (p_params->m_vertexType == Params::c_vertexColored) {
 				vertices->SetColor(vertexIndex, color);
@@ -917,8 +918,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 		scratchStart = 2 * p_params->m_segmentCount + 1;
 		p_params->m_model->SetGroup(1, ((p_params->m_segmentCount * 2) & 0x3f) << 16);
 		p_params->m_model->SetGroup(2, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000);
-		for (segment = 0; segment < p_params->m_segmentCount; segment++) {
-			triangle[0] = static_cast<LegoU8>(segment);
+		for (i = 0; i < p_params->m_segmentCount; i++) {
+			triangle[0] = static_cast<LegoU8>(i);
 			triangle[second] = static_cast<LegoU8>(triangle[0] + p_params->m_segmentCount);
 			triangle[third] = static_cast<LegoU8>(triangle[second] + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
@@ -938,9 +939,9 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 		}
 		p_params->m_model->SetGroup(groupIndex++, ((scratchStart & 0x3f) << 22) | (((p_params->m_segmentCount * 2) & 0x3f) << 16) | (first & 0xffff));
 		p_params->m_model->SetGroup(groupIndex++, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff));
-		for (segment = 1; segment <= p_params->m_segmentCount; segment++) {
-			triangle[0] = (static_cast<LegoU8>(segment + first + p_params->m_segmentCount));
-			triangle[third] = static_cast<LegoU8>(segment + first - 1);
+		for (i = 1; i <= p_params->m_segmentCount; i++) {
+			triangle[0] = (static_cast<LegoU8>(i + first + p_params->m_segmentCount));
+			triangle[third] = static_cast<LegoU8>(i + first - 1);
 			triangle[second] = static_cast<LegoU8>(triangle[third] + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
@@ -953,11 +954,11 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 		}
 		scratchStart += p_params->m_segmentCount * 2 + 1;
 	}
-	for (LegoU32 ring2 = 1; ring2 < ringCount; ring2++) {
+	for (i = 1; i < ringCount; i++) {
 		if (scratchStart + (p_params->m_segmentCount + 1) * 2 > 64) {
 			scratchStart = (0);
 		}
-		LegoU32 first = (ring2 - 1) * (p_params->m_segmentCount + 1);
+		LegoU32 first = (i - 1) * (p_params->m_segmentCount + 1);
 		if (p_params->m_hasTopCap) {
 			first += p_params->m_segmentCount;
 		}
