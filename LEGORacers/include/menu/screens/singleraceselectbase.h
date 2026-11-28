@@ -62,6 +62,19 @@ protected:
 	MenuTextButton* m_previewStartButton = NULL;
 	LegoU32 m_previewStartKey = 0;
 
+	// [library:input] Keyboard/pad focus order: title (mode picker) -> preview -> players -> laps
+	// (Multiplayer) -> back. Up/Down walk it; Left/Right act on the focused row.
+	MenuWidget* m_modeTitle = NULL;
+	MenuTextButton* m_focusBackButton = NULL;
+	LegoU32 m_titleBaseColor = 0;
+	LegoBool32 m_titleLit = FALSE;
+	LegoBool32 m_previewLit = FALSE;
+	LegoS32 m_themeIndex = 0;
+	void SelectInitialFocus();
+	void UpdateFocusLook();
+	void StepFocus(LegoS32 p_direction);
+	MenuIcon* GetFocusedRow();
+
 	// Multiplayer: players and laps pickers on the race screens.
 	enum {
 		c_versusTextCount = 8
