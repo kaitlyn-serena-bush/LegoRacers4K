@@ -371,6 +371,14 @@ LegoBool32 ControlConfigScreen::Update(undefined4 p_source)
 {
 	RefreshEventTexts();
 
+	// [library:input] Hovering or clicking anywhere in a key's row selects that key: stretch each
+	// button's hit rectangle to the right edge (SetText resets it, so every frame).
+	for (LegoS32 i = 0; i < sizeOfArray(m_eventButtons); i++) {
+		Rect rect = *m_eventButtons[i].GetRect();
+		rect.m_right = 640 - MiniwinGetWideExtra();
+		m_eventButtons[i].SetRectRaw(rect);
+	}
+
 	if (m_devices[m_selectedDevice]->GetDeviceType() == 3) {
 		m_eventButtons[0].Enable(0);
 		m_eventButtons[1].Enable(0);
