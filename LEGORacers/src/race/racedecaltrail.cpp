@@ -377,21 +377,18 @@ void DecalGeometry::ProcessGroups(
 {
 	LegoU32 start = p_firstCommand;
 	GolModelBase* model = p_model;
-	LegoU32 count = p_commandCount;
-	if (count == 0) {
-		count = model->GetGroupCount();
+	LegoU32 end;
+	if (p_commandCount == 0) {
+		end = start + model->GetGroupCount();
+	}
+	else {
+		end = start + p_commandCount;
 	}
 
 	LegoU32 enabled = 1;
-	LegoU32 end = start + count;
 	if (start < end) {
 		do {
-			LegoU32 offset = start * sizeof(LegoU32);
-			LegoU32* groups = model->GetMutableGroups();
-			start++;
-			if (offset == 0) {
-			}
-			LegoU32 command = *reinterpret_cast<LegoU32*>(reinterpret_cast<LegoU8*>(groups) + offset);
+			LegoU32 command = model->GetGroupAtOffset(start++ * sizeof(LegoU32));
 			LegoU32 commandType = command & c_commandMask;
 			if (commandType <= c_commandModelFlags) {
 				if (commandType != c_commandModelFlags) {
