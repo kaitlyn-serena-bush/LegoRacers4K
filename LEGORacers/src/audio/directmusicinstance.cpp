@@ -507,8 +507,11 @@ LegoBool32 DirectMusicInstance::SetPath(const LegoChar* p_path)
 	DWORD attributes = GetFileAttributes(m_path);
 	ReleaseMutex(m_mutex);
 
-	// Scratch form: _lrotl(x, 0) is the identity; truncating INSIDE it keeps attributes a dword in edi (no ebx byte web).
-	return !(_lrotl(static_cast<BYTE>(attributes), 0) & FILE_ATTRIBUTE_DIRECTORY);
+	if (attributes & FILE_ATTRIBUTE_DIRECTORY) {
+		return FALSE;
+	}
+
+	return TRUE;
 }
 
 // FUNCTION: LEGORACERS 0x004513d0 FOLDED
