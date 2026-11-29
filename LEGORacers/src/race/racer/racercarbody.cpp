@@ -1422,12 +1422,12 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 
 			entry->m_flags |= WheelProbe::c_flagHit;
 		}
-next3:
+entryIndex++;
+			next3:
 			entry++;
-			rayStart2 = (GolVec3*)((char*)rayStart2 + sizeof(WheelProbe));
 			rayEnd2 = (GolVec3*)((char*)rayEnd2 + sizeof(WheelProbe));
+			rayStart2 = (GolVec3*)((char*)rayStart2 + sizeof(WheelProbe));
 			hitPoint3 = (GolVec3*)((char*)hitPoint3 + sizeof(WheelProbe));
-			entryIndex++;
 	} while (entryIndex < sizeOfArray(m_axleMidpoints));
 
 	if (selectedEntry == NULL) {
