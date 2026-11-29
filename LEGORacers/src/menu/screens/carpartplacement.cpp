@@ -1391,6 +1391,12 @@ void CarModelScreenBase::CarPartPlacement::GetViewPosition(GolVec3* p_dest, Lego
 	value *= 1.0f - m_carSizeBlend;
 	value += g_carPartCameraMaxPositions[p_index].m_z * m_carSizeBlend;
 	p_dest->m_z = value;
+
+	// [library:config] LegoRacers4K: the camera a quarter further back, so turning the car never
+	// cuts it off at the window edges.
+	p_dest->m_x *= 1.25f;
+	p_dest->m_y *= 1.25f;
+	p_dest->m_z *= 1.25f;
 }
 
 // [library:input] LegoRacers4K: the piece goes where the mouse points. Each grid position's

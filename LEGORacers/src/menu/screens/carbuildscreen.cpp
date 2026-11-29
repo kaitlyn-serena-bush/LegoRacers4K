@@ -108,6 +108,13 @@ LegoBool32 CarBuildScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 	m_movePad.Disable(0);
 	m_viewPad.ClearFlags(2);
 	m_viewPad.Disable(0);
+	// ...nor the place / rotate / undo buttons (Space or a click, Q/E, Ctrl+Z).
+	m_placeButton.ClearFlags(2);
+	m_placeButton.Disable(0);
+	m_rotateButton.ClearFlags(2);
+	m_rotateButton.Disable(0);
+	m_undoButton.ClearFlags(2);
+	m_undoButton.Disable(0);
 	m_categorySelector.Deselect(4);
 	const Rect* doneRect = m_doneButton.GetRect();
 	PortLayout::MoveTo(&m_doneButton, 3 + PortLayout::ScreenLeft(), 477 - (doneRect->m_bottom - doneRect->m_top));
