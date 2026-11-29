@@ -677,7 +677,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 			triangle[0] = static_cast<LegoU8>(vertexCount - 1);
 			LegoU8 thirdIndex = static_cast<LegoU8>(s2 + first - 1);
 			triangle[third] = thirdIndex;
-			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : thirdIndex + 1);
+			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : ++thirdIndex);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
@@ -732,8 +732,9 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 			(*sweepElem1) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
+			LegoU8& sweepR = triangle[0];
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
-				->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
+				->SetTriangleIndices(triangleIndex++, sweepR, triangle[1], triangle[2]);
 		}
 	}
 
