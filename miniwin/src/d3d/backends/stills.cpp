@@ -11,8 +11,10 @@
 // for captures from the exe while the backend (and its Present) lives in GolDP, so all state, the
 // backend included, is one object reached through SDL's global properties.
 //
-// Named stills are also kept on disk (stills/ next to the exe, written on a thread), so a screen
-// shows its pictures at once from the second visit on, across runs. The file name holds only the
+// Named stills are kept on disk as PNG (stills/ next to the exe). The game ships with every picture
+// already made (tools/make-stills.sh runs the game headless over every picker screen before a
+// release), so the pickers never wait for one; a picture missing from that set is taken on the
+// first visit and kept (written on a thread). The file name holds only the
 // HD switch, the name and c_stillsVersion (raise it when the previews' look changes): a picture
 // kept from another screen size is drawn scaled, unless it is too small for this one. All kept
 // pictures are read on a thread at startup and made into textures a few per frame, so even the
@@ -89,40 +91,47 @@ int ScaleKey(MiniwinRenderBackend* p_backend)
 	return p_backend ? (p_backend->m_vpW << 16) ^ (p_backend->m_vpH << 2) ^ p_backend->m_width : 0;
 }
 
+// stills/ next to the exe, or RACERS_STILLS_DIR (tools/make-stills.sh writes the shipped set there).
+std::string StillsDir()
+{
+	const char* dir = SDL_getenv("RACERS_STILLS_DIR");
+	if (dir && *dir) {
+		std::string path = dir;
+		if (path.back() != '/' && path.back() != '\\') {
+			path += '/';
+		}
+		return path;
+	}
+	const char* base = SDL_GetBasePath();
+	return std::string(base ? base : "") + "stills/";
+}
+
 std::string StillFile(const char* p_name)
 {
 	if (!p_name || !*p_name) {
 		return std::string();
 	}
-	const char* base = SDL_GetBasePath();
-	char path[1024];
+	char name[256];
 	SDL_snprintf(
-		path,
-		sizeof(path),
-		"%sstills/%s-%s-v%d.bmp",
-		base ? base : "",
+		name,
+		sizeof(name),
+		"%s-%s-v%d.png",
 		SDL_getenv("RACERS_NO_HD") ? "orig" : "hd",
 		p_name,
 		c_stillsVersion
 	);
-	for (char* c = path + (base ? SDL_strlen(base) : 0); *c; ++c) {
-		if (*c == ' ' || *c == ':') {
+	for (char* c = name; *c; ++c) {
+		if (*c == ' ' || *c == ':' || *c == '/' || *c == '\\') {
 			*c = '_';
 		}
 	}
-	return path;
-}
-
-std::string StillsDir()
-{
-	const char* base = SDL_GetBasePath();
-	return std::string(base ? base : "") + "stills/";
+	return StillsDir() + name;
 }
 
 // Reads a kept picture as RGBA32 rows (no padding).
 bool DecodeStill(const std::string& p_file, Preloaded* p_out)
 {
-	SDL_Surface* loaded = SDL_LoadBMP(p_file.c_str());
+	SDL_Surface* loaded = SDL_LoadPNG(p_file.c_str());
 	if (!loaded) {
 		return false;
 	}
@@ -145,34 +154,42 @@ bool DecodeStill(const std::string& p_file, Preloaded* p_out)
 	return true;
 }
 
-// Reads every kept picture of this HD switch and version; removes pictures kept under older names
-// (earlier builds stamped their build time and sizes into the name, so they are never used again).
+std::string BaseName(const char* p_path)
+{
+	std::string name = p_path;
+	size_t slash = name.find_last_of("/\\");
+	return slash == std::string::npos ? name : name.substr(slash + 1);
+}
+
+// Reads every kept picture of this HD switch and version (the shipped set, made before release by
+// tools/make-stills.sh, plus any taken since for a picture missing from it). Removes the .bmp
+// pictures earlier builds kept. With RACERS_STILLS_RETAKE set (make-stills.sh) nothing is read, so
+// every picture is taken again.
 int SDLCALL PreloadThread(void*)
 {
 	StillState& state = State();
 	std::string dir = StillsDir();
-	char suffix[16];
-	SDL_snprintf(suffix, sizeof(suffix), "-v%d.bmp", c_stillsVersion);
-	const char* prefix = SDL_getenv("RACERS_NO_HD") ? "orig-" : "hd-";
 	Uint64 start = SDL_GetTicksNS();
 	int count = 0;
-	char** names = SDL_GlobDirectory(dir.c_str(), "*.bmp", 0, &count);
+	char** old = SDL_GlobDirectory(dir.c_str(), "*.bmp", 0, &count);
+	for (int i = 0; old && i < count; i++) {
+		SDL_RemovePath((dir + BaseName(old[i])).c_str());
+	}
+	SDL_free(old);
+	if (SDL_getenv("RACERS_STILLS_RETAKE")) {
+		SDL_SetAtomicInt(&state.m_preloadStage, 2);
+		return 0;
+	}
+	char suffix[16];
+	SDL_snprintf(suffix, sizeof(suffix), "-v%d.png", c_stillsVersion);
+	const char* prefix = SDL_getenv("RACERS_NO_HD") ? "orig-" : "hd-";
+	char** names = SDL_GlobDirectory(dir.c_str(), "*.png", 0, &count);
 	int read = 0;
 	for (int i = 0; names && i < count; i++) {
-		std::string name = names[i];
-		size_t slash = name.find_last_of("/\\");
-		if (slash != std::string::npos) {
-			name = name.substr(slash + 1);
-		}
+		std::string name = BaseName(names[i]);
 		bool current = name.size() > SDL_strlen(suffix) &&
 					   name.compare(name.size() - SDL_strlen(suffix), std::string::npos, suffix) == 0;
-		if (!current) {
-			if (!(name.rfind("hd-", 0) == 0 || name.rfind("orig-", 0) == 0)) {
-				SDL_RemovePath((dir + name).c_str());
-			}
-			continue;
-		}
-		if (name.rfind(prefix, 0) != 0) {
+		if (!current || name.rfind(prefix, 0) != 0) {
 			continue;
 		}
 		Preloaded picture;
@@ -228,7 +245,7 @@ int SDLCALL SaveJobThread(void* p_job)
 		job->m_width * 4
 	);
 	if (surface) {
-		SDL_SaveBMP(surface, job->m_file.c_str());
+		SDL_SavePNG(surface, job->m_file.c_str());
 		SDL_DestroySurface(surface);
 	}
 	delete job;
@@ -303,7 +320,7 @@ int MiniwinStill_Load(const char* p_name, float p_w, float p_h)
 {
 	MiniwinRenderBackend* backend = Backend();
 	std::string file = StillFile(p_name);
-	if (!backend || file.empty()) {
+	if (!backend || file.empty() || SDL_getenv("RACERS_STILLS_RETAKE")) {
 		return 0;
 	}
 	StillState& state = State();
