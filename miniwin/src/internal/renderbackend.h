@@ -76,6 +76,41 @@ public:
 	// Reads the current backbuffer into an SDL_Surface (caller owns it).
 	virtual SDL_Surface* ReadBackbuffer() = 0;
 
+	// Reads part of the scene target (fractions 0..1 of its width / height, top-left origin) into an
+	// ABGR8888 surface (caller owns it). Backends override it to read only that part; this default
+	// reads everything and crops.
+	virtual SDL_Surface* ReadBackbufferArea(float p_x0, float p_y0, float p_x1, float p_y1)
+	{
+		SDL_Surface* full = ReadBackbuffer();
+		if (!full) {
+			return nullptr;
+		}
+		SDL_Rect rect;
+		AreaRect(full->w, full->h, p_x0, p_y0, p_x1, p_y1, &rect);
+		SDL_Surface* part = SDL_CreateSurface(rect.w, rect.h, SDL_PIXELFORMAT_ABGR8888);
+		if (part) {
+			SDL_BlitSurface(full, &rect, part, nullptr);
+		}
+		SDL_DestroySurface(full);
+		return part;
+	}
+
+	// The width in pixels of the target ReadBackbufferArea reads (the scene target).
+	virtual int SceneTargetWidth() { return m_vpW; }
+
+	// The pixel rect of an area given in fractions of a p_w x p_h target (at least 1x1, inside it).
+	static void AreaRect(int p_w, int p_h, float p_x0, float p_y0, float p_x1, float p_y1, SDL_Rect* p_out)
+	{
+		int x0 = SDL_clamp((int) SDL_lroundf(p_x0 * p_w), 0, p_w - 1);
+		int y0 = SDL_clamp((int) SDL_lroundf(p_y0 * p_h), 0, p_h - 1);
+		int x1 = SDL_clamp((int) SDL_lroundf(p_x1 * p_w), x0 + 1, p_w);
+		int y1 = SDL_clamp((int) SDL_lroundf(p_y1 * p_h), y0 + 1, p_h);
+		p_out->x = x0;
+		p_out->y = y0;
+		p_out->w = x1 - x0;
+		p_out->h = y1 - y0;
+	}
+
 	// The logical render size the game targets (e.g. 640x480).
 	int m_width = 640;
 	int m_height = 480;

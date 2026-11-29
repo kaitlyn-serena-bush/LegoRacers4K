@@ -82,8 +82,9 @@ int MiniwinGetWideExtra();
 int MiniwinStill_Capture(float p_x, float p_y, float p_w, float p_h);
 // As MiniwinStill_Capture, and keeps the picture on disk under p_name (see MiniwinStill_Load).
 int MiniwinStill_CaptureNamed(const char* p_name, float p_x, float p_y, float p_w, float p_h);
-// A picture kept by an earlier MiniwinStill_CaptureNamed of the same name and size at the same
-// frame size (also from an earlier run), ready at once; 0 if there is none.
+// A picture kept by an earlier MiniwinStill_CaptureNamed of the same name (also from an earlier
+// run; kept pictures are read at startup), ready at once and drawn scaled to the area; 0 if there
+// is none or it is too small for the present window.
 int MiniwinStill_Load(const char* p_name, float p_w, float p_h);
 bool MiniwinStill_Ready(int p_id);
 void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1, bool p_mirror);

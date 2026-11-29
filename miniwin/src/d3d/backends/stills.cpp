@@ -11,9 +11,12 @@
 // for captures from the exe while the backend (and its Present) lives in GolDP, so all state, the
 // backend included, is one object reached through SDL's global properties.
 //
-// Named stills are also kept on disk (stills/ next to the exe), so a screen shows its pictures at
-// once from the second visit on, across runs. The file name holds the build, the HD switch, the
-// presented frame's size and the area's size, so any of those changing takes a fresh picture.
+// Named stills are also kept on disk (stills/ next to the exe, written on a thread), so a screen
+// shows its pictures at once from the second visit on, across runs. The file name holds only the
+// HD switch, the name and c_stillsVersion (raise it when the previews' look changes): a picture
+// kept from another screen size is drawn scaled, unless it is too small for this one. All kept
+// pictures are read on a thread at startup and made into textures a few per frame, so even the
+// first visit of a run opens with every picture in place.
 
 #include "renderbackend.h"
 
@@ -33,7 +36,8 @@ struct Still {
 	float m_w = 0.f;
 	float m_h = 0.f;
 	bool m_captured = false;
-	int m_scaleKey = 0; // the presented frame's size when captured (see ScaleKey)
+	bool m_fromDisk = false; // kept from an earlier run: shown at any screen size
+	int m_scaleKey = 0;      // the presented frame's size when captured (see ScaleKey)
 	int m_width = 0;
 	int m_height = 0;
 	std::vector<Uint8> m_rgba; // until the texture is made
@@ -41,12 +45,24 @@ struct Still {
 	std::string m_file; // where to keep the picture once taken (named stills)
 };
 
+// A picture read from disk at startup (see PreloadThread), waiting for MiniwinStill_Load.
+struct Preloaded {
+	int m_width = 0;
+	int m_height = 0;
+	std::vector<Uint8> m_rgba; // until the texture is made
+	Uint32 m_texture = 0;
+};
+
 struct StillState {
 	std::map<int, Still> m_stills;
 	int m_nextId = 1;
 	bool m_pending = false;
-	MiniwinRenderBackend* m_backend = nullptr; // the presenting backend (GolDP's on Windows)
+	MiniwinRenderBackend* m_backend = nullptr;    // the presenting backend (GolDP's on Windows)
+	SDL_AtomicInt m_preloadStage = {0};           // 0 not started, 1 reading, 2 read (m_preloaded is ours)
+	std::map<std::string, Preloaded> m_preloaded; // by file
 };
+
+const int c_stillsVersion = 1;
 
 #define MINIWIN_PROP_STILLS "miniwin.stills"
 
@@ -73,7 +89,7 @@ int ScaleKey(MiniwinRenderBackend* p_backend)
 	return p_backend ? (p_backend->m_vpW << 16) ^ (p_backend->m_vpH << 2) ^ p_backend->m_width : 0;
 }
 
-std::string StillFile(const char* p_name, float p_w, float p_h)
+std::string StillFile(const char* p_name)
 {
 	if (!p_name || !*p_name) {
 		return std::string();
@@ -83,14 +99,11 @@ std::string StillFile(const char* p_name, float p_w, float p_h)
 	SDL_snprintf(
 		path,
 		sizeof(path),
-		"%sstills/%s-%s-%s-%x-%dx%d.bmp",
+		"%sstills/%s-%s-v%d.bmp",
 		base ? base : "",
-		__DATE__ "-" __TIME__,
 		SDL_getenv("RACERS_NO_HD") ? "orig" : "hd",
 		p_name,
-		(unsigned) ScaleKey(Backend()),
-		(int) p_w,
-		(int) p_h
+		c_stillsVersion
 	);
 	for (char* c = path + (base ? SDL_strlen(base) : 0); *c; ++c) {
 		if (*c == ' ' || *c == ':') {
@@ -100,23 +113,141 @@ std::string StillFile(const char* p_name, float p_w, float p_h)
 	return path;
 }
 
+std::string StillsDir()
+{
+	const char* base = SDL_GetBasePath();
+	return std::string(base ? base : "") + "stills/";
+}
+
+// Reads a kept picture as RGBA32 rows (no padding).
+bool DecodeStill(const std::string& p_file, Preloaded* p_out)
+{
+	SDL_Surface* loaded = SDL_LoadBMP(p_file.c_str());
+	if (!loaded) {
+		return false;
+	}
+	SDL_Surface* rgba = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
+	SDL_DestroySurface(loaded);
+	if (!rgba) {
+		return false;
+	}
+	p_out->m_width = rgba->w;
+	p_out->m_height = rgba->h;
+	p_out->m_rgba.resize((size_t) rgba->w * rgba->h * 4);
+	for (int y = 0; y < rgba->h; y++) {
+		SDL_memcpy(
+			p_out->m_rgba.data() + (size_t) y * rgba->w * 4,
+			(const Uint8*) rgba->pixels + (size_t) y * rgba->pitch,
+			(size_t) rgba->w * 4
+		);
+	}
+	SDL_DestroySurface(rgba);
+	return true;
+}
+
+// Reads every kept picture of this HD switch and version; removes pictures kept under older names
+// (earlier builds stamped their build time and sizes into the name, so they are never used again).
+int SDLCALL PreloadThread(void*)
+{
+	StillState& state = State();
+	std::string dir = StillsDir();
+	char suffix[16];
+	SDL_snprintf(suffix, sizeof(suffix), "-v%d.bmp", c_stillsVersion);
+	const char* prefix = SDL_getenv("RACERS_NO_HD") ? "orig-" : "hd-";
+	Uint64 start = SDL_GetTicksNS();
+	int count = 0;
+	char** names = SDL_GlobDirectory(dir.c_str(), "*.bmp", 0, &count);
+	int read = 0;
+	for (int i = 0; names && i < count; i++) {
+		std::string name = names[i];
+		size_t slash = name.find_last_of("/\\");
+		if (slash != std::string::npos) {
+			name = name.substr(slash + 1);
+		}
+		bool current = name.size() > SDL_strlen(suffix) &&
+					   name.compare(name.size() - SDL_strlen(suffix), std::string::npos, suffix) == 0;
+		if (!current) {
+			if (!(name.rfind("hd-", 0) == 0 || name.rfind("orig-", 0) == 0)) {
+				SDL_RemovePath((dir + name).c_str());
+			}
+			continue;
+		}
+		if (name.rfind(prefix, 0) != 0) {
+			continue;
+		}
+		Preloaded picture;
+		if (DecodeStill(dir + name, &picture)) {
+			state.m_preloaded[dir + name] = std::move(picture);
+			read++;
+		}
+	}
+	SDL_free(names);
+	SDL_Log("Stills: read %d kept pictures in %.1f ms", read, (double) (SDL_GetTicksNS() - start) / 1e6);
+	SDL_SetAtomicInt(&state.m_preloadStage, 2);
+	return 0;
+}
+
+// Makes textures of the read pictures, two per frame (each is under 3 ms at 4K).
+void UploadPreloaded(MiniwinRenderBackend* p_backend)
+{
+	StillState& state = State();
+	if (SDL_GetAtomicInt(&state.m_preloadStage) != 2) {
+		return;
+	}
+	int made = 0;
+	for (auto& entry : state.m_preloaded) {
+		Preloaded& picture = entry.second;
+		if (picture.m_texture || picture.m_rgba.empty()) {
+			continue;
+		}
+		picture.m_texture = p_backend->CreateTexture(picture.m_width, picture.m_height, picture.m_rgba.data(), true);
+		std::vector<Uint8>().swap(picture.m_rgba);
+		if (++made == 2) {
+			return;
+		}
+	}
+}
+
+struct SaveJob {
+	std::string m_file;
+	std::vector<Uint8> m_rgba;
+	int m_width;
+	int m_height;
+};
+
+int SDLCALL SaveJobThread(void* p_job)
+{
+	SaveJob* job = (SaveJob*) p_job;
+	std::string dir = job->m_file.substr(0, job->m_file.find_last_of('/'));
+	SDL_CreateDirectory(dir.c_str());
+	SDL_Surface* surface = SDL_CreateSurfaceFrom(
+		job->m_width,
+		job->m_height,
+		SDL_PIXELFORMAT_RGBA32,
+		(void*) job->m_rgba.data(),
+		job->m_width * 4
+	);
+	if (surface) {
+		SDL_SaveBMP(surface, job->m_file.c_str());
+		SDL_DestroySurface(surface);
+	}
+	delete job;
+	return 0;
+}
+
+// Written on a thread of its own, so the frame never waits for the disk.
 void SaveStill(const Still& p_still)
 {
 	if (p_still.m_file.empty() || p_still.m_rgba.empty()) {
 		return;
 	}
-	std::string dir = p_still.m_file.substr(0, p_still.m_file.find_last_of('/'));
-	SDL_CreateDirectory(dir.c_str());
-	SDL_Surface* surface = SDL_CreateSurfaceFrom(
-		p_still.m_width,
-		p_still.m_height,
-		SDL_PIXELFORMAT_RGBA32,
-		(void*) p_still.m_rgba.data(),
-		p_still.m_width * 4
-	);
-	if (surface) {
-		SDL_SaveBMP(surface, p_still.m_file.c_str());
-		SDL_DestroySurface(surface);
+	SaveJob* job = new SaveJob{p_still.m_file, p_still.m_rgba, p_still.m_width, p_still.m_height};
+	SDL_Thread* thread = SDL_CreateThread(SaveJobThread, "still save", job);
+	if (thread) {
+		SDL_DetachThread(thread);
+	}
+	else {
+		SaveJobThread(job);
 	}
 }
 
@@ -163,7 +294,7 @@ int MiniwinStill_CaptureNamed(const char* p_name, float p_x, float p_y, float p_
 	still.m_y = p_y;
 	still.m_w = p_w;
 	still.m_h = p_h;
-	still.m_file = StillFile(p_name, p_w, p_h);
+	still.m_file = StillFile(p_name);
 	state.m_pending = true;
 	return id;
 }
@@ -171,37 +302,43 @@ int MiniwinStill_CaptureNamed(const char* p_name, float p_x, float p_y, float p_
 int MiniwinStill_Load(const char* p_name, float p_w, float p_h)
 {
 	MiniwinRenderBackend* backend = Backend();
-	std::string file = StillFile(p_name, p_w, p_h);
+	std::string file = StillFile(p_name);
 	if (!backend || file.empty()) {
 		return 0;
 	}
-	SDL_Surface* loaded = SDL_LoadBMP(file.c_str());
-	if (!loaded) {
-		return 0;
-	}
-	SDL_Surface* rgba = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
-	SDL_DestroySurface(loaded);
-	if (!rgba) {
-		return 0;
-	}
 	StillState& state = State();
+	Preloaded picture;
+	auto found = state.m_preloaded.end();
+	if (SDL_GetAtomicInt(&state.m_preloadStage) == 2) {
+		found = state.m_preloaded.find(file);
+		if (found == state.m_preloaded.end()) {
+			return 0;
+		}
+		picture = std::move(found->second);
+		state.m_preloaded.erase(found);
+	}
+	else if (!DecodeStill(file, &picture)) {
+		return 0;
+	}
+	// A picture taken in a much smaller window would look soft: take it again (and keep the new one).
+	if (backend->m_width > 0 &&
+		picture.m_width * 10 < (int) (p_w * backend->SceneTargetWidth() / backend->m_width) * 9) {
+		if (picture.m_texture) {
+			backend->DestroyTexture(picture.m_texture);
+		}
+		return 0;
+	}
 	int id = state.m_nextId++;
 	Still& still = state.m_stills[id];
 	still.m_w = p_w;
 	still.m_h = p_h;
 	still.m_captured = true;
+	still.m_fromDisk = true;
 	still.m_scaleKey = ScaleKey(backend);
-	still.m_width = rgba->w;
-	still.m_height = rgba->h;
-	still.m_rgba.resize((size_t) rgba->w * rgba->h * 4);
-	for (int y = 0; y < rgba->h; y++) {
-		SDL_memcpy(
-			still.m_rgba.data() + (size_t) y * rgba->w * 4,
-			(const Uint8*) rgba->pixels + (size_t) y * rgba->pitch,
-			(size_t) rgba->w * 4
-		);
-	}
-	SDL_DestroySurface(rgba);
+	still.m_width = picture.m_width;
+	still.m_height = picture.m_height;
+	still.m_texture = picture.m_texture;
+	still.m_rgba = std::move(picture.m_rgba);
 	return id;
 }
 
@@ -209,7 +346,8 @@ bool MiniwinStill_Ready(int p_id)
 {
 	StillState& state = State();
 	auto it = state.m_stills.find(p_id);
-	return it != state.m_stills.end() && it->second.m_captured && it->second.m_scaleKey == ScaleKey(Backend());
+	return it != state.m_stills.end() && it->second.m_captured &&
+		   (it->second.m_fromDisk || it->second.m_scaleKey == ScaleKey(Backend()));
 }
 
 void MiniwinStill_Release(int p_id)
@@ -288,49 +426,69 @@ void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned 
 	Draw(backend, state, vertices);
 }
 
-// Reads the frame back once for every capture asked for during it.
+// Reads back the area of every capture asked for during the frame (only that area: a whole 4K
+// frame takes far longer to come back from the GPU).
 void MiniwinStill_Service(MiniwinRenderBackend* p_backend)
 {
 	StillState& state = State();
 	if (p_backend) {
 		state.m_backend = p_backend;
+		if (SDL_CompareAndSwapAtomicInt(&state.m_preloadStage, 0, 1)) {
+			SDL_Thread* thread = SDL_CreateThread(PreloadThread, "still preload", nullptr);
+			if (thread) {
+				SDL_DetachThread(thread);
+			}
+			else {
+				PreloadThread(nullptr);
+			}
+		}
+		UploadPreloaded(p_backend);
 	}
 	if (!state.m_pending || !p_backend) {
 		return;
 	}
 	state.m_pending = false;
-	SDL_Surface* shot = p_backend->ReadBackbuffer();
-	if (!shot) {
-		return;
-	}
-	const float scaleX = (float) shot->w / (float) p_backend->m_width;
-	const float scaleY = (float) shot->h / (float) p_backend->m_height;
 	const int key = ScaleKey(p_backend);
+	const float w = (float) p_backend->m_width;
+	const float h = (float) p_backend->m_height;
 	for (auto& entry : state.m_stills) {
 		Still& still = entry.second;
 		if (still.m_captured) {
 			continue;
 		}
-		int x0 = SDL_clamp((int) SDL_lroundf(still.m_x * scaleX), 0, shot->w);
-		int y0 = SDL_clamp((int) SDL_lroundf(still.m_y * scaleY), 0, shot->h);
-		int x1 = SDL_clamp((int) SDL_lroundf((still.m_x + still.m_w) * scaleX), 0, shot->w);
-		int y1 = SDL_clamp((int) SDL_lroundf((still.m_y + still.m_h) * scaleY), 0, shot->h);
+		Uint64 start = SDL_GetTicksNS();
+		SDL_Surface* shot = p_backend->ReadBackbufferArea(
+			still.m_x / w,
+			still.m_y / h,
+			(still.m_x + still.m_w) / w,
+			(still.m_y + still.m_h) / h
+		);
 		still.m_captured = true;
 		still.m_scaleKey = key;
-		still.m_width = SDL_max(1, x1 - x0);
-		still.m_height = SDL_max(1, y1 - y0);
-		still.m_rgba.assign((size_t) still.m_width * still.m_height * 4, 0);
-		if (x1 > x0 && y1 > y0) {
-			for (int y = 0; y < still.m_height; y++) {
-				const Uint8* src = (const Uint8*) shot->pixels + (size_t) (y0 + y) * shot->pitch + (size_t) x0 * 4;
-				Uint8* dst = still.m_rgba.data() + (size_t) y * still.m_width * 4;
-				SDL_memcpy(dst, src, (size_t) still.m_width * 4);
-				for (int x = 0; x < still.m_width; x++) {
-					dst[x * 4 + 3] = 0xff;
-				}
+		if (!shot) {
+			still.m_width = 1;
+			still.m_height = 1;
+			still.m_rgba.assign(4, 0);
+			continue;
+		}
+		still.m_width = shot->w;
+		still.m_height = shot->h;
+		still.m_rgba.resize((size_t) shot->w * shot->h * 4);
+		for (int y = 0; y < shot->h; y++) {
+			const Uint8* src = (const Uint8*) shot->pixels + (size_t) y * shot->pitch;
+			Uint8* dst = still.m_rgba.data() + (size_t) y * shot->w * 4;
+			SDL_memcpy(dst, src, (size_t) shot->w * 4);
+			for (int x = 0; x < shot->w; x++) {
+				dst[x * 4 + 3] = 0xff;
 			}
 		}
+		SDL_DestroySurface(shot);
 		SaveStill(still);
+		SDL_Log(
+			"Stills: took %dx%d picture in %.1f ms",
+			still.m_width,
+			still.m_height,
+			(double) (SDL_GetTicksNS() - start) / 1e6
+		);
 	}
-	SDL_DestroySurface(shot);
 }

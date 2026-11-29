@@ -10,9 +10,9 @@
 #include "renderbackend.h"
 
 #include <miniwin/miniwinapp.h>
-#include <unordered_set>
 #include <stdlib.h>
 #include <string.h>
+#include <unordered_set>
 
 static const char* g_vertexShader = R"GLSL(#version 300 es
 precision highp float;
@@ -127,6 +127,8 @@ public:
 		Uint32 p_indexCount
 	) override;
 	SDL_Surface* ReadBackbuffer() override;
+	SDL_Surface* ReadBackbufferArea(float p_x0, float p_y0, float p_x1, float p_y1) override;
+	int SceneTargetWidth() override { return m_sceneFboW; }
 
 private:
 	GLuint CompileShader(GLenum p_type, const char* p_source);
@@ -978,6 +980,28 @@ void MiniwinGles3Backend::DrawOverlay(
 
 	gl.glUniform2f(m_uViewport, (GLfloat) m_width, (GLfloat) m_height);
 	gl.glViewport(0, 0, m_sceneFboW, m_sceneFboH);
+}
+
+SDL_Surface* MiniwinGles3Backend::ReadBackbufferArea(float p_x0, float p_y0, float p_x1, float p_y1)
+{
+	SDL_Rect rect;
+	AreaRect(m_sceneFboW, m_sceneFboH, p_x0, p_y0, p_x1, p_y1, &rect);
+	SDL_Surface* surface = SDL_CreateSurface(rect.w, rect.h, SDL_PIXELFORMAT_ABGR8888);
+	if (!surface) {
+		return nullptr;
+	}
+	// GL rows run bottom-up: read the rows of the area, then flip them.
+	gl.glReadPixels(rect.x, m_sceneFboH - rect.y - rect.h, rect.w, rect.h, GL_RGBA, GL_UNSIGNED_BYTE, surface->pixels);
+	int pitch = surface->pitch;
+	unsigned char* pixels = (unsigned char*) surface->pixels;
+	unsigned char* row = (unsigned char*) malloc(pitch);
+	for (int y = 0; y < rect.h / 2; y++) {
+		memcpy(row, pixels + y * pitch, pitch);
+		memcpy(pixels + y * pitch, pixels + (rect.h - 1 - y) * pitch, pitch);
+		memcpy(pixels + (rect.h - 1 - y) * pitch, row, pitch);
+	}
+	free(row);
+	return surface;
 }
 
 SDL_Surface* MiniwinGles3Backend::ReadBackbuffer()

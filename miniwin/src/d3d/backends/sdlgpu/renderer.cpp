@@ -224,6 +224,8 @@ public:
 		Uint32 p_indexCount
 	) override;
 	SDL_Surface* ReadBackbuffer() override;
+	SDL_Surface* ReadBackbufferArea(float p_x0, float p_y0, float p_x1, float p_y1) override;
+	int SceneTargetWidth() override { return m_sceneW; }
 
 private:
 	SDL_GPUShader* LoadShader(SDL_GPUShaderStage p_stage);
@@ -1220,6 +1222,55 @@ void MiniwinSdlGpuBackend::Present()
 
 	MiniwinBackend_HandleFrameDump(this, m_frameCounter);
 	MiniwinStill_Service(this);
+}
+
+SDL_Surface* MiniwinSdlGpuBackend::ReadBackbufferArea(float p_x0, float p_y0, float p_x1, float p_y1)
+{
+	if (!m_sceneColor) {
+		return nullptr;
+	}
+	SDL_Rect rect;
+	AreaRect(m_sceneW, m_sceneH, p_x0, p_y0, p_x1, p_y1, &rect);
+	Uint32 byteSize = (Uint32) rect.w * (Uint32) rect.h * 4;
+	SDL_GPUTransferBufferCreateInfo info = {};
+	info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
+	info.size = byteSize;
+	SDL_GPUTransferBuffer* transfer = SDL_CreateGPUTransferBuffer(m_device, &info);
+	if (!transfer) {
+		return nullptr;
+	}
+
+	SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(m_device);
+	SDL_GPUCopyPass* copyPass = SDL_BeginGPUCopyPass(cmd);
+	SDL_GPUTextureRegion region = {};
+	region.texture = m_sceneColor;
+	region.x = (Uint32) rect.x;
+	region.y = (Uint32) rect.y;
+	region.w = (Uint32) rect.w;
+	region.h = (Uint32) rect.h;
+	region.d = 1;
+	SDL_GPUTextureTransferInfo destination = {};
+	destination.transfer_buffer = transfer;
+	destination.pixels_per_row = (Uint32) rect.w;
+	destination.rows_per_layer = (Uint32) rect.h;
+	SDL_DownloadFromGPUTexture(copyPass, &region, &destination);
+	SDL_EndGPUCopyPass(copyPass);
+	SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+	if (fence) {
+		SDL_WaitForGPUFences(m_device, true, &fence, 1);
+		SDL_ReleaseGPUFence(m_device, fence);
+	}
+
+	SDL_Surface* raw = SDL_CreateSurface(rect.w, rect.h, SurfaceFormatFor(m_colorFormat));
+	void* mapped = SDL_MapGPUTransferBuffer(m_device, transfer, false);
+	if (raw && mapped) {
+		SDL_memcpy(raw->pixels, mapped, byteSize);
+	}
+	SDL_UnmapGPUTransferBuffer(m_device, transfer);
+	SDL_ReleaseGPUTransferBuffer(m_device, transfer);
+	SDL_Surface* surface = raw ? SDL_ConvertSurface(raw, SDL_PIXELFORMAT_ABGR8888) : nullptr;
+	SDL_DestroySurface(raw);
+	return surface;
 }
 
 SDL_Surface* MiniwinSdlGpuBackend::ReadBackbuffer()

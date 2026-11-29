@@ -12,7 +12,9 @@
 #include "save/savesystem.h"
 #include "world/golworlddatabase.h"
 
+#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_timer.h>
 #include <miniwin/miniwinapp.h>
 
 DECOMP_SIZE_ASSERT(SingleRaceSelectBase, 0x1908)
@@ -1277,7 +1279,14 @@ void SingleRaceSelectBase::StartGridCapture(GridStillCache* p_cache)
 	m_capIndex = -1;
 	m_capPending = FALSE;
 	m_liveCell = -1;
+	Uint64 start = SDL_GetTicksNS();
 	AdvanceGridCapture(0);
+	SDL_Log(
+		"Stills: %s screen opened in %.1f ms (%s)",
+		p_cache->m_name ? p_cache->m_name : "grid",
+		(double) (SDL_GetTicksNS() - start) / 1e6,
+		m_capIndex < 0 ? "all pictures ready" : "taking pictures"
+	);
 }
 
 void SingleRaceSelectBase::GridStillName(LegoS32 p_index, LegoChar* p_out, LegoS32 p_size)
@@ -1436,5 +1445,10 @@ void SingleRaceSelectBase::UpdateGridLive()
 		return;
 	}
 	m_liveCell = target;
+	Uint64 start = SDL_GetTicksNS();
 	PrepareGridCapture(target);
+	Uint64 took = SDL_GetTicksNS() - start;
+	if (took > 20000000) {
+		SDL_Log("Stills: live preview %d took %.1f ms", (int) target, (double) took / 1e6);
+	}
 }
