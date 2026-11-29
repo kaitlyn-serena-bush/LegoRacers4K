@@ -798,6 +798,8 @@ static const LegoFloat c_condense = 0.8f;
 static const LegoS32 c_gridNameGap = 8;    // preview bottom to the name's capitals
 static const LegoS32 c_gridTimeCap = 7;    // Time Trial's LAP / TOTAL line
 static const LegoS32 c_gridTimeAbove = 12; // its capitals' top above the preview
+static const LegoS32 c_pickerTop = 408;    // multiplayer Players row (Laps one step below)
+static const LegoS32 c_pickerStep = 34;
 static const LegoU32 c_gridGrey = 0xff9a9a9a;
 static const LegoU32 c_gridBorderGrey = 0xff6e6e6e;
 
@@ -881,6 +883,17 @@ void SingleRaceSelectBase::BeginGrid(LegoS32 p_count, LegoBool32 p_circuits, Leg
 	}
 	m_gridCellW = cell;
 	m_gridCellH = (cell * 4 + 2) / 5;
+	// Smaller cells until the grid fits between the title and BACK (ESC) / the multiplayer pickers,
+	// centred on the screen (race names may take two lines).
+	LegoS32 lines = p_circuits ? 1 : 2;
+	while (m_gridCellW > 64) {
+		LegoS32 half = (GridSpan(lines) + 1) >> 1;
+		if (240 - half >= GridTopLimit() && 240 + half <= GridBottomLimit()) {
+			break;
+		}
+		m_gridCellW -= 2;
+		m_gridCellH = (m_gridCellW * 4 + 2) / 5;
+	}
 	for (LegoS32 i = 0; i < c_gridMax; i++) {
 		m_gridNameLineCount[i] = 0;
 		for (LegoS32 line = 0; line < c_gridNameLines; line++) {
@@ -1040,8 +1053,14 @@ void SingleRaceSelectBase::PlaceGrid()
 			lastLines = m_gridNameLineCount[i];
 		}
 	}
-	LegoS32 span = (rows - 1) * rowStep + m_gridCellH + c_gridNameGap + (lastLines - 1) * nameStep + m_gridNameCap;
+	LegoS32 span = GridSpan(lastLines);
 	LegoS32 top = 240 - (span >> 1);
+	if (top + span > GridBottomLimit()) {
+		top = GridBottomLimit() - span;
+	}
+	if (top < GridTopLimit()) {
+		top = GridTopLimit();
+	}
 
 	Rect area = {0x7fffffff, 0x7fffffff, -0x7fffffff, -0x7fffffff};
 	for (LegoS32 i = 0; i < m_gridCount; i++) {
@@ -1100,6 +1119,28 @@ void SingleRaceSelectBase::PlaceGrid()
 	UpdateGridLook();
 }
 
+// From the top of the first row's previews to the bottom of the last row's names.
+LegoS32 SingleRaceSelectBase::GridSpan(LegoS32 p_lastLines)
+{
+	LegoS32 rows = m_gridCount > m_gridFirstRow ? 2 : 1;
+	LegoS32 timeSpace = m_gridTimeLines ? 11 : 0;
+	LegoS32 nameStep = (m_gridNameCap * 29 + 10) / 20;
+	LegoS32 rowStep = m_gridCircuits ? m_gridCellH + 36 + 18 : m_gridCellH + timeSpace + 32 + 16;
+	return (rows - 1) * rowStep + m_gridCellH + c_gridNameGap + (p_lastLines - 1) * nameStep + m_gridNameCap;
+}
+
+// The highest a preview may start: clear of the page title (and Time Trial's line above it).
+LegoS32 SingleRaceSelectBase::GridTopLimit()
+{
+	return 80 + (m_gridTimeLines ? c_gridTimeAbove : 0);
+}
+
+// The lowest a name may end: clear of BACK (ESC), or of the stacked multiplayer pickers.
+LegoS32 SingleRaceSelectBase::GridBottomLimit()
+{
+	return m_modeVersus ? c_pickerTop - 10 : 438;
+}
+
 // The title a little lower than the original layout, and BACK (ESC) a little lower too.
 void SingleRaceSelectBase::PlaceTitleAndBack(MenuWidget* p_title)
 {
@@ -1111,23 +1152,15 @@ void SingleRaceSelectBase::PlaceTitleAndBack(MenuWidget* p_title)
 	}
 }
 
-// Multiplayer: Players and Laps on the bottom row, beside BACK (ESC).
+// Multiplayer: Players and Laps stacked under the grid, centred on the screen.
 void SingleRaceSelectBase::LayoutBottomRow()
 {
 	if (!m_modeVersus) {
 		return;
 	}
 	const LegoS32 valueWidth = 150;
-	const LegoS32 halfWidth = (valueWidth + 2 * 32) >> 1;
-	const LegoS32 spacing = 2 * halfWidth + 6;
-	LegoS32 left = 320 - spacing / 2 - halfWidth;
-	LegoS32 minLeft = 174 - MiniwinGetWideExtra(); // clear of BACK (ESC)
-	if (left < minLeft) {
-		left = minLeft;
-	}
-	LegoS32 row = 442;
-	LayoutSmallSelector(&m_playersSelector, &m_playersCarousel, left + halfWidth, row, valueWidth);
-	LayoutSmallSelector(&m_lapsSelector, &m_lapsCarousel, left + halfWidth + spacing, row, valueWidth);
+	LayoutSmallSelector(&m_playersSelector, &m_playersCarousel, 320, c_pickerTop, valueWidth);
+	LayoutSmallSelector(&m_lapsSelector, &m_lapsCarousel, 320, c_pickerTop + c_pickerStep, valueWidth);
 }
 
 LegoS32 SingleRaceSelectBase::GridCellAt(LegoS32 p_x, LegoS32 p_y)

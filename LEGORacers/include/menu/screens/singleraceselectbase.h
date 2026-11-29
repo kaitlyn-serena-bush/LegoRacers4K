@@ -122,6 +122,9 @@ protected:
 	void SetGridName(LegoS32 p_index, const LegoChar* p_name);
 	void SetGridTimeLine(LegoS32 p_index, const LegoChar* p_text);
 	void PlaceGrid();
+	LegoS32 GridSpan(LegoS32 p_lastLines);
+	LegoS32 GridTopLimit();
+	LegoS32 GridBottomLimit();
 	void PlaceTitleAndBack(MenuWidget* p_title);
 	void LayoutBottomRow();
 	LegoS32 GridCellAt(LegoS32 p_x, LegoS32 p_y);
