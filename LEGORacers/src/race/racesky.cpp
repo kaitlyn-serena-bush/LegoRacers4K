@@ -915,6 +915,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 	GdbModelIndexArray* indices;
 	p_params->m_model->GetIndexArrayInto(reinterpret_cast<GdbModelIndexArrayBase**>(&indices));
 	LegoU8 triangle[3];
+	LegoU8* firstSlot;
 	LegoU32 scratchStart = 0;
 	if (p_params->m_hasTopCap) {
 		groupIndex = 3;
@@ -922,15 +923,15 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 		p_params->m_model->SetGroup(1, ((p_params->m_segmentCount * 2) & 0x3f) << 16);
 		p_params->m_model->SetGroup(2, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000);
 		for (i = 0; i < p_params->m_segmentCount; i++) {
+			firstSlot = &triangle[0];
 			triangle[0] = static_cast<LegoU8>(i);
 			triangle[second] = static_cast<LegoU8>(triangle[0] + p_params->m_segmentCount);
 			triangle[third] = static_cast<LegoU8>(i + p_params->m_segmentCount + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
-				p_params->m_absoluteIndexArray->GetMutableIndex(triangleIndex)->m_a = triangle[0];
-				p_params->m_absoluteIndexArray->GetMutableIndex(triangleIndex)->m_b = triangle[1];
-				p_params->m_absoluteIndexArray->GetMutableIndex(triangleIndex)->m_c = triangle[2];
+				p_params->m_absoluteIndexArray
+					->SetTriangleIndices(triangleIndex, triangle[0], firstSlot[1], firstSlot[2]);
 			}
-			indices->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
+			indices->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], firstSlot[2]);
 		}
 	}
 	if (p_params->m_hasBottomCap) {
@@ -944,18 +945,18 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 		p_params->m_model->SetGroup(groupIndex++, ((scratchStart & 0x3f) << 22) | (((p_params->m_segmentCount * 2) & 0x3f) << 16) | (first & 0xffff));
 		p_params->m_model->SetGroup(groupIndex++, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff));
 		for (i = 1; i <= p_params->m_segmentCount; i++) {
+			firstSlot = &triangle[0];
 			triangle[0] = (static_cast<LegoU8>(i + first + p_params->m_segmentCount));
 			triangle[third] = static_cast<LegoU8>(i + first - 1);
 			triangle[second] = static_cast<LegoU8>(triangle[third] + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
-					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
+					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], firstSlot[2]);
 			}
-			LegoU8* firstSlot = &triangle[0];
 			(*firstSlot) += static_cast<LegoU8>(scratchStart - first);
 			triangle[second] += static_cast<LegoU8>(scratchStart - first);
 			triangle[third] += static_cast<LegoU8>(scratchStart - first);
-			indices->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
+			indices->SetTriangleIndices(triangleIndex++, triangle[0], firstSlot[1], firstSlot[2]);
 		}
 		scratchStart += p_params->m_segmentCount * 2 + 1;
 	}
@@ -977,7 +978,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* firstSlot = &triangle[0];
+			firstSlot = &triangle[0];
 			(*firstSlot) += static_cast<LegoU8>(scratchStart - first);
 			triangle[second] = (triangle[second] + static_cast<LegoU8>(scratchStart - first));
 			triangle[third] = triangle[third] + static_cast<LegoU8>(scratchStart - first);
