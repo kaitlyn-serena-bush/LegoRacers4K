@@ -215,14 +215,14 @@ LegoBool32 MultiplayerPickScreen::HandleKeyDown(
 					SelectPreviousRecord(i);
 					UpdateNameLabel(i);
 
-					if (m_modelSlotCount > 0) {
-						LegoS32 j = 0;
-						do {
-							if (j != i) {
-								SwapSlotModel(j);
-							}
+					LegoS32 j = 0;
+					while (j < m_modelSlotCount) {
+						if (j == i) {
 							j++;
-						} while (j < m_modelSlotCount);
+							continue;
+						}
+						SwapSlotModel(j);
+						j++;
 					}
 				}
 				break;
@@ -235,10 +235,14 @@ LegoBool32 MultiplayerPickScreen::HandleKeyDown(
 					SelectNextRecord(i);
 					UpdateNameLabel(i);
 
-					for (LegoS32 j = 0; j < m_modelSlotCount; j++) {
-						if (j != i) {
-							SwapSlotModel(j);
+					LegoS32 j = 0;
+					while (j < m_modelSlotCount) {
+						if (j == i) {
+							j++;
+							continue;
 						}
+						SwapSlotModel(j);
+						j++;
 					}
 				}
 				break;
