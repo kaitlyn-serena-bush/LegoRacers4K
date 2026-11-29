@@ -671,14 +671,13 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		if (p_params->m_hasTopCap) {
 			first++;
 		}
-		LegoU32 gx = groupIndex;
-		p_params->m_model->SetGroup(gx++, ((vertexIndex & 0x3f) << 22) | ((p_params->m_segmentCount & 0x3f) << 16) | (first & 0xffff));
-		p_params->m_model->SetGroup(gx++, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff));
-		groupIndex = gx;
+		p_params->m_model->SetGroup(groupIndex++, ((vertexIndex & 0x3f) << 22) | ((p_params->m_segmentCount & 0x3f) << 16) | (first & 0xffff));
+		p_params->m_model->SetGroup(groupIndex++, ((p_params->m_segmentCount & 0x7f) << 16) | 0x20000000 | (triangleIndex & 0xffff));
 		for (s2 = 1; s2 <= p_params->m_segmentCount; s2++) {
 			triangle[0] = static_cast<LegoU8>(vertexCount - 1);
-			triangle[third] = static_cast<LegoU8>(s2 + first - 1);
-			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : s2 + first);
+			LegoU8 thirdIndex = static_cast<LegoU8>(s2 + first - 1);
+			triangle[third] = thirdIndex;
+			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : thirdIndex + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
