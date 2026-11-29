@@ -976,8 +976,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 			}
 			LegoU8* firstSlot = &triangle[0];
 			(*firstSlot) += static_cast<LegoU8>(scratchStart - first);
-			triangle[third] = triangle[third] + static_cast<LegoU8>(scratchStart - first);
 			triangle[second] = (triangle[second] + static_cast<LegoU8>(scratchStart - first));
+			triangle[third] = triangle[third] + static_cast<LegoU8>(scratchStart - first);
 			indices->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
 			triangle[0] = static_cast<LegoU8>(first + segment);
 			triangle[second] = static_cast<LegoU8>(triangle[0] + p_params->m_segmentCount + 2);
