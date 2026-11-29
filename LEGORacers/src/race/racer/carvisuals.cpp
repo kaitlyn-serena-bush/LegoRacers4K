@@ -647,14 +647,14 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 		}
 
 		if (m_tireSmokeParticle) {
-			sweepPad0_0:; sweepPad0_1:; // scratch: scheduler-phase labels (N287)
 			position.Clear();
 
 			g_randomTableIndex = (g_randomTableIndex + 1) & c_randomTableMask;
-			LegoBool32 chooseSecond = (static_cast<LegoS16>(g_randomTable[g_randomTableIndex]) / 2) & 1;
 			LegoBool32 found = FALSE;
+			LegoU32 randomByte = static_cast<LegoU8>(g_randomTable[g_randomTableIndex]);
 
 			for (LegoS32 tireIndex = 0; tireIndex < 4; tireIndex++) {
+				LegoBool32 chooseSecond = (randomByte >> 1) & 1;
 				if (m_wheelSkidFlags[tireIndex] & c_wheelSkidActive) {
 					if ((chooseSecond && !found) || (!chooseSecond && found)) {
 						static_cast<GolVec3&>(position) = m_racerPhysics->m_wheelProbes[tireIndex].m_wheelPosition;
