@@ -592,18 +592,20 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 {
 	LegoU32 previousOutside;
 	LegoS32 previousIndex;
+	LegoS32 i;
+	LegoU32 currentOutside;
 	LegoU8* indices = m_sourceIndexBytes + 4 * p_firstPolygon;
 	LegoU8* end = m_sourceIndexBytes + 4 * (p_firstPolygon + p_polygonCount);
 
 	while (indices < end) {
-		LegoU32 index2 = indices[2];
-		ProjectedVertex* vertex2 = &g_decalProjectedVertices[index2];
 		ProjectedVertex* vertex0 = &g_decalProjectedVertices[indices[0]];
 		LegoU32 index1 = indices[1];
 		ProjectedVertex* vertex1 = &g_decalProjectedVertices[index1];
-		LegoU32 flags0 = vertex0->m_clipFlags;
-		LegoU32 flags1 = vertex1->m_clipFlags;
+		LegoU32 index2 = indices[2];
+		ProjectedVertex* vertex2 = &g_decalProjectedVertices[index2];
 		LegoU32 flags2 = vertex2->m_clipFlags;
+		LegoU32 flags1 = vertex1->m_clipFlags;
+		LegoU32 flags0 = vertex0->m_clipFlags;
 
 		if (flags0 & flags1 & flags2) {
 			indices += 4;
@@ -632,13 +634,12 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 
 			indicesA[0] = indices[0];
 			indicesA[1] = index1;
-			flagsA[0] = flags0;
 			indicesA[2] = index2;
-			flagsA[2] = flags2;
 			LegoU32 generatedIndex = c_projectedVertexCount;
-
 			LegoU32* inputIndices = indicesA;
-			flagsA[1] = flags1;
+			flagsA[0] = vertex0->m_clipFlags;
+			flagsA[1] = vertex1->m_clipFlags;
+			flagsA[2] = vertex2->m_clipFlags;
 			LegoU32* outputIndices = indicesB;
 			LegoU32* outputFlags = flagsB;
 			LegoU32* inputFlags = flagsA;
@@ -649,8 +650,8 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 				previousIndex = inputCount - 1;
 				previousOutside = inputFlags[previousIndex] & c_clipXMinFlag;
 
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipXMinFlag;
+				for (i = 0; i < inputCount; i++) {
+					currentOutside = inputFlags[i] & c_clipXMinFlag;
 
 					if (currentOutside ^ previousOutside) {
 						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
@@ -700,8 +701,8 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 				previousIndex = inputCount - 1;
 				previousOutside = inputFlags[previousIndex] & c_clipXMaxFlag;
 
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipXMaxFlag;
+				for (i = 0; i < inputCount; i++) {
+					currentOutside = inputFlags[i] & c_clipXMaxFlag;
 
 					if (currentOutside ^ previousOutside) {
 						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
@@ -751,8 +752,8 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 				previousIndex = inputCount - 1;
 				previousOutside = inputFlags[previousIndex] & c_clipYMinFlag;
 
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipYMinFlag;
+				for (i = 0; i < inputCount; i++) {
+					currentOutside = inputFlags[i] & c_clipYMinFlag;
 
 					if (currentOutside ^ previousOutside) {
 						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
@@ -798,8 +799,8 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 				previousIndex = inputCount - 1;
 				previousOutside = inputFlags[previousIndex] & c_clipYMaxFlag;
 
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipYMaxFlag;
+				for (i = 0; i < inputCount; i++) {
+					currentOutside = inputFlags[i] & c_clipYMaxFlag;
 
 					if (currentOutside ^ previousOutside) {
 						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
@@ -836,7 +837,7 @@ void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 			}
 
 			ProjectedVertex* first = &g_decalProjectedVertices[inputIndices[0]];
-			for (LegoS32 i = 1; i < inputCount - 1; i++) {
+			for (i = 1; i < inputCount - 1; i++) {
 				EmitTriangle(
 					first,
 					&g_decalProjectedVertices[inputIndices[i]],
