@@ -312,6 +312,13 @@ public:
 	undefined4 GetFinalTriangleCount() const { return m_finalTriangleCount; }
 	undefined4 GetFinalVertexCount() const { return m_finalVertexCount; }
 	LegoS32 GetOverlayHeight() const { return m_overlayHeight; }
+	// [library:input] The vertex offset of the piece being placed (see BuildPieceModel).
+	void GetOffset(LegoFloat* p_x, LegoFloat* p_y, LegoFloat* p_z) const
+	{
+		*p_x = m_offsetX;
+		*p_y = m_offsetY;
+		*p_z = m_offsetZ;
+	}
 
 	enum {
 		c_indexCommandModeMask = 0x3000,

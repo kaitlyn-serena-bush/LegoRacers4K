@@ -101,6 +101,9 @@ public:
 		GolWorldEntity* GetPieceEntity() { return &m_pieceEntity; }
 		LegoS32 GetFocusedPane() const { return m_focusedPane; }
 		LegoS8 GetViewSlot() const { return m_viewSlot; }
+		// [library:input] LegoRacers4K: the piece follows the mouse (see carpartplacement.cpp).
+		LegoBool32 FollowScreenPoint(LegoFloat p_x, LegoFloat p_y);
+		LegoBool32 IsAnimating() const { return m_animFlags != 0; }
 
 		// SYNTHETIC: LEGORACERS 0x004779b0
 		// CarModelScreenBase::CarPartPlacement::`scalar deleting destructor'
@@ -120,6 +123,15 @@ public:
 		void UpdateCommitFeedback(LegoS32 p_elapsed);
 		void UpdateResetAnimation(LegoS32 p_elapsed);
 		void GetViewPosition(GolVec3* p_dest, LegoS32 p_index);
+		LegoFloat ScreenDistance(
+			LegoS32 p_x,
+			LegoS32 p_y,
+			LegoS32 p_rotation,
+			LegoFloat p_restHeight,
+			LegoFloat p_sx,
+			LegoFloat p_sy
+		);
+		LegoFloat RestHeight();
 
 		CarModelScreenBase* m_screen;                      // 0x1c
 		SoundGroupBinding* m_soundGroupBinding;            // 0x20

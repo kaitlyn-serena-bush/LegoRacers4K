@@ -8,6 +8,7 @@
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/portlayout.h"
 #include "racer/drivercosmetics.h"
 #include "save/memorycardsavegame.h"
 #include "save/saverecordlist.h"
@@ -177,8 +178,27 @@ LegoBool32 EditDriverScreen::Initialize(MenuGameContext* p_context, MenuScreenCr
 	LoadHeadBuilder(p_context, p_createParams);
 	LoadCosmetics();
 	PlayNextAnimation();
+	LayoutPort();
 
 	return TRUE;
+}
+
+// [library:config] LegoRacers4K: the title is smaller and centred over the preview (it reached over
+// the hat row), BACK (ESC) is in the real bottom-left corner, and a new racer goes straight on to
+// the car (the licence snapshot step is gone; the name is set on the car screen).
+static GolString s_buildCarText;
+static undefined2 s_buildCarBuffer[16];
+
+void EditDriverScreen::LayoutPort()
+{
+	const Rect* frame = m_sceneView.GetFrame()->GetRect();
+	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, (frame->m_left + frame->m_right) >> 1);
+	PortLayout::PlaceBack(&m_backButton);
+
+	if (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowNewRacer) {
+		PortLayout::SetAscii(&s_buildCarText, s_buildCarBuffer, "BUILD CAR");
+		m_doneButton.SetText(&s_buildCarText);
+	}
 }
 
 // FUNCTION: LEGORACERS 0x0047d520
@@ -331,7 +351,7 @@ void EditDriverScreen::Navigate()
 	switch (m_nextMenuId) {
 	case 0x10:
 		m_context->m_menuStack.Pop();
-		m_context->m_menuStack.Push(0x10);
+		m_context->m_menuStack.Push(0x11); // [library:config] straight on to the car (was the licence, 0x10)
 		break;
 
 	case 3:
@@ -427,6 +447,11 @@ void EditDriverScreen::OnIconUnfocused(MenuWidget* p_source)
 		m_driverCosmetics.m_components[3] = static_cast<LegoU8>(m_cosmeticCarousels[3].GetSelectedValue());
 
 		m_modelSlot.SetCosmetics(&m_driverCosmetics);
+	}
+	else if (p_source == &m_backButton) {
+		// [library:config] LegoRacers4K: no "are you sure": BACK (ESC) leaves at once.
+		OnIconUnfocused(&m_confirmYesButton);
+		return;
 	}
 	else if (p_source == &m_backButton) {
 		if (HasUnsavedChanges()) {

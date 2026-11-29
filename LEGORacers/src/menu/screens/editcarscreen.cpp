@@ -1,5 +1,6 @@
 #include "menu/screens/editcarscreen.h"
 
+#include "app/cheatflags.h"
 #include "cmbmodelpart.h"
 #include "core/gol.h"
 #include "golerror.h"
@@ -12,11 +13,15 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
+#include "menu/portlayout.h"
 #include "racer/drivercosmetics.h"
 #include "racer/drivermodelbuilder.h"
 #include "surface/color.h"
 
+#include <ctype.h>
 #include <float.h>
+#include <miniwin/miniwinapp.h>
+#include <miniwin/touch.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(EditCarScreen, 0x36c4)
@@ -50,6 +55,10 @@ void EditCarScreen::Reset()
 	::memset(m_partCategoryAvailable, 0, sizeof(m_partCategoryAvailable));
 	::memset(m_carBuildSaveBuffer, 0, sizeof(m_carBuildSaveBuffer));
 	m_savePending = FALSE;
+	::memset(m_portName, 0, sizeof(m_portName)); // [library:config]
+	m_nameLength = 0;
+	m_nameFlashMs = 0;
+	m_caretMs = 0;
 
 	MenuGameScreen::Reset();
 }
@@ -114,6 +123,7 @@ void EditCarScreen::CreateWidgets()
 	}
 
 	CreateCategoryCarousel();
+	CreateTextButton(&m_nameButton, 0x9a, 0x42, 0x25); // [library:config] restyled in LayoutPort
 }
 
 // FUNCTION: LEGORACERS 0x0047c1d0
@@ -160,6 +170,7 @@ LegoBool32 EditCarScreen::Initialize(MenuGameContext* p_context, MenuScreenCreat
 	m_buildButton.Select(5);
 	m_recordCursor.SetSaveSystem(&p_context->m_saveSystem);
 	m_recordCursor.Begin(4);
+	LayoutPort(); // [library:config]
 
 	return TRUE;
 }
@@ -392,7 +403,7 @@ void EditCarScreen::OnIconUnfocused(MenuWidget* p_source)
 		m_nextMenuId = c_menuCarBuild;
 	}
 	else if (p_source == &m_quickBuildButton) {
-		if (m_activeRecord->IsCarSaved()) {
+		if (TRUE) { // [library:config] LegoRacers4K: no "are you sure"
 			OnIconUnfocused(&m_quickBuildYesButton);
 		}
 		else {
@@ -402,7 +413,7 @@ void EditCarScreen::OnIconUnfocused(MenuWidget* p_source)
 		}
 	}
 	else if (p_source == &m_newCarButton) {
-		if (m_activeRecord->IsCarSaved()) {
+		if (TRUE) { // [library:config] LegoRacers4K: no "are you sure"
 			OnIconUnfocused(&m_newCarYesButton);
 		}
 		else {
@@ -412,7 +423,17 @@ void EditCarScreen::OnIconUnfocused(MenuWidget* p_source)
 		}
 		UpdateButtonStates();
 	}
+	else if (p_source == &m_nameButton) {
+		MiniwinTouch_TextFieldFocus(true); // [library:input] the on-screen keyboard, on touch screens
+		return;
+	}
 	else if (p_source == &m_doneButton) {
+		// [library:config] NAME & FINISH: the racer needs a name.
+		if (!StoreName()) {
+			m_nameFlashMs = 600;
+			m_nameButton.Select(5);
+			return;
+		}
 		if (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowNewRacer) {
 			m_context->m_modelBuilder.SetMenuFlowFlags(
 				m_context->m_modelBuilder.GetMenuFlowFlags() & ~DriverModelBuilder::c_menuFlowNewRacer
@@ -424,9 +445,9 @@ void EditCarScreen::OnIconUnfocused(MenuWidget* p_source)
 	}
 	else if (p_source == &m_backButton) {
 		if (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowNewRacer) {
-			m_nextMenuId = c_menuDriverLicense;
+			m_nextMenuId = c_menuEditDriver; // [library:config] back to the driver (the licence is gone)
 		}
-		else if (HasUnsavedChanges()) {
+		else if (FALSE) { // [library:config] LegoRacers4K: no "are you sure"
 			CreateTextButton(&m_discardYesButton, 0x99, 0x46, 0x20);
 			CreateTextButton(&m_confirmNoButton, 0x99, 0x45, 0x1f);
 			ShowConfirmDialog(&m_discardYesButton, &m_confirmNoButton, 0x7b);
@@ -504,6 +525,7 @@ void EditCarScreen::OnWidgetValueChanged(MenuWidget* p_source)
 void EditCarScreen::Navigate()
 {
 	switch (m_nextMenuId) {
+	case c_menuEditDriver: // [library:config]
 	case c_menuDriverLicense:
 		m_context->m_menuStack.Pop();
 		m_context->m_partResources.SetResourceIndex(0);
@@ -546,4 +568,223 @@ void EditCarScreen::SetPlayerOneRecord()
 	value = record->m_recordId;
 	state.GetState().m_inputBindings.m_players[0].m_selectedRecordId = static_cast<LegoU8>(value);
 	state.SetDirty(1);
+}
+
+// [library:config] LegoRacers4K: the car preview is centred with a smaller title over it, BUILD /
+// REMOVE BRICKS / QUICK BUILD sit between the real left screen edge and the preview, and the racer's
+// name is typed into a box under the preview (the licence screen is gone), with NAME & FINISH
+// beside it. BACK (ESC) is in the real bottom-left corner.
+static GolString s_nameText;
+static undefined2 s_nameBuffer[20];
+static GolString s_finishText;
+static undefined2 s_finishBuffer[20];
+
+static const LegoS32 c_nameBoxGap = 4; // preview frame bottom to box top
+static const LegoS32 c_nameBoxHeight = 34;
+static const LegoS32 c_nameBoxPad = 8;     // box edge to text
+static const LegoS32 c_nameMaxLength = 14; // as the save record holds
+
+void EditCarScreen::LayoutPort()
+{
+	// The preview, centred.
+	MenuWidget* frame = m_sceneView.GetFrame();
+	const Rect* view = frame->GetRect();
+	PortLayout::MoveBy(frame, 320 - ((view->m_left + view->m_right) >> 1), 0);
+	m_sceneView.RefreshViewport();
+	const Rect* selector = m_categorySelector.GetRect();
+	PortLayout::MoveBy(&m_categorySelector, 320 - ((selector->m_left + selector->m_right) >> 1), 0);
+	view = frame->GetRect();
+
+	// The title, smaller, centred over the preview.
+	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
+
+	// The options column, centred between the real left edge and the preview.
+	MenuTextButton* buttons[] = {&m_buildButton, &m_newCarButton, &m_quickBuildButton};
+	LegoS32 columnLeft = 0x7fffffff;
+	LegoS32 columnRight = -0x7fffffff;
+	for (MenuTextButton* button : buttons) {
+		const Rect* r = button->GetRect();
+		LegoS32 textLeft = r->m_left + button->GetImageWidth();
+		LegoS32 textRight = r->m_left + button->GetLabelRect()->m_right;
+		columnLeft = textLeft < columnLeft ? textLeft : columnLeft;
+		columnRight = textRight > columnRight ? textRight : columnRight;
+	}
+	LegoS32 space = (PortLayout::ScreenLeft() + view->m_left) / 2;
+	LegoS32 shift = space - (columnLeft + columnRight) / 2;
+	for (MenuTextButton* button : buttons) {
+		PortLayout::MoveBy(button, shift, 0);
+	}
+
+	PortLayout::PlaceBack(&m_backButton);
+
+	// The name box under the preview; its text is a text-only button.
+	LegoS32 boxTop = view->m_bottom + c_nameBoxGap;
+	ActiveRecordBuffer& record = m_context->m_saveSystem.GetActiveRecord();
+	GolString name;
+	undefined2 buffer[24];
+	::memset(buffer, 0, sizeof(buffer));
+	name.CopyFromBufSelection(buffer, 0x17);
+	record.GetName(&name);
+	m_nameLength = 0;
+	for (LegoS32 i = 0; i < c_nameMaxLength && buffer[i]; i++) {
+		m_portName[m_nameLength++] = static_cast<LegoChar>(buffer[i]);
+	}
+	m_portName[m_nameLength] = '\0';
+
+	m_nameButton.UseStandardTextColors();
+	RefreshNameText();
+	m_nameButton.UseTextOnly();
+	const Rect* nameRect = m_nameButton.GetRect();
+	LegoS32 nameHeight = nameRect->m_bottom - nameRect->m_top;
+	Rect rect;
+	rect.m_left = view->m_left + c_nameBoxPad;
+	rect.m_right = view->m_right - c_nameBoxPad;
+	rect.m_top = boxTop + ((c_nameBoxHeight - nameHeight) >> 1);
+	rect.m_bottom = rect.m_top + nameHeight;
+	m_nameButton.SetRect(&rect);
+
+	// NAME & FINISH beside the box.
+	PortLayout::SetAscii(&s_finishText, s_finishBuffer, "NAME & FINISH");
+	m_doneButton.SetText(&s_finishText);
+	m_doneButton.UseTextOnly();
+	LegoS32 finishHeight = m_doneButton.GetRect()->m_bottom - m_doneButton.GetRect()->m_top;
+	PortLayout::MoveTo(&m_doneButton, view->m_right + 14, boxTop + ((c_nameBoxHeight - finishHeight) >> 1));
+	m_doneButton.FitTextRight(640 + MiniwinGetWideExtra() - 6);
+}
+
+void EditCarScreen::RefreshNameText()
+{
+	PortLayout::SetAscii(&s_nameText, s_nameBuffer, m_portName);
+	m_nameButton.SetText(&s_nameText);
+}
+
+// The typed name goes to the record (and may be a cheat code, as on the licence); FALSE if empty.
+LegoBool32 EditCarScreen::StoreName()
+{
+	if (m_nameLength == 0) {
+		return FALSE;
+	}
+	PortLayout::SetAscii(&s_nameText, s_nameBuffer, m_portName);
+	m_context->m_saveSystem.GetActiveRecord().SetName(&s_nameText);
+	ApplyNameCheat();
+	return TRUE;
+}
+
+// The licence screen's cheat names (DriverLicenseScreen::ApplyCheatCode), typed as the racer's name.
+extern const LegoChar* g_cheatNames[];
+
+void EditCarScreen::ApplyNameCheat()
+{
+	static const LegoS32 c_cheatCount = 13;
+	LegoU32& flags = m_context->m_context->m_cheatFlags;
+	for (LegoS32 i = 0; i < c_cheatCount; i++) {
+		if (::strcmp(g_cheatNames[i], m_portName) != 0) {
+			continue;
+		}
+		if (i == c_cheatCount - 1) {
+			flags = 0;
+			return;
+		}
+		LegoU32 flag = 1u << i;
+		if (flags & flag) {
+			flags &= ~flag;
+			return;
+		}
+		flags |= flag;
+		switch (flag) {
+		case c_pgllrd:
+			flags &= ~(c_pgllyll | c_pgllgrn | c_rpcrnly);
+			break;
+		case c_pgllyll:
+			flags &= ~(c_pgllrd | c_pgllgrn | c_rpcrnly);
+			break;
+		case c_pgllgrn:
+			flags &= ~(c_pgllrd | c_pgllyll | c_rpcrnly);
+			break;
+		case c_rpcrnly:
+			flags &= ~(c_pgllrd | c_pgllyll | c_pgllgrn | c_mxpmx);
+			break;
+		case c_mxpmx:
+			flags &= ~c_rpcrnly;
+			break;
+		case c_nwhls:
+			if ((flags & c_nchsss) && (flags & c_ndrvr)) {
+				flags &= ~c_ndrvr;
+			}
+			break;
+		case c_nchsss:
+			if ((flags & c_nwhls) && (flags & c_ndrvr)) {
+				flags &= ~c_nwhls;
+			}
+			break;
+		case c_ndrvr:
+			if ((flags & c_nchsss) && (flags & c_nwhls)) {
+				flags &= ~c_nchsss;
+			}
+			break;
+		}
+		return;
+	}
+}
+
+// Typing anywhere on this screen edits the name (the font has capitals only).
+void EditCarScreen::OnChar(undefined4 p_char)
+{
+	LegoU32 ch = p_char & 0xffff;
+	if (ch == '\b') {
+		if (m_nameLength > 0) {
+			m_portName[--m_nameLength] = '\0';
+			RefreshNameText();
+		}
+		m_caretMs = 0;
+		return;
+	}
+	if (ch >= 'a' && ch <= 'z') {
+		ch -= 'a' - 'A';
+	}
+	LegoBool32 allowed = (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == ' ' ||
+						 (ch < 0x80 && ::strchr("!&'()*+,-./:;=?", static_cast<LegoChar>(ch)) && ch);
+	if (!allowed || m_nameLength >= c_nameMaxLength || (ch == ' ' && m_nameLength == 0)) {
+		return;
+	}
+	m_portName[m_nameLength++] = static_cast<LegoChar>(ch);
+	m_portName[m_nameLength] = '\0';
+	RefreshNameText();
+	m_caretMs = 0;
+}
+
+LegoBool32 EditCarScreen::Update(undefined4 p_elapsed)
+{
+	m_caretMs = (m_caretMs + p_elapsed) % 1000;
+	m_nameFlashMs = m_nameFlashMs > static_cast<LegoS32>(p_elapsed) ? m_nameFlashMs - p_elapsed : 0;
+	return MenuGameScreen::Update(p_elapsed);
+}
+
+// The name box: a thin border (white while its text is selected, red while it asks for a name)
+// and a blinking caret after the text.
+LegoBool32 EditCarScreen::Draw(Rect* p_arg1, Rect* p_arg2)
+{
+	LegoBool32 result = MenuGameScreen::Draw(p_arg1, p_arg2);
+	if (!m_initialized) {
+		return result;
+	}
+	const Rect* view = m_sceneView.GetFrame()->GetRect();
+	LegoFloat left = static_cast<LegoFloat>(view->m_left);
+	LegoFloat right = static_cast<LegoFloat>(view->m_right);
+	LegoFloat top = static_cast<LegoFloat>(view->m_bottom + c_nameBoxGap);
+	LegoFloat bottom = top + c_nameBoxHeight;
+	LegoBool32 lit = (m_nameButton.GetStateFlags() & MenuIcon::c_flagSelected) != 0;
+	LegoU32 color = m_nameFlashMs ? 0xffe03030 : lit ? 0xffffffff : 0xff9a9a9a;
+	LegoFloat t = lit || m_nameFlashMs ? 2.5f : 1.5f;
+	MiniwinStill_Fill(left - t, top - t, right + t, top, color);
+	MiniwinStill_Fill(left - t, bottom, right + t, bottom + t, color);
+	MiniwinStill_Fill(left - t, top, left, bottom, color);
+	MiniwinStill_Fill(right, top, right + t, bottom, color);
+	if (m_caretMs < 550) {
+		const Rect* name = m_nameButton.GetRect();
+		LegoFloat x =
+			static_cast<LegoFloat>(name->m_left + (m_nameLength ? m_nameButton.GetLabelRect()->m_right : 0)) + 2.0f;
+		MiniwinStill_Fill(x, top + 7.0f, x + 2.0f, bottom - 7.0f, 0xffffffff);
+	}
+	return result;
 }

@@ -37,6 +37,9 @@ public:
 	void SetupLighting() override;                                             // vtable+0x80
 	void Navigate() override;                                                  // vtable+0x84
 	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override; // vtable+0x8c
+	LegoBool32 Draw(Rect*, Rect*) override;                                    // [library:config]
+	LegoBool32 Update(undefined4) override;                                    // [library:config]
+	void OnChar(undefined4) override;                                          // [library:config]
 
 	// SYNTHETIC: LEGORACERS 0x0047bde0
 	// EditCarScreen::`scalar deleting destructor'
@@ -54,6 +57,12 @@ protected:
 	void LoadQuickBuildCar();
 	LegoBool32 HasUnsavedChanges();
 	void SetPlayerOneRecord();
+
+	// [library:config] LegoRacers4K: the racer's name is typed here (the licence screen is gone).
+	void LayoutPort();
+	void RefreshNameText();
+	LegoBool32 StoreName();
+	void ApplyNameCheat();
 
 	MenuImage m_photoImage;                            // 0x0368
 	MenuTextLabel m_infoLabel;                         // 0x03c4
@@ -84,6 +93,12 @@ protected:
 	LegoU32 m_partCategoryAvailable[12];               // 0x3688
 	undefined m_unk0x36b8[0x36c0 - 0x36b8];            // 0x36b8
 	LegoBool32 m_savePending;                          // 0x36c0
+	// [library:config]
+	MenuTextButton m_nameButton; // the name box's text (clicking it starts typing on touch screens)
+	LegoChar m_portName[16];
+	LegoS32 m_nameLength;
+	LegoS32 m_nameFlashMs; // the box flashes when NAME & FINISH is pressed with no name
+	LegoU32 m_caretMs;
 };
 
 #endif // EDITCARSCREEN_H

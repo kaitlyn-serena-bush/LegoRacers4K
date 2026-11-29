@@ -5,9 +5,15 @@
 #include "golhashtable.h"
 #include "golstream.h"
 #include "input/inputdevice.h"
+#include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
+#include "menu/portlayout.h"
 
+#include <SDL3/SDL_gamepad.h>
+#include <SDL3/SDL_keyboard.h>
 #include <string.h>
+
+extern LegoBool32 g_menuRawInput; // [library:input]
 
 DECOMP_SIZE_ASSERT(CarBuildScreen, 0x3c34)
 
@@ -47,6 +53,15 @@ void CarBuildScreen::Reset()
 {
 	m_doubleClickMs = 0;
 	m_dragDelayMs = 0;
+	// [library:input]
+	m_portRedoCount = 0;
+	m_portLastX = -1;
+	m_portLastY = -1;
+	m_portPadButtons = 0;
+	m_portPadArrow = 0;
+	m_portPadRepeatMs = 0;
+	m_portPadCamera = FALSE;
+	m_portCtrl = FALSE;
 	CarModelScreenBase::Reset();
 }
 
@@ -87,7 +102,25 @@ LegoBool32 CarBuildScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 	}
 
 	m_categorySelector.Select(4);
+
+	// [library:input] LegoRacers4K: no on-screen move and camera pads (mouse, keys and pads do it).
+	m_movePad.ClearFlags(2);
+	m_movePad.Disable(0);
+	m_viewPad.ClearFlags(2);
+	m_viewPad.Disable(0);
+	m_categorySelector.Deselect(4);
+	const Rect* doneRect = m_doneButton.GetRect();
+	PortLayout::MoveTo(&m_doneButton, 3 + PortLayout::ScreenLeft(), 477 - (doneRect->m_bottom - doneRect->m_top));
 	return m_initialized;
+}
+
+// [library:input] Keys and pads come to this screen whole (no menu focus navigation).
+LegoBool32 CarBuildScreen::Destroy()
+{
+	if (m_initialized) {
+		g_menuRawInput = FALSE;
+	}
+	return CarModelScreenBase::Destroy();
 }
 
 // FUNCTION: LEGORACERS 0x00473a20 FOLDED
@@ -254,7 +287,9 @@ void CarBuildScreen::EnterCarViewMode()
 	m_placeButton.Disable(0);
 	m_rotateButton.Disable(0);
 	m_undoButton.Disable(0);
-	m_viewPad.Select(5);
+	if (m_viewPad.GetFlags() & 2) { // [library:input] hidden in the port
+		m_viewPad.Select(5);
+	}
 	m_cursor->SetCursorEnabled(FALSE);
 }
 
@@ -537,6 +572,13 @@ LegoBool32 CarBuildScreen::HandleKeyDown(
 	undefined4 p_cursorY
 )
 {
+	if (m_mode != c_modeBusy && !m_navPending) { // [library:input]
+		LegoS32 handled = HandlePortKey(p_source, p_event, p_cursorX, p_cursorY);
+		if (handled >= 0) {
+			return handled;
+		}
+	}
+
 	if (m_mode != c_modeBusy) {
 		if (!m_navPending) {
 			CarBuildScreenBase::HandleKeyDown(p_source, p_event, p_cursorX, p_cursorY);
@@ -566,6 +608,11 @@ LegoBool32 CarBuildScreen::HandleKeyUp(
 	undefined4 p_cursorY
 )
 {
+	if (p_event->m_keyCode == (InputDevice::c_sourceKeyboard | 0x1d) ||
+		p_event->m_keyCode == (InputDevice::c_sourceKeyboard | 0x9d)) { // [library:input] Ctrl let go
+		m_portCtrl = FALSE;
+	}
+
 	if (m_mode == c_modeBusy) {
 		return TRUE;
 	}
@@ -803,7 +850,14 @@ void CarBuildScreen::UpdateHoverRegions()
 // FUNCTION: LEGORACERS 0x00474b10
 LegoBool32 CarBuildScreen::Update(undefined4 p_elapsed)
 {
-	UpdateHoverRegions();
+	// [library:input] LegoRacers4K: no hover highlight of the car / piece (the piece follows the
+	// mouse instead), raw keys while no dialog is open, and the pads.
+	if (FALSE) {
+		UpdateHoverRegions();
+	}
+	g_menuRawInput = m_dialog->GetOpenCount() == 0;
+	PortFollowMouse();
+	PortUpdatePads(p_elapsed);
 
 	if (p_elapsed >= m_doubleClickMs) {
 		m_doubleClickMs = 0;
@@ -883,4 +937,382 @@ LegoBool32 CarBuildScreen::UndoPiece()
 	}
 
 	return FALSE;
+}
+
+// [library:input] LegoRacers4K: building with the mouse, keys and pads (see the header).
+namespace
+{
+const LegoU32 c_keyEscape = InputDevice::c_sourceKeyboard | 0x01;
+const LegoU32 c_keyQ = InputDevice::c_sourceKeyboard | 0x10;
+const LegoU32 c_keyW = InputDevice::c_sourceKeyboard | 0x11;
+const LegoU32 c_keyE = InputDevice::c_sourceKeyboard | 0x12;
+const LegoU32 c_keyY = InputDevice::c_sourceKeyboard | 0x15;
+const LegoU32 c_keyEnter = InputDevice::c_sourceKeyboard | 0x1c;
+const LegoU32 c_keyA = InputDevice::c_sourceKeyboard | 0x1e;
+const LegoU32 c_keyS = InputDevice::c_sourceKeyboard | 0x1f;
+const LegoU32 c_keyD = InputDevice::c_sourceKeyboard | 0x20;
+const LegoU32 c_keyZ = InputDevice::c_sourceKeyboard | 0x2c;
+const LegoU32 c_keyLeftCtrl = InputDevice::c_sourceKeyboard | 0x1d;
+const LegoU32 c_keyRightCtrl = InputDevice::c_sourceKeyboard | 0x9d;
+const LegoU32 c_keySpace = InputDevice::c_sourceKeyboard | 0x39;
+const LegoU32 c_keyPadEnter = InputDevice::c_sourceKeyboard | 0x9c;
+const LegoU32 c_keyUp = InputDevice::c_sourceKeyboard | 0xc8;
+const LegoU32 c_keyLeft = InputDevice::c_sourceKeyboard | 0xcb;
+const LegoU32 c_keyRight = InputDevice::c_sourceKeyboard | 0xcd;
+const LegoU32 c_keyDown = InputDevice::c_sourceKeyboard | 0xd0;
+} // namespace
+
+LegoBool32 CarBuildScreen::CursorInScene(LegoS32* p_x, LegoS32* p_y)
+{
+	MenuInputDispatcher::Cursor* cursor = m_cursor;
+	if (!cursor) {
+		return FALSE;
+	}
+	*p_x = cursor->m_cursorX + cursor->m_originX;
+	*p_y = cursor->m_cursorY + cursor->m_originY;
+	return PointInRect(m_sceneView.GetGlobalRect(), *p_x, *p_y);
+}
+
+// Returns TRUE/FALSE when the event was this screen's, -1 to let the original handling have it.
+LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Event* p_event, undefined4, undefined4)
+{
+	LegoU32 key = p_event->m_keyCode;
+	LegoU32 source = key & InputDevice::c_sourceMask;
+	if (source == InputDevice::c_sourceJoystickButton || source == InputDevice::c_sourceJoystickAxisButton) {
+		return TRUE; // the pads are read in PortUpdatePads
+	}
+
+	if (source == InputDevice::c_sourceMouse) {
+		LegoS32 x;
+		LegoS32 y;
+		if (p_source != GetRootIcon() || !CursorInScene(&x, &y) || m_mode != c_modeBrowse) {
+			return -1;
+		}
+		if (key == c_carBuildMouseButton0) {
+			if (!p_event->m_isRepeat) {
+				PortPlace();
+			}
+			return TRUE;
+		}
+		if (key == c_carBuildMouseButton1) {
+			// Right drag turns the camera (the original's car view mode; letting go snaps it).
+			if (!p_event->m_isRepeat) {
+				m_nextMode = c_modeCarView;
+				m_rootIcon.SetFocus();
+			}
+			return TRUE;
+		}
+		return -1;
+	}
+
+	if (source != InputDevice::c_sourceKeyboard) {
+		return -1;
+	}
+
+	// The game reads keys a frame late, so SDL's live modifier state may already be released.
+	LegoBool32 ctrl = m_portCtrl || (SDL_GetModState() & SDL_KMOD_CTRL) != 0;
+	switch (key) {
+	case c_keyLeftCtrl:
+	case c_keyRightCtrl:
+		m_portCtrl = TRUE;
+		return -1;
+	case c_keyZ:
+		if (ctrl && !p_event->m_isRepeat) {
+			PortUndo();
+		}
+		return TRUE;
+	case c_keyY:
+		if (ctrl && !p_event->m_isRepeat) {
+			PortRedo();
+		}
+		return TRUE;
+	case c_keyW:
+	case c_keyUp:
+		PortMove(c_carBuildKeyboardUp, p_event->m_isRepeat);
+		return TRUE;
+	case c_keyA:
+	case c_keyLeft:
+		PortMove(c_carBuildKeyboardLeft, p_event->m_isRepeat);
+		return TRUE;
+	case c_keyS:
+	case c_keyDown:
+		PortMove(c_carBuildKeyboardDown, p_event->m_isRepeat);
+		return TRUE;
+	case c_keyD:
+	case c_keyRight:
+		PortMove(c_carBuildKeyboardRight, p_event->m_isRepeat);
+		return TRUE;
+	case c_keyQ:
+		if (!p_event->m_isRepeat) {
+			PortRotate(3);
+		}
+		return TRUE;
+	case c_keyE:
+		if (!p_event->m_isRepeat) {
+			PortRotate(1);
+		}
+		return TRUE;
+	case c_keySpace:
+	case c_keyEnter:
+	case c_keyPadEnter:
+		if (!p_event->m_isRepeat) {
+			PortPlace();
+		}
+		return TRUE;
+	case c_keyEscape:
+		if (!p_event->m_isRepeat) {
+			m_nextMenuId = 0x11;
+			m_navPending = TRUE;
+		}
+		return TRUE;
+	}
+	return -1;
+}
+
+void CarBuildScreen::PortPlace()
+{
+	if (m_mode != c_modeBrowse && m_mode != c_modePieceView) {
+		return;
+	}
+	if (m_partPlacement.CommitPiece()) {
+		m_nextMode = c_modeBusy;
+		m_carouselAction = 4;
+		m_portRedoCount = 0;
+	}
+}
+
+void CarBuildScreen::PortUndo()
+{
+	CarBuildModel* model = &m_context->m_carBuildModel;
+	LegoS32 count = model->GetPlacedPieceCount();
+	if (count <= 1 || m_mode == c_modeBusy) {
+		m_soundGroupBinding->PlaySoundByIndex(18);
+		return;
+	}
+	RedoEntry entry;
+	LegoS32 height;
+	model->GetPieceInfo(
+		count - 1,
+		&entry.m_record,
+		&entry.m_x,
+		&entry.m_y,
+		&height,
+		&entry.m_rotation,
+		&entry.m_colorRecordIndex,
+		&entry.m_partType
+	);
+	if (UndoPiece()) {
+		if (m_portRedoCount == c_portRedoMax) {
+			::memmove(m_portRedo, m_portRedo + 1, sizeof(RedoEntry) * (c_portRedoMax - 1));
+			m_portRedoCount--;
+		}
+		m_portRedo[m_portRedoCount++] = entry;
+		m_nextMode = c_modeResetView;
+	}
+}
+
+void CarBuildScreen::PortRedo()
+{
+	if (m_portRedoCount == 0 || m_mode == c_modeBusy) {
+		m_soundGroupBinding->PlaySoundByIndex(18);
+		return;
+	}
+	RedoEntry& entry = m_portRedo[--m_portRedoCount];
+	CarBuildModel* model = &m_context->m_carBuildModel;
+	model->PlacePiece(
+		entry.m_record,
+		entry.m_x,
+		entry.m_y,
+		entry.m_rotation,
+		entry.m_colorRecordIndex,
+		entry.m_partType
+	);
+	model->UpdateOffset(TRUE);
+	model->RebuildModel(1, 127);
+	if (model->GetBuildStatus()) {
+		model->RemoveLastPiece();
+		model->UpdateOffset(TRUE);
+		model->RebuildModel(1, 127);
+		m_portRedoCount = 0;
+		ShowPlacementError();
+		return;
+	}
+	m_context->m_saveSystem.GetActiveRecord().MarkCarModified();
+	m_soundGroupBinding->PlaySoundByIndex(10);
+	m_carouselAction = 4;
+	OnCarouselSettled(&m_sceneView); // the piece counts and the piece on the cursor
+}
+
+void CarBuildScreen::PortRotate(LegoS32 p_turns)
+{
+	if (m_mode == c_modeBusy) {
+		return;
+	}
+	for (LegoS32 i = 0; i < p_turns; i++) {
+		m_partPlacement.RotatePiece();
+	}
+	m_soundGroupBinding->PlaySoundByIndex(0x16);
+}
+
+// Moves the piece one stud the way an arrow key does (relative to the camera).
+void CarBuildScreen::PortMove(LegoU32 p_arrowKey, LegoBool32 p_repeat)
+{
+	InputEventQueue::Event event;
+	::memset(&event, 0, sizeof(event));
+	event.m_keyCode = p_arrowKey;
+	event.m_isPressed = TRUE;
+	event.m_isRepeat = p_repeat ? TRUE : FALSE;
+	HandleBuildKey(GetRootIcon(), &event, 0, 0);
+}
+
+// The piece goes where the mouse points, whenever the mouse moves over the preview.
+void CarBuildScreen::PortFollowMouse()
+{
+	LegoS32 x;
+	LegoS32 y;
+	LegoBool32 inside = CursorInScene(&x, &y);
+	LegoBool32 moved = x != m_portLastX || y != m_portLastY;
+	m_portLastX = x;
+	m_portLastY = y;
+	if (!inside || !moved || m_mode != c_modeBrowse || !m_cursor->IsCursorEnabled()) {
+		return;
+	}
+	if (m_partPlacement.FollowScreenPoint(static_cast<LegoFloat>(x), static_cast<LegoFloat>(y))) {
+		m_soundGroupBinding->PlaySoundByIndex(0x10);
+	}
+}
+
+// Pads (all of them): stick / d-pad move the piece, A places, B undoes, Y redoes, X rotates,
+// LB / RB change the piece, LT / RT the brick set, the right stick turns the camera, Back / Start
+// finish.
+void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
+{
+	LegoU32 buttons = 0;
+	LegoFloat leftX = 0.0f;
+	LegoFloat leftY = 0.0f;
+	LegoFloat rightX = 0.0f;
+	LegoFloat rightY = 0.0f;
+	int count = 0;
+	SDL_JoystickID* ids = SDL_GetGamepads(&count);
+	for (int i = 0; ids && i < count; i++) {
+		SDL_Gamepad* pad = SDL_GetGamepadFromID(ids[i]);
+		if (!pad) {
+			continue;
+		}
+		for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && b < 30; b++) {
+			if (SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(b))) {
+				buttons |= 1u << b;
+			}
+		}
+		if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000) {
+			buttons |= 1u << 30;
+		}
+		if (SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000) {
+			buttons |= 1u << 31;
+		}
+		auto axis = [pad](SDL_GamepadAxis p_axis) {
+			return static_cast<LegoFloat>(SDL_GetGamepadAxis(pad, p_axis)) / 32767.0f;
+		};
+		LegoFloat lx = axis(SDL_GAMEPAD_AXIS_LEFTX);
+		LegoFloat ly = axis(SDL_GAMEPAD_AXIS_LEFTY);
+		LegoFloat rx = axis(SDL_GAMEPAD_AXIS_RIGHTX);
+		LegoFloat ry = axis(SDL_GAMEPAD_AXIS_RIGHTY);
+		if (lx * lx + ly * ly > leftX * leftX + leftY * leftY) {
+			leftX = lx;
+			leftY = ly;
+		}
+		if (rx * rx + ry * ry > rightX * rightX + rightY * rightY) {
+			rightX = rx;
+			rightY = ry;
+		}
+	}
+	SDL_free(ids);
+
+	LegoU32 pressed = buttons & ~m_portPadButtons;
+	m_portPadButtons = buttons;
+	if (m_navPending || m_dialog->GetOpenCount() > 0) {
+		return;
+	}
+
+	if (pressed & (1u << SDL_GAMEPAD_BUTTON_SOUTH)) {
+		PortPlace();
+	}
+	if (pressed & (1u << SDL_GAMEPAD_BUTTON_EAST)) {
+		PortUndo();
+	}
+	if (pressed & (1u << SDL_GAMEPAD_BUTTON_NORTH)) {
+		PortRedo();
+	}
+	if (pressed & (1u << SDL_GAMEPAD_BUTTON_WEST)) {
+		PortRotate(1);
+	}
+	if (m_mode != c_modeBusy) {
+		if (pressed & (1u << SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
+			m_pieceSelector.OnPreviousPressed(0);
+		}
+		if (pressed & (1u << SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
+			m_pieceSelector.OnNextPressed(0);
+		}
+		if (pressed & (1u << 30)) {
+			m_categorySelector.OnPreviousPressed(0);
+		}
+		if (pressed & (1u << 31)) {
+			m_categorySelector.OnNextPressed(0);
+		}
+	}
+	if (pressed & ((1u << SDL_GAMEPAD_BUTTON_BACK) | (1u << SDL_GAMEPAD_BUTTON_START))) {
+		m_nextMenuId = 0x11;
+		m_navPending = TRUE;
+		return;
+	}
+
+	// Stick or d-pad: one stud now, then repeating while held.
+	LegoU32 arrow = 0;
+	if (buttons & (1u << SDL_GAMEPAD_BUTTON_DPAD_UP) || leftY < -0.5f) {
+		arrow = c_carBuildKeyboardUp;
+	}
+	else if (buttons & (1u << SDL_GAMEPAD_BUTTON_DPAD_DOWN) || leftY > 0.5f) {
+		arrow = c_carBuildKeyboardDown;
+	}
+	else if (buttons & (1u << SDL_GAMEPAD_BUTTON_DPAD_LEFT) || leftX < -0.5f) {
+		arrow = c_carBuildKeyboardLeft;
+	}
+	else if (buttons & (1u << SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || leftX > 0.5f) {
+		arrow = c_carBuildKeyboardRight;
+	}
+	if (arrow != m_portPadArrow) {
+		m_portPadArrow = arrow;
+		m_portPadRepeatMs = 300;
+		if (arrow && m_mode == c_modeBrowse) {
+			PortMove(arrow, FALSE);
+		}
+	}
+	else if (arrow) {
+		m_portPadRepeatMs -= static_cast<LegoS32>(p_elapsed);
+		if (m_portPadRepeatMs <= 0) {
+			m_portPadRepeatMs = 140;
+			if (m_mode == c_modeBrowse) {
+				PortMove(arrow, TRUE);
+			}
+		}
+	}
+
+	// Right stick: the camera, snapping to the nearest view when it lets go.
+	const LegoFloat c_deadZone = 0.25f;
+	LegoBool32 turning = rightX * rightX + rightY * rightY > c_deadZone * c_deadZone;
+	if (turning && (m_mode == c_modeBrowse || m_mode == c_modeCarView)) {
+		LegoFloat elapsed = static_cast<LegoFloat>(p_elapsed);
+		if (rightX > c_deadZone || rightX < -c_deadZone) {
+			m_partPlacement.RotateViewAnalog(-rightX * elapsed * 0.004f);
+		}
+		if (rightY > c_deadZone || rightY < -c_deadZone) {
+			m_partPlacement.PitchViewAnalog(rightY * elapsed * 0.002f);
+		}
+		m_portPadCamera = TRUE;
+	}
+	else if (m_portPadCamera && !turning) {
+		m_portPadCamera = FALSE;
+		m_partPlacement.SnapViewRotation();
+		m_partPlacement.SnapViewPitch();
+	}
 }

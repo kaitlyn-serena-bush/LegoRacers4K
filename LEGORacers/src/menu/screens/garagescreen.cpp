@@ -221,6 +221,7 @@ void GarageScreen::ShowEditButtons()
 	m_editCarButton.SetFlags(2);
 	m_editDriverButton.SetFlags(2);
 	m_licenseButton.SetFlags(2);
+	m_licenseButton.ClearFlags(2); // [library:config] LegoRacers4K: no licence screen (named on the car screen)
 	m_editDriverButton.Select(5);
 	m_backButton.SetTextByIndex(3);
 	m_infoLabel.SetStringByIndex(4, TRUE);

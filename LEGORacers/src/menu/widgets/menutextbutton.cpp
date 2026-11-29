@@ -221,8 +221,12 @@ void MenuTextButton::UseBackText()
 	}
 	s_back.CopyFromBufSelection(s_buffer, sizeof(c_back));
 	m_label.SetString(&s_back, TRUE);
+	UseTextOnly();
+}
 
-	// Text only: no icon (arrow, X, check mark), and the label starts at the button's left.
+// Text only: no icon (arrow, X, check mark), and the label starts at the button's left.
+void MenuTextButton::UseTextOnly()
+{
 	m_image.ClearFlags(2);
 	Rect image = *m_image.GetRect();
 	image.m_right = image.m_left;

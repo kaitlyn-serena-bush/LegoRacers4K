@@ -1392,3 +1392,100 @@ void CarModelScreenBase::CarPartPlacement::GetViewPosition(GolVec3* p_dest, Lego
 	value += g_carPartCameraMaxPositions[p_index].m_z * m_carSizeBlend;
 	p_dest->m_z = value;
 }
+
+// [library:input] LegoRacers4K: the piece goes where the mouse points. Each grid position's
+// footprint centre (piece built at height 21, as RefreshOverlay builds it, resting where it would
+// land) is projected to the screen and the nearest one wins; a small margin keeps it from flicking
+// between two positions.
+LegoFloat CarModelScreenBase::CarPartPlacement::RestHeight()
+{
+	return (m_context->m_carBuildModel.GetOverlayHeight() * g_carBuildModelHeightScale) + (g_pieceCommitHeight - 8.4f);
+}
+
+LegoFloat CarModelScreenBase::CarPartPlacement::ScreenDistance(
+	LegoS32 p_x,
+	LegoS32 p_y,
+	LegoS32 p_rotation,
+	LegoFloat p_restHeight,
+	LegoFloat p_sx,
+	LegoFloat p_sy
+)
+{
+	LegoPieceLibrary::PieceRecord* record = m_placement.GetPieceRecord();
+	LegoS32 width = (p_rotation & 1) ? record->GetHeight() : record->GetWidth();
+	LegoS32 depth = (p_rotation & 1) ? record->GetWidth() : record->GetHeight();
+	LegoFloat offsetX;
+	LegoFloat offsetY;
+	LegoFloat offsetZ;
+	m_context->m_carBuildModel.GetOffset(&offsetX, &offsetY, &offsetZ);
+
+	GolVec3 local;
+	local.m_x = static_cast<LegoFloat>(p_x) + static_cast<LegoFloat>(width) * 0.5f + offsetX;
+	local.m_y = static_cast<LegoFloat>(p_y) + static_cast<LegoFloat>(depth) * 0.5f + offsetY;
+	local.m_z = 21.0f * g_carBuildModelHeightScale + offsetZ;
+
+	GolVec3 position = m_piecePosition;
+	position.m_z = p_restHeight;
+	m_pieceEntity.SetPosition(position);
+	GolVec3 world;
+	m_pieceEntity.LocalToWorld(local, &world);
+	m_pieceEntity.SetPosition(m_piecePosition);
+
+	GolVec3 screen;
+	m_sceneView->GetCamera()->ProjectToScreen(&world, &screen);
+	LegoFloat dx = screen.m_x - p_sx;
+	LegoFloat dy = screen.m_y - p_sy;
+	return dx * dx + dy * dy;
+}
+
+LegoBool32 CarModelScreenBase::CarPartPlacement::FollowScreenPoint(LegoFloat p_x, LegoFloat p_y)
+{
+	LegoPieceLibrary::PieceRecord* record = m_placement.GetPieceRecord();
+	if (!record || m_animFlags || !m_sceneView || !m_sceneView->GetCamera()) {
+		return FALSE;
+	}
+
+	LegoS32 x;
+	LegoS32 y;
+	LegoS32 rotation;
+	m_placement.GetPlacement(&x, &y, &rotation);
+	LegoFloat rest = RestHeight();
+	LegoFloat current = ScreenDistance(x, y, rotation, rest, p_x, p_y);
+
+	LegoS32 width = (rotation & 1) ? record->GetHeight() : record->GetWidth();
+	LegoS32 depth = (rotation & 1) ? record->GetWidth() : record->GetHeight();
+	LegoS32 bestX = x;
+	LegoS32 bestY = y;
+	LegoFloat best = current;
+	for (LegoS32 gx = 0; gx + width <= 10; gx++) {
+		for (LegoS32 gy = 0; gy + depth <= 6; gy++) {
+			LegoFloat distance = ScreenDistance(gx, gy, rotation, rest, p_x, p_y);
+			if (distance < best) {
+				best = distance;
+				bestX = gx;
+				bestY = gy;
+			}
+		}
+	}
+	if (bestX == x && bestY == y) {
+		return FALSE;
+	}
+
+	// Try it: the piece may rest at another height there.
+	m_placement.SetPlacement(bestX, bestY, rotation, 0);
+	m_context->m_carBuildModel.UpdateOffset(TRUE);
+	m_context->m_carBuildModel.RefreshOverlay(&m_placement, &m_pieceEntity);
+	LegoFloat moved = ScreenDistance(bestX, bestY, rotation, RestHeight(), p_x, p_y);
+	const LegoFloat c_margin = 6.0f * 6.0f;
+	if (moved + c_margin < current) {
+		m_pieceEntity.SetPosition(m_piecePosition);
+		m_previewDirty = 1;
+		return TRUE;
+	}
+
+	m_placement.SetPlacement(x, y, rotation, 0);
+	m_context->m_carBuildModel.UpdateOffset(TRUE);
+	m_context->m_carBuildModel.RefreshOverlay(&m_placement, &m_pieceEntity);
+	m_pieceEntity.SetPosition(m_piecePosition);
+	return FALSE;
+}

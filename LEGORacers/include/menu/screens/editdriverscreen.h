@@ -51,6 +51,7 @@ protected:
 	void LoadCosmetics();
 	void SaveCosmetics();
 	void RemoveSelectedRecord();
+	void LayoutPort(); // [library:config]
 
 	MenuImage m_photoImage;                   // 0x0368
 	MenuImage m_unk0x3c4;                     // 0x03c4

@@ -7,6 +7,7 @@
 #include "menu/screens/carmodelscreenbase.h"
 #include "menu/widgets/menubutton.h"
 #include "menu/widgets/menuhotspotbutton.h"
+#include "model/legopiecelibrary.h"
 
 // VTABLE: LEGORACERS 0x004b2a38
 // SIZE 0x3c34
@@ -25,6 +26,7 @@ public:
 	void CreateWidgets() override;                                                                   // vtable+0x4c
 	void Reset() override;                                                                           // vtable+0x54
 	~CarBuildScreen() override;                                                                      // vtable+0x68
+	LegoBool32 Destroy() override;                                                                   // [library:input]
 	LegoBool32 Update(undefined4) override;                                                          // vtable+0x78
 	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;                       // vtable+0x8c
 	GolString* GetHelpString(undefined4) override;                                                   // vtable+0x98
@@ -102,6 +104,40 @@ protected:
 	void UpdateHoverRegions();
 	void HandleViewDrag(LegoS32 p_deltaX, LegoS32 p_deltaY);
 	LegoBool32 UndoPiece();
+
+	// [library:input] LegoRacers4K: the brick follows the mouse, left click / Space / Enter places,
+	// right drag turns the camera, WASD and arrows move, Q/E rotate, Ctrl+Z / Ctrl+Y undo and redo;
+	// pads are read directly (see carbuildscreen.cpp). The move and camera pads are gone.
+	LegoS32 HandlePortKey(MenuWidget* p_source, InputEventQueue::Event* p_event, undefined4 p_x, undefined4 p_y);
+	void PortPlace();
+	void PortUndo();
+	void PortRedo();
+	void PortRotate(LegoS32 p_turns);
+	void PortMove(LegoU32 p_arrowKey, LegoBool32 p_repeat);
+	void PortFollowMouse();
+	void PortUpdatePads(LegoU32 p_elapsed);
+	LegoBool32 CursorInScene(LegoS32* p_x, LegoS32* p_y);
+
+	struct RedoEntry {
+		LegoPieceLibrary::PieceRecord* m_record;
+		LegoS32 m_x;
+		LegoS32 m_y;
+		LegoS32 m_rotation;
+		LegoS32 m_colorRecordIndex;
+		LegoS32 m_partType;
+	};
+	enum {
+		c_portRedoMax = 64
+	};
+	RedoEntry m_portRedo[c_portRedoMax];
+	LegoS32 m_portRedoCount;
+	LegoS32 m_portLastX;
+	LegoS32 m_portLastY;
+	LegoU32 m_portPadButtons; // last frame's pad buttons (bit per SDL gamepad button), triggers at bits 30/31
+	LegoU32 m_portPadArrow;   // the arrow key the pad's stick / d-pad holds (0: none)
+	LegoS32 m_portPadRepeatMs;
+	LegoBool32 m_portPadCamera; // the right stick turned the camera (snap when it lets go)
+	LegoBool32 m_portCtrl;      // a Ctrl key is held (from the game's own key events)
 
 	MenuHotspotButton m_movePad;  // 0x2b20
 	MenuHotspotButton m_viewPad;  // 0x2d48

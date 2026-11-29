@@ -49,7 +49,9 @@ public:
 	void ApplyBackFont();
 	void UseBackText();
 	LegoS32 GetImageWidth() { return m_image.GetRect()->m_right - m_image.GetRect()->m_left; } // [library:config]
-	void HideImage() { m_image.ClearFlags(2); } // [library:config] text and icon gone: a bare click area
+	void HideImage() { m_image.ClearFlags(2); }              // [library:config] text and icon gone: a bare click area
+	void UseTextOnly();                                      // [library:config] no icon; the text starts at the left
+	const Rect* GetLabelRect() { return m_label.GetRect(); } // [library:config] relative to the button
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::TextButtonStyle* p_styleEntry);
 
 	// SYNTHETIC: LEGORACERS 0x00482400
