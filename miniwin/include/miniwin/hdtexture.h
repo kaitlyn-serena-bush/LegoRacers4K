@@ -53,6 +53,11 @@ struct MiniwinHdBlit {
 // (e.g. "GAMEDATA\\COMMON\\AD_CHST.BMP"). Case-insensitive; the extension is ignored.
 bool MiniwinHdHasReplacement(const char* p_gamePath);
 
+// Decodes the HD folder's picture for p_gamePath (e.g. "MENUDATA\TITLEBG", a picture of the port's
+// own that no original texture uses) to RGBA rows, top row first. Returns SDL_malloc'd pixels
+// (free with SDL_free), or NULL when HD is off or there is no such picture.
+unsigned char* MiniwinHdLoadPicture(const char* p_gamePath, int* p_width, int* p_height);
+
 // Tags p_surface with the replacement for p_gamePath. Returns false (and leaves the
 // surface untouched) when there is no usable replacement.
 bool MiniwinHdAttach(IDirectDrawSurface* p_surface, const char* p_gamePath, const MiniwinHdRegion& p_region);

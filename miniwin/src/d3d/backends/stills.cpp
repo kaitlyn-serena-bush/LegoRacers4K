@@ -365,7 +365,40 @@ void MiniwinStill_Release(int p_id)
 	state.m_stills.erase(it);
 }
 
+int MiniwinStill_FromPixels(const unsigned char* p_rgba, int p_w, int p_h)
+{
+	if (!p_rgba || p_w <= 0 || p_h <= 0) {
+		return 0;
+	}
+	StillState& state = State();
+	int id = state.m_nextId++;
+	Still& still = state.m_stills[id];
+	still.m_w = (float) p_w;
+	still.m_h = (float) p_h;
+	still.m_captured = true;
+	still.m_scaleKey = ScaleKey(Backend());
+	still.m_width = p_w;
+	still.m_height = p_h;
+	still.m_rgba.assign(p_rgba, p_rgba + (size_t) p_w * p_h * 4);
+	return id;
+}
+
 void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1, bool p_mirror)
+{
+	MiniwinStill_DrawPart(p_id, p_x0, p_y0, p_x1, p_y1, p_mirror ? 1.f : 0.f, 0.f, p_mirror ? 0.f : 1.f, 1.f);
+}
+
+void MiniwinStill_DrawPart(
+	int p_id,
+	float p_x0,
+	float p_y0,
+	float p_x1,
+	float p_y1,
+	float p_u0,
+	float p_v0,
+	float p_u1,
+	float p_v1
+)
 {
 	MiniwinRenderBackend* backend = Backend();
 	StillState& stateAll = State();
@@ -396,14 +429,14 @@ void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1,
 
 	D3DTLVERTEX vertices[4];
 	Quad(vertices, p_x0, p_y0, p_x1, p_y1, 0xffffffff);
-	const float u0 = p_mirror ? 1.f : 0.f;
-	const float u1 = p_mirror ? 0.f : 1.f;
-	vertices[0].tu = u0;
-	vertices[1].tu = u1;
-	vertices[2].tu = u1;
-	vertices[3].tu = u0;
-	vertices[2].tv = 1.f;
-	vertices[3].tv = 1.f;
+	vertices[0].tu = p_u0;
+	vertices[1].tu = p_u1;
+	vertices[2].tu = p_u1;
+	vertices[3].tu = p_u0;
+	vertices[0].tv = p_v0;
+	vertices[1].tv = p_v0;
+	vertices[2].tv = p_v1;
+	vertices[3].tv = p_v1;
 	Draw(backend, state, vertices);
 }
 
