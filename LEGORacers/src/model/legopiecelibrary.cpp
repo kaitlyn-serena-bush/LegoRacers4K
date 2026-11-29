@@ -134,7 +134,7 @@ LegoS32 LegoPieceLibrary::PieceRecord::GetMaxCellValue() const
 }
 
 // FUNCTION: LEGORACERS 0x0049eb90
-LegoS32 LegoPieceLibrary::PieceRecord::SetName(LegoChar* p_name)
+void LegoPieceLibrary::PieceRecord::SetName(LegoChar* p_name)
 {
 	LegoS32 length = 0;
 	LegoChar value = *p_name;
@@ -155,12 +155,11 @@ LegoS32 LegoPieceLibrary::PieceRecord::SetName(LegoChar* p_name)
 		LegoChar* dest = &m_name[length];
 		length = 0;
 		::memset(dest, length, remaining);
-		m_name[8] = 0;
-		return length;
+		m_name[8] = length;
 	}
-
-	m_name[8] = 0;
-	return length;
+	else {
+		m_name[8] = 0;
+	}
 }
 
 // FUNCTION: LEGORACERS 0x0049ebf0
