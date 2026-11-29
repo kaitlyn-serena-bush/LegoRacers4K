@@ -677,7 +677,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 			triangle[0] = static_cast<LegoU8>(vertexCount - 1);
 			LegoU8 thirdIndex = static_cast<LegoU8>(s2 + first - 1);
 			triangle[third] = thirdIndex;
-			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : ++thirdIndex);
+			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : triangle[third] + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
@@ -705,20 +705,21 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		for (segment = 0; segment < p_params->m_segmentCount; segment++) {
 			triangle[0] = static_cast<LegoU8>(first + segment);
 			triangle[second] = static_cast<LegoU8>(triangle[0] + p_params->m_segmentCount);
+			LegoU8* firstSlot = &triangle[0];
 			triangle[third] = static_cast<LegoU8>(
 				segment == p_params->m_segmentCount - 1 ? first + p_params->m_segmentCount : triangle[second] + 1
 			);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
-					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
+					->SetTriangleIndices(triangleIndex, firstSlot[0], firstSlot[1], firstSlot[2]);
 			}
-			LegoU8* firstSlot = &triangle[0];
 			(*firstSlot) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
 				->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
 
+			LegoU8* firstSlot2 = &triangle[0];
 			triangle[0] = static_cast<LegoU8>(first + segment);
 			triangle[second] = static_cast<LegoU8>(
 				segment == p_params->m_segmentCount - 1 ? first + p_params->m_segmentCount : triangle[0] + p_params->m_segmentCount + 1
@@ -726,15 +727,15 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 			triangle[third] = static_cast<LegoU8>(segment == p_params->m_segmentCount - 1 ? first : triangle[0] + 1);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
-					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
+					->SetTriangleIndices(triangleIndex, firstSlot2[0], firstSlot2[1], firstSlot2[2]);
 			}
-			LegoU8* firstSlot2 = &triangle[0];
 			(*firstSlot2) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			LegoU8& firstIndex = triangle[0];
+			LegoU8& secondRef = triangle[1];
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
-				->SetTriangleIndices(triangleIndex++, firstIndex, triangle[1], triangle[2]);
+				->SetTriangleIndices(triangleIndex++, firstIndex, secondRef, triangle[2]);
 		}
 	}
 
