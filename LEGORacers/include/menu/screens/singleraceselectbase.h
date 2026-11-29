@@ -112,6 +112,7 @@ public:
 		LegoS32 m_ids[c_gridMax]; // MiniwinStill handles, kept between visits
 		LegoS32 m_width;
 		LegoS32 m_height;
+		const LegoChar* m_name; // the pictures are kept on disk under this name (MiniwinStill_Load)
 	};
 
 protected:
@@ -128,6 +129,7 @@ protected:
 	void UpdateGridLook();
 	void StartGridCapture(GridStillCache* p_cache);
 	void AdvanceGridCapture(LegoS32 p_from);
+	void GridStillName(LegoS32 p_index, LegoChar* p_out, LegoS32 p_size);
 	void UpdateGridCapture();
 	void UpdateGridLive();
 	virtual void PickGridCell(LegoS32 p_index) {}

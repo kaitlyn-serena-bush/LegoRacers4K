@@ -80,6 +80,11 @@ int MiniwinGetWideExtra();
 // window size has not changed since. Draw draws it into a rect at this point of the frame (mirror
 // flips it left to right); Fill draws a solid rectangle (colour 0xAARRGGBB).
 int MiniwinStill_Capture(float p_x, float p_y, float p_w, float p_h);
+// As MiniwinStill_Capture, and keeps the picture on disk under p_name (see MiniwinStill_Load).
+int MiniwinStill_CaptureNamed(const char* p_name, float p_x, float p_y, float p_w, float p_h);
+// A picture kept by an earlier MiniwinStill_CaptureNamed of the same name and size at the same
+// frame size (also from an earlier run), ready at once; 0 if there is none.
+int MiniwinStill_Load(const char* p_name, float p_w, float p_h);
 bool MiniwinStill_Ready(int p_id);
 void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1, bool p_mirror);
 void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned int p_argb);

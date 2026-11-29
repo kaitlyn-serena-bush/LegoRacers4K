@@ -12,6 +12,7 @@
 #include "save/savesystem.h"
 #include "world/golworlddatabase.h"
 
+#include <SDL3/SDL_stdinc.h>
 #include <miniwin/miniwinapp.h>
 
 DECOMP_SIZE_ASSERT(SingleRaceSelectBase, 0x1908)
@@ -1246,10 +1247,37 @@ void SingleRaceSelectBase::StartGridCapture(GridStillCache* p_cache)
 	AdvanceGridCapture(0);
 }
 
+void SingleRaceSelectBase::GridStillName(LegoS32 p_index, LegoChar* p_out, LegoS32 p_size)
+{
+	SDL_snprintf(
+		p_out,
+		p_size,
+		"%s%d",
+		m_gridCache && m_gridCache->m_name ? m_gridCache->m_name : "grid",
+		static_cast<int>(p_index)
+	);
+}
+
 void SingleRaceSelectBase::AdvanceGridCapture(LegoS32 p_from)
 {
 	for (LegoS32 i = p_from; m_gridCache && i < m_gridCount; i++) {
 		LegoS32* id = &m_gridCache->m_ids[i];
+		if (*id && MiniwinStill_Ready(*id)) {
+			continue;
+		}
+		if (*id) {
+			MiniwinStill_Release(*id);
+			*id = 0;
+		}
+		// A picture kept on disk from an earlier visit (or run) shows at once.
+		LegoChar name[32];
+		GridStillName(i, name, sizeof(name));
+		const Rect* r = &m_gridPreview[i];
+		*id = MiniwinStill_Load(
+			name,
+			static_cast<LegoFloat>(r->m_right - r->m_left),
+			static_cast<LegoFloat>(r->m_bottom - r->m_top)
+		);
 		if (*id && MiniwinStill_Ready(*id)) {
 			continue;
 		}
@@ -1289,7 +1317,10 @@ void SingleRaceSelectBase::UpdateGridCapture()
 			return;
 		}
 		const Rect* r = &m_gridPreview[i];
-		*id = MiniwinStill_Capture(
+		LegoChar name[32];
+		GridStillName(i, name, sizeof(name));
+		*id = MiniwinStill_CaptureNamed(
+			name,
 			static_cast<LegoFloat>(r->m_left),
 			static_cast<LegoFloat>(r->m_top),
 			static_cast<LegoFloat>(r->m_right - r->m_left),

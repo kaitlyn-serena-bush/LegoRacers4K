@@ -185,7 +185,7 @@ LegoBool32 CircuitRaceScreen::Initialize(MenuGameContext* p_context, MenuScreenC
 
 // [library:config] LegoRacers4K: every circuit in a click grid, 4 on top and 3 below, each picture
 // its races 2 x 2 (see SingleRaceSelectBase).
-static SingleRaceSelectBase::GridStillCache s_circuitStills;
+static SingleRaceSelectBase::GridStillCache s_circuitStills = {{0}, 0, 0, "circuit"};
 
 void CircuitRaceScreen::SetupGrid()
 {

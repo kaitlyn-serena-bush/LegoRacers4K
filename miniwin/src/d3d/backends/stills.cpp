@@ -6,12 +6,21 @@
 // become a backend texture the first time the still is drawn, and MiniwinStill_Draw draws it at
 // that point of a later frame, in game coordinates (shifted into the widescreen canvas like every
 // game draw). Captures and draws happen on the game thread.
+//
+// The exe and GolDP each link their own copy of miniwin (separate globals on Windows): the game asks
+// for captures from the exe while the backend (and its Present) lives in GolDP, so all state, the
+// backend included, is one object reached through SDL's global properties.
+//
+// Named stills are also kept on disk (stills/ next to the exe), so a screen shows its pictures at
+// once from the second visit on, across runs. The file name holds the build, the HD switch, the
+// presented frame's size and the area's size, so any of those changing takes a fresh picture.
 
 #include "renderbackend.h"
 
 #include <SDL3/SDL.h>
 #include <map>
 #include <miniwin/miniwinapp.h>
+#include <string>
 #include <vector>
 
 namespace
@@ -29,15 +38,86 @@ struct Still {
 	int m_height = 0;
 	std::vector<Uint8> m_rgba; // until the texture is made
 	Uint32 m_texture = 0;
+	std::string m_file; // where to keep the picture once taken (named stills)
 };
 
-std::map<int, Still> g_stills;
-int g_nextId = 1;
-bool g_pending = false;
+struct StillState {
+	std::map<int, Still> m_stills;
+	int m_nextId = 1;
+	bool m_pending = false;
+	MiniwinRenderBackend* m_backend = nullptr; // the presenting backend (GolDP's on Windows)
+};
+
+#define MINIWIN_PROP_STILLS "miniwin.stills"
+
+StillState& State()
+{
+	SDL_PropertiesID props = SDL_GetGlobalProperties();
+	StillState* state = (StillState*) SDL_GetPointerProperty(props, MINIWIN_PROP_STILLS, nullptr);
+	if (!state) {
+		state = new StillState; // never destroyed: shared by both modules for the whole run
+		SDL_SetPointerProperty(props, MINIWIN_PROP_STILLS, state);
+	}
+	return *state;
+}
+
+MiniwinRenderBackend* Backend()
+{
+	// The backend that presents frames (it registers itself in MiniwinStill_Service).
+	MiniwinRenderBackend* backend = State().m_backend;
+	return backend ? backend : MiniwinBackend_Get();
+}
 
 int ScaleKey(MiniwinRenderBackend* p_backend)
 {
 	return p_backend ? (p_backend->m_vpW << 16) ^ (p_backend->m_vpH << 2) ^ p_backend->m_width : 0;
+}
+
+std::string StillFile(const char* p_name, float p_w, float p_h)
+{
+	if (!p_name || !*p_name) {
+		return std::string();
+	}
+	const char* base = SDL_GetBasePath();
+	char path[1024];
+	SDL_snprintf(
+		path,
+		sizeof(path),
+		"%sstills/%s-%s-%s-%x-%dx%d.bmp",
+		base ? base : "",
+		__DATE__ "-" __TIME__,
+		SDL_getenv("RACERS_NO_HD") ? "orig" : "hd",
+		p_name,
+		(unsigned) ScaleKey(Backend()),
+		(int) p_w,
+		(int) p_h
+	);
+	for (char* c = path + (base ? SDL_strlen(base) : 0); *c; ++c) {
+		if (*c == ' ' || *c == ':') {
+			*c = '_';
+		}
+	}
+	return path;
+}
+
+void SaveStill(const Still& p_still)
+{
+	if (p_still.m_file.empty() || p_still.m_rgba.empty()) {
+		return;
+	}
+	std::string dir = p_still.m_file.substr(0, p_still.m_file.find_last_of('/'));
+	SDL_CreateDirectory(dir.c_str());
+	SDL_Surface* surface = SDL_CreateSurfaceFrom(
+		p_still.m_width,
+		p_still.m_height,
+		SDL_PIXELFORMAT_RGBA32,
+		(void*) p_still.m_rgba.data(),
+		p_still.m_width * 4
+	);
+	if (surface) {
+		SDL_SaveBMP(surface, p_still.m_file.c_str());
+		SDL_DestroySurface(surface);
+	}
 }
 
 void Draw(MiniwinRenderBackend* p_backend, const MiniwinRasterState& p_state, const D3DTLVERTEX* p_vertices)
@@ -48,7 +128,7 @@ void Draw(MiniwinRenderBackend* p_backend, const MiniwinRasterState& p_state, co
 
 void Quad(D3DTLVERTEX* p_out, float p_x0, float p_y0, float p_x1, float p_y1, Uint32 p_color)
 {
-	float extra = (float) g_miniwinWideExtra;
+	float extra = (float) MiniwinGetWideExtra();
 	const float xs[4] = {p_x0, p_x1, p_x1, p_x0};
 	const float ys[4] = {p_y0, p_y0, p_y1, p_y1};
 	for (int i = 0; i < 4; i++) {
@@ -68,44 +148,91 @@ void Quad(D3DTLVERTEX* p_out, float p_x0, float p_y0, float p_x1, float p_y1, Ui
 
 int MiniwinStill_Capture(float p_x, float p_y, float p_w, float p_h)
 {
+	return MiniwinStill_CaptureNamed(nullptr, p_x, p_y, p_w, p_h);
+}
+
+int MiniwinStill_CaptureNamed(const char* p_name, float p_x, float p_y, float p_w, float p_h)
+{
 	if (p_w <= 0.f || p_h <= 0.f) {
 		return 0;
 	}
-	int id = g_nextId++;
-	Still& still = g_stills[id];
-	still.m_x = p_x + (float) g_miniwinWideExtra;
+	StillState& state = State();
+	int id = state.m_nextId++;
+	Still& still = state.m_stills[id];
+	still.m_x = p_x + (float) MiniwinGetWideExtra();
 	still.m_y = p_y;
 	still.m_w = p_w;
 	still.m_h = p_h;
-	g_pending = true;
+	still.m_file = StillFile(p_name, p_w, p_h);
+	state.m_pending = true;
+	return id;
+}
+
+int MiniwinStill_Load(const char* p_name, float p_w, float p_h)
+{
+	MiniwinRenderBackend* backend = Backend();
+	std::string file = StillFile(p_name, p_w, p_h);
+	if (!backend || file.empty()) {
+		return 0;
+	}
+	SDL_Surface* loaded = SDL_LoadBMP(file.c_str());
+	if (!loaded) {
+		return 0;
+	}
+	SDL_Surface* rgba = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
+	SDL_DestroySurface(loaded);
+	if (!rgba) {
+		return 0;
+	}
+	StillState& state = State();
+	int id = state.m_nextId++;
+	Still& still = state.m_stills[id];
+	still.m_w = p_w;
+	still.m_h = p_h;
+	still.m_captured = true;
+	still.m_scaleKey = ScaleKey(backend);
+	still.m_width = rgba->w;
+	still.m_height = rgba->h;
+	still.m_rgba.resize((size_t) rgba->w * rgba->h * 4);
+	for (int y = 0; y < rgba->h; y++) {
+		SDL_memcpy(
+			still.m_rgba.data() + (size_t) y * rgba->w * 4,
+			(const Uint8*) rgba->pixels + (size_t) y * rgba->pitch,
+			(size_t) rgba->w * 4
+		);
+	}
+	SDL_DestroySurface(rgba);
 	return id;
 }
 
 bool MiniwinStill_Ready(int p_id)
 {
-	auto it = g_stills.find(p_id);
-	return it != g_stills.end() && it->second.m_captured && it->second.m_scaleKey == ScaleKey(MiniwinBackend_Get());
+	StillState& state = State();
+	auto it = state.m_stills.find(p_id);
+	return it != state.m_stills.end() && it->second.m_captured && it->second.m_scaleKey == ScaleKey(Backend());
 }
 
 void MiniwinStill_Release(int p_id)
 {
-	auto it = g_stills.find(p_id);
-	if (it == g_stills.end()) {
+	StillState& state = State();
+	auto it = state.m_stills.find(p_id);
+	if (it == state.m_stills.end()) {
 		return;
 	}
 	if (it->second.m_texture) {
-		if (MiniwinRenderBackend* backend = MiniwinBackend_Get()) {
+		if (MiniwinRenderBackend* backend = Backend()) {
 			backend->DestroyTexture(it->second.m_texture);
 		}
 	}
-	g_stills.erase(it);
+	state.m_stills.erase(it);
 }
 
 void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1, bool p_mirror)
 {
-	MiniwinRenderBackend* backend = MiniwinBackend_Get();
-	auto it = g_stills.find(p_id);
-	if (!backend || it == g_stills.end() || !it->second.m_captured) {
+	MiniwinRenderBackend* backend = Backend();
+	StillState& stateAll = State();
+	auto it = stateAll.m_stills.find(p_id);
+	if (!backend || it == stateAll.m_stills.end() || !it->second.m_captured) {
 		return;
 	}
 	Still& still = it->second;
@@ -144,7 +271,7 @@ void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1,
 
 void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned int p_argb)
 {
-	MiniwinRenderBackend* backend = MiniwinBackend_Get();
+	MiniwinRenderBackend* backend = Backend();
 	if (!backend || p_x1 <= p_x0 || p_y1 <= p_y0) {
 		return;
 	}
@@ -164,10 +291,14 @@ void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned 
 // Reads the frame back once for every capture asked for during it.
 void MiniwinStill_Service(MiniwinRenderBackend* p_backend)
 {
-	if (!g_pending || !p_backend) {
+	StillState& state = State();
+	if (p_backend) {
+		state.m_backend = p_backend;
+	}
+	if (!state.m_pending || !p_backend) {
 		return;
 	}
-	g_pending = false;
+	state.m_pending = false;
 	SDL_Surface* shot = p_backend->ReadBackbuffer();
 	if (!shot) {
 		return;
@@ -175,7 +306,7 @@ void MiniwinStill_Service(MiniwinRenderBackend* p_backend)
 	const float scaleX = (float) shot->w / (float) p_backend->m_width;
 	const float scaleY = (float) shot->h / (float) p_backend->m_height;
 	const int key = ScaleKey(p_backend);
-	for (auto& entry : g_stills) {
+	for (auto& entry : state.m_stills) {
 		Still& still = entry.second;
 		if (still.m_captured) {
 			continue;
@@ -199,6 +330,7 @@ void MiniwinStill_Service(MiniwinRenderBackend* p_backend)
 				}
 			}
 		}
+		SaveStill(still);
 	}
 	SDL_DestroySurface(shot);
 }
