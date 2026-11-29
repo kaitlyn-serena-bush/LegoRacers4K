@@ -78,6 +78,8 @@ protected:
 	undefined2* m_savedPadMappings[4][2];
 	LegoBool32 m_padsRaw;
 	undefined2 m_rowBuffers[9][64];
+	LegoS32 m_shownPads[4];         // pad slot shown in each player's rows ("CTRL 2 - X"), -1 none
+	InputDevice* m_swallowUpDevice; // the device whose press just set a key: its release is eaten
 };
 
 #endif // CONTROLCONFIGSCREEN_H

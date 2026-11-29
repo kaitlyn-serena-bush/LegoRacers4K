@@ -25,6 +25,7 @@ void MiniwinGamepad_Init();
 void MiniwinGamepad_HandleMainThreadEvent(const SDL_Event& p_event);
 int MiniwinGamepad_ConnectedMask(); // bit i set = slot i has a pad
 bool MiniwinGamepad_GetName(int p_slot, char* p_buffer, size_t p_size);
+void MiniwinGamepad_SetTriggerButtons(bool p_enabled); // RT/LT also press A/B (default on)
 // DirectInput DIK_* code for an SDL key name ("Left", "Right Ctrl", "Keypad 4"), 0 if unknown.
 int MiniwinInput_DikFromKeyName(const char* p_name);
 // SDL key name for a DirectInput DIK_* code ("" if unknown); the reverse of the above.

@@ -193,11 +193,15 @@ void InputDevice::DispatchAxisButtonStateChanges(LegoFloat p_newValue, LegoFloat
 			releasedEvent = p_positiveEvent;
 		}
 	}
-	else if (GetAxisValue((p_positiveEvent >> 1) + 1) > 0.0f) {
+	// [library:input] BUG: the original passes (p_positiveEvent >> 1) + 1, which is only the
+	// right axis flag for X (1) and Y (2): Z, Rx, Ry and Rz never sent their release when the
+	// axis came back to the centre, so a trigger or right stick "button" stayed held (and kept
+	// sending repeats) after one pull. GetAxisValue takes the flag 1 << axis.
+	else if (GetAxisValue(1u << (p_positiveEvent >> 1)) > 0.0f) {
 		releasedEvent = p_positiveEvent;
 	}
 	else {
-		LegoU32 axisIndex = (p_positiveEvent >> 1) + 1;
+		LegoU32 axisIndex = 1u << (p_positiveEvent >> 1);
 
 		if (GetAxisValue(axisIndex) >= 0.0f) {
 			return;

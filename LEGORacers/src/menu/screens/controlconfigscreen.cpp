@@ -29,6 +29,10 @@ static LegoU32 g_controlConfigBlockedEvents[] = {
 	InputDevice::c_sourceKeyboard | 0xe3,
 };
 
+// [library:input] Row names for the log (controls.ini action names).
+static const char* const c_rowNames[9] =
+	{"left", "right", "accelerate", "brake", "powerup", "camera", "hud", "slide", "lookback"};
+
 // FUNCTION: LEGORACERS 0x0047a550
 ControlConfigScreen::ControlConfigScreen()
 {
@@ -38,6 +42,7 @@ ControlConfigScreen::ControlConfigScreen()
 // FUNCTION: LEGORACERS 0x0047a6b0
 ControlConfigScreen::~ControlConfigScreen()
 {
+	MiniwinGamepad_SetTriggerButtons(true); // [library:input]
 	Destroy();
 }
 
@@ -56,6 +61,10 @@ void ControlConfigScreen::Reset()
 	::memset(m_padEvents, 0, sizeof(m_padEvents)); // [library:input]
 	::memset(m_savedPadMappings, 0, sizeof(m_savedPadMappings));
 	m_padsRaw = FALSE;
+	for (LegoS32 i = 0; i < 4; i++) {
+		m_shownPads[i] = -1;
+	}
+	m_swallowUpDevice = NULL;
 
 	::memset(devices, 0, sizeof(m_devices));
 	::memset(bindings, 0, sizeof(m_bindingIndices));
@@ -227,6 +236,9 @@ LegoBool32 ControlConfigScreen::Initialize(MenuGameContext* p_context, MenuScree
 		CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + i, m_keyEvents[i]); // [library:config]
 	}
 	ReloadPadEvents(); // [library:input]
+	// [library:input] On this screen a trigger is only ever RT / LT, never also A / B: a trigger
+	// still held when a row is set would otherwise press "accept" and open the row again.
+	MiniwinGamepad_SetTriggerButtons(false);
 	m_selectedDevice = FindPlayerDevice(m_playerIndex);
 	LayoutPlayerSelector();
 	m_deviceCarousel.SetSelection(m_playerIndex);
@@ -239,7 +251,8 @@ LegoBool32 ControlConfigScreen::Initialize(MenuGameContext* p_context, MenuScree
 // FUNCTION: LEGORACERS 0x0047ab60
 void ControlConfigScreen::Navigate()
 {
-	if (m_playerIndex < 2) { // [library:config] the save state only has players 1 and 2
+	MiniwinGamepad_SetTriggerButtons(true); // [library:input]
+	if (m_playerIndex < 2) {                // [library:config] the save state only has players 1 and 2
 		m_context->m_saveSystem.GetGameState().SelectInputBinding(m_playerIndex, m_bindingIndices[m_selectedDevice]);
 	}
 	m_context->m_menuStack.Pop();
@@ -271,6 +284,8 @@ void ControlConfigScreen::OnIconFocused(MenuIcon* p_source)
 			m_context->m_saveSystem.GetGameState().SetInputEvent(m_bindingIndices[m_selectedDevice], eventIndex, 0);
 		}
 		m_awaitingButton = p_source;
+		m_swallowUpDevice = NULL;
+		SDL_Log("Controls: waiting for player %d %s", m_playerIndex + 1, c_rowNames[eventIndex]); // [library:input]
 	}
 }
 
@@ -303,6 +318,11 @@ LegoBool32 ControlConfigScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Even
 
 		// [library:input] LegoRacers4K: any key, or any button / stick / trigger on any pad.
 		// Keys go to the player's keyboard set, pad input to their pad ([gamepadN]); Esc cancels.
+		// Only a fresh press counts: a key, button or trigger already held when the row started
+		// waiting (the press that opened the row, say) only sends repeats, which are ignored.
+		if (p_item->m_isRepeat) {
+			return TRUE;
+		}
 		if (keyCode == (InputDevice::c_sourceKeyboard | 0x01)) {
 			if (m_playerIndex < 2) {
 				state.SetInputEvent(
@@ -334,6 +354,12 @@ LegoBool32 ControlConfigScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Even
 				if (m_playerIndex < 4) {
 					m_keyEvents[m_playerIndex][eventIndex] = keyCode;
 					CoopControls_SetKeyboardEvent(m_playerIndex, eventIndex, keyCode);
+					SDL_Log(
+						"Controls: player %d %s = key %s",
+						m_playerIndex + 1,
+						c_rowNames[eventIndex],
+						MiniwinInput_KeyNameFromDik(static_cast<int>(keyCode & 0xff))
+					);
 				}
 			}
 			else {
@@ -351,9 +377,21 @@ LegoBool32 ControlConfigScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Even
 					CoopControls_AssignPad(m_playerIndex, pad);
 					CoopControls_SetPadEvent(pad, eventIndex, keyCode);
 					ReloadPadEvents();
+					char padName[24];
+					CoopControls_GetPadEventName(keyCode, padName, sizeof(padName));
+					SDL_Log(
+						"Controls: player %d %s = Ctrl %d - %s",
+						m_playerIndex + 1,
+						c_rowNames[eventIndex],
+						pad + 1,
+						padName
+					);
 				}
 			}
 			(void) device;
+			// The release of this press must not reach the menu: with the menu's pad mapping
+			// back, it would click the row again and start another wait.
+			m_swallowUpDevice = p_item->m_device;
 			EndAwaiting();
 		}
 	}
@@ -362,9 +400,28 @@ LegoBool32 ControlConfigScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Even
 }
 
 // FUNCTION: LEGORACERS 0x0047ad90
-LegoBool32 ControlConfigScreen::HandleKeyUp(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4)
+LegoBool32 ControlConfigScreen::HandleKeyUp(MenuWidget*, InputEventQueue::Event* p_item, undefined4, undefined4)
 {
 	if (m_navPending) {
+		return TRUE;
+	}
+
+	// [library:input] Test log (RACERS_INPUT_LOG): stick / trigger releases, so scripted tests can
+	// check that letting go of a trigger reaches the game.
+	if (p_item && SDL_getenv("RACERS_INPUT_LOG") &&
+		(p_item->m_keyCode & InputDevice::c_sourceMask) == InputDevice::c_sourceJoystickAxisButton) {
+		for (LegoS32 slot = 0; slot < 4; slot++) {
+			if (m_inputManager->FindJoystickByDeviceId(slot) == p_item->m_device) {
+				char name[24];
+				CoopControls_GetPadEventName(p_item->m_keyCode, name, sizeof(name));
+				SDL_Log("Controls: released Ctrl %d - %s", slot + 1, name);
+			}
+		}
+	}
+
+	// [library:input] Eat the release of the press that just set a key.
+	if (m_swallowUpDevice && p_item && p_item->m_device == m_swallowUpDevice && !m_awaitingButton) {
+		m_swallowUpDevice = NULL;
 		return TRUE;
 	}
 
@@ -381,7 +438,7 @@ void ControlConfigScreen::RefreshEventTexts()
 			// [library:input] LegoRacers4K: "KEY / PAD BUTTON" from the player's sets in controls.ini.
 			char text[64] = "";
 			LegoU32 key = m_keyEvents[m_playerIndex][i];
-			LegoU32 pad = m_padEvents[m_playerIndex][i];
+			LegoU32 pad = m_shownPads[m_playerIndex] >= 0 ? m_padEvents[m_playerIndex][i] : 0;
 			if ((key & InputDevice::c_sourceMask) == InputDevice::c_sourceKeyboard && key) {
 				// Short forms keep "KEY / PAD" inside the row: R CTRL, L SHIFT, KP 8.
 				const char* name = MiniwinInput_KeyNameFromDik(static_cast<int>(key & 0xff));
@@ -401,10 +458,12 @@ void ControlConfigScreen::RefreshEventTexts()
 			if (pad) {
 				char padName[24];
 				CoopControls_GetPadEventName(pad, padName, sizeof(padName));
+				char padText[40];
+				SDL_snprintf(padText, sizeof(padText), "CTRL %d - %s", m_shownPads[m_playerIndex] + 1, padName);
 				if (text[0]) {
 					SDL_strlcat(text, " / ", sizeof(text));
 				}
-				SDL_strlcat(text, padName, sizeof(text));
+				SDL_strlcat(text, padText, sizeof(text));
 			}
 			if (text[0]) {
 				LegoS32 n = 0;
@@ -417,13 +476,24 @@ void ControlConfigScreen::RefreshEventTexts()
 		}
 
 		m_eventButtons[i].SetText(&m_eventTexts[i]);
+		// [library:input] Long "KEY / CTRL N - PAD" text shrinks to stop short of the action name.
+		m_eventButtons[i].FitTextRight(m_eventLabels[i].GetRect()->m_left - 12);
 	}
 }
 
 void ControlConfigScreen::ReloadPadEvents()
 {
 	for (LegoU32 player = 0; player < 4; player++) {
-		LegoS32 pad = CoopControls_GetPlayerPad(player);
+		// The pad shown: one given to the player here (named in [players], even while it is
+		// unplugged), else their automatic pad while it is plugged in.
+		LegoS32 pad = CoopControls_GetPlayerPad(player, TRUE);
+		if (pad < 0) {
+			pad = CoopControls_GetPlayerPad(player);
+			if (pad >= 0 && !(MiniwinGamepad_ConnectedMask() & (1 << pad))) {
+				pad = -1;
+			}
+		}
+		m_shownPads[player] = pad;
 		if (pad >= 0) {
 			CoopControls_GetPresetEvents(c_coopPresetGamepad1 + pad, m_padEvents[player]);
 		}

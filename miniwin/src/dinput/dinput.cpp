@@ -517,7 +517,9 @@ void MiniwinGamepad_Init()
 		}
 
 		// RACERS_AUTOPAD="ms:pad:button:holdMs,..." presses SDL gamepad button numbers on
-		// the virtual pads (pad 1-4) for scripted tests.
+		// the virtual pads (pad 1-4) for scripted tests. 100 + n pushes SDL gamepad axis n
+		// fully positive while held (104 = left trigger, 105 = right trigger), 200 + n fully
+		// negative (200 = left stick left).
 		const char* script = SDL_getenv("RACERS_AUTOPAD");
 		while (script && *script && g_padScriptCount < SDL_arraysize(g_padScript)) {
 			unsigned ms = 0, pad = 0, button = 0, hold = 100;
@@ -538,7 +540,17 @@ void MiniwinGamepad_Init()
 						int state = now >= step.m_start && now < step.m_end ? 1 : 0;
 						if (state != step.m_state) {
 							step.m_state = state;
-							SDL_SetJoystickVirtualButton(step.m_joystick, step.m_button, state != 0);
+							if (step.m_button >= 100) {
+								int axis = step.m_button % 100;
+								bool trigger =
+									axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+								Sint16 rest = trigger ? SDL_JOYSTICK_AXIS_MIN : 0;
+								Sint16 pushed = step.m_button >= 200 ? SDL_JOYSTICK_AXIS_MIN : SDL_JOYSTICK_AXIS_MAX;
+								SDL_SetJoystickVirtualAxis(step.m_joystick, axis, state ? pushed : rest);
+							}
+							else {
+								SDL_SetJoystickVirtualButton(step.m_joystick, step.m_button, state != 0);
+							}
 						}
 					}
 					return p_interval;
@@ -597,7 +609,8 @@ static int JoystickSlotFromGuid(const GUID& p_guid)
 }
 
 // The gamepad axes exposed to the game: left stick = X/Y, right stick = Rx/Ry, and
-// the trigger pair combined into Z (right pulls positive, like a combined pedal axis).
+// the right trigger = Z and the left trigger = Rz (each 0..+max, so both can be held at
+// once and each reads as its own "button": RT = axis button 4, LT = axis button 10).
 static const struct {
 	const GUID* m_guid;
 	DWORD m_offset;
@@ -605,10 +618,20 @@ static const struct {
 } g_joystickAxes[] = {
 	{&GUID_XAxis, DIJOFS_X, "Left Stick X"},
 	{&GUID_YAxis, DIJOFS_Y, "Left Stick Y"},
-	{&GUID_ZAxis, DIJOFS_Z, "Triggers"},
+	{&GUID_ZAxis, DIJOFS_Z, "Right Trigger"},
 	{&GUID_RxAxis, DIJOFS_RX, "Right Stick X"},
 	{&GUID_RyAxis, DIJOFS_RY, "Right Stick Y"},
+	{&GUID_RzAxis, DIJOFS_RZ, "Left Trigger"},
 };
+
+// RT/LT also press A/B (so the default accelerate/brake work on the triggers). The Player
+// Controls screen turns this off while it waits for input, so a trigger binds as RT/LT.
+static SDL_AtomicInt g_triggerButtonsOff;
+
+void MiniwinGamepad_SetTriggerButtons(bool p_enabled)
+{
+	SDL_SetAtomicInt(&g_triggerButtonsOff, p_enabled ? 0 : 1);
+}
 
 struct MiniwinInputDevice;
 
@@ -923,7 +946,7 @@ struct MiniwinInputDevice : public IDirectInputDevice2A {
 		}
 
 		DIJOYSTATE2* state = (DIJOYSTATE2*) lpvData;
-		state->lX = state->lY = state->lZ = state->lRx = state->lRy = (m_rangeMin + m_rangeMax) / 2;
+		state->lX = state->lY = state->lZ = state->lRx = state->lRy = state->lRz = (m_rangeMin + m_rangeMax) / 2;
 		state->rgdwPOV[0] = state->rgdwPOV[1] = state->rgdwPOV[2] = state->rgdwPOV[3] = 0xFFFFFFFF;
 
 		SDL_LockMutex(GamepadMutex());
@@ -956,10 +979,12 @@ struct MiniwinInputDevice : public IDirectInputDevice2A {
 		state->lRx = ScaleAxis(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX));
 		state->lRy = ScaleAxis(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
 
-		// Combined trigger axis: right trigger pulls positive, left negative.
+		// Triggers: right = Z, left = Rz, each pulls positive only (a trigger never reads
+		// as negative, so a resting trigger is never a press).
 		Sint16 lt = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
 		Sint16 rt = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
-		state->lZ = ScaleAxis((Sint16) ((rt - lt) / 2 * 2));
+		state->lZ = ScaleAxis(rt > 0 ? rt : 0);
+		state->lRz = ScaleAxis(lt > 0 ? lt : 0);
 
 		state->rgdwPOV[0] = 0xFFFFFFFF;
 		state->rgdwPOV[1] = 0xFFFFFFFF;
@@ -977,11 +1002,13 @@ struct MiniwinInputDevice : public IDirectInputDevice2A {
 		}
 
 		// Triggers double as A (accelerate) and B (brake/reverse) when pulled past halfway.
-		if (rt > 16384) {
-			state->rgbButtons[SDL_GAMEPAD_BUTTON_SOUTH] = 0x80;
-		}
-		if (lt > 16384) {
-			state->rgbButtons[SDL_GAMEPAD_BUTTON_EAST] = 0x80;
+		if (!SDL_GetAtomicInt(&g_triggerButtonsOff)) {
+			if (rt > 16384) {
+				state->rgbButtons[SDL_GAMEPAD_BUTTON_SOUTH] = 0x80;
+			}
+			if (lt > 16384) {
+				state->rgbButtons[SDL_GAMEPAD_BUTTON_EAST] = 0x80;
+			}
 		}
 	}
 

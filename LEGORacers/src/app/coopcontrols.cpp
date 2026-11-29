@@ -73,7 +73,9 @@ const char* const c_defaultIni =
 	";   A B X Y LB RB LS RS Back Start\n"
 	";   RT LT (triggers), StickLeft StickRight (left stick as buttons), none\n"
 	"; Steering always works with the left stick (analog) and the D-pad.\n"
-	"; RT also presses A and LT also presses B. Start pauses the race.\n"
+	"; RT also presses A and LT also presses B (when A / B are bound). Start pauses the race.\n"
+	"; Each pad belongs to one player: binding a pad button on the Player Controls screen\n"
+	"; gives that pad to the player (playerN = gamepadK) and moves anyone else off it.\n"
 	"; More names: StickUp StickDown, RStickLeft RStickRight RStickUp RStickDown, Button0-15.\n"
 	"; [gamepad1] .. [gamepad4] (written by the Player Controls screen) override this per pad.\n"
 	"[gamepad]\n"
@@ -287,7 +289,8 @@ struct PadName {
 };
 
 // Raw pad events (no menu mapping): buttons in SDL gamepad order, axis buttons in pairs
-// (+, -) for the left stick X/Y (the D-pad drives these too), triggers, right stick X/Y.
+// (+, -) per axis: left stick X/Y (the D-pad drives these too), right trigger (Z), right
+// stick X/Y, left trigger (Rz). Triggers only pull positive.
 const PadName c_pad[] = {
 	{"A", InputDevice::c_sourceJoystickButton | 0},
 	{"B", InputDevice::c_sourceJoystickButton | 1},
@@ -306,7 +309,7 @@ const PadName c_pad[] = {
 	{"StickDown", InputDevice::c_sourceJoystickAxisButton | 2},
 	{"StickUp", InputDevice::c_sourceJoystickAxisButton | 3},
 	{"RT", InputDevice::c_sourceJoystickAxisButton | 4},
-	{"LT", InputDevice::c_sourceJoystickAxisButton | 5},
+	{"LT", InputDevice::c_sourceJoystickAxisButton | 10},
 	{"RStickRight", InputDevice::c_sourceJoystickAxisButton | 6},
 	{"RStickLeft", InputDevice::c_sourceJoystickAxisButton | 7},
 	{"RStickDown", InputDevice::c_sourceJoystickAxisButton | 8},
@@ -346,7 +349,13 @@ const char* PadValue(const Ini& p_ini, LegoS32 p_slot, LegoS32 p_action)
 LegoS32 PlayerPadSlot(const Ini& p_ini, LegoU32 p_player)
 {
 	const char* device = p_ini.m_players[p_player];
-	if (SDL_strncasecmp(device, "gamepad", 7) == 0 && device[7] >= '1' && device[7] <= '4') {
+	if (SDL_strncasecmp(device, "gamepad", 7) == 0 && device[7] >= '1' && device[7] <= '4' && !device[8]) {
+		// Named twice (a hand edit): the lower-numbered player keeps it.
+		for (LegoU32 other = 0; other < p_player; other++) {
+			if (SDL_strcasecmp(p_ini.m_players[other], device) == 0) {
+				return -1;
+			}
+		}
 		return device[7] - '1';
 	}
 	if (SDL_strncasecmp(device, "keyboard", 8) == 0) {
@@ -355,7 +364,7 @@ LegoS32 PlayerPadSlot(const Ini& p_ini, LegoU32 p_player)
 	for (LegoU32 other = 0; other < c_coopMaxPlayers; other++) {
 		const char* claim = p_ini.m_players[other];
 		if (other != p_player && SDL_strncasecmp(claim, "gamepad", 7) == 0 &&
-			claim[7] == static_cast<char>('1' + p_player)) {
+			claim[7] == static_cast<char>('1' + p_player) && !claim[8]) {
 			return -1;
 		}
 	}
@@ -671,50 +680,61 @@ void CoopControls_DescribePreset(LegoS32 p_preset, char* p_buffer, LegoU32 p_siz
 	}
 }
 
+void CoopControls_ResolveDevice(LegoU32 p_playerIndex, int p_connectedMask, LegoS32* p_pad, LegoS32* p_keyboardSet)
+{
+	Ini ini;
+	LoadIni(&ini);
+	*p_pad = -1;
+	*p_keyboardSet = -1;
+	if (p_playerIndex >= c_coopMaxPlayers) {
+		return;
+	}
+
+	const char* device = ini.m_players[p_playerIndex];
+	LegoS32 preset = g_sessionPresets[p_playerIndex];
+	if (preset >= c_coopPresetKeyboard1 && preset < c_coopPresetCount) {
+		*p_keyboardSet = preset - c_coopPresetKeyboard1;
+		return;
+	}
+	if (preset >= c_coopPresetGamepad1 && preset < c_coopPresetKeyboard1) {
+		*p_pad = preset; // joined on the pick screen with this pad
+		return;
+	}
+	if (SDL_strncasecmp(device, "keyboard", 8) == 0 && device[8] >= '1' && device[8] <= '4' && !device[9]) {
+		*p_keyboardSet = device[8] - '1';
+		return;
+	}
+	if (SDL_strcasecmp(device, "auto") != 0 && device[0] &&
+		!(SDL_strncasecmp(device, "gamepad", 7) == 0 && device[7] >= '1' && device[7] <= '4' && !device[8])) {
+		SDL_Log("Controls: unknown device '%s' for player %u, using auto", device, p_playerIndex + 1);
+	}
+
+	// A named or automatic pad counts only while it is plugged in; otherwise the player's own
+	// keyboard set (keyboard sets never overlap: set N belongs to player N).
+	LegoS32 slot = PlayerPadSlot(ini, p_playerIndex);
+	if (slot >= 0 && (p_connectedMask & (1 << slot))) {
+		*p_pad = slot;
+	}
+	else {
+		*p_keyboardSet = static_cast<LegoS32>(p_playerIndex);
+	}
+}
+
 LegoBool32 CoopControls_GetBinding(
 	InputManager* p_inputManager,
 	LegoU32 p_playerIndex,
 	InputBindingState::Entry* p_entry
 )
 {
-	Ini ini;
-	LoadIni(&ini);
-
 	if (p_playerIndex >= c_coopMaxPlayers) {
 		return FALSE;
 	}
 
 	SDL_memset(p_entry, 0, sizeof(*p_entry));
 
-	const char* device = ini.m_players[p_playerIndex];
-	LegoS32 padSlot = -1;
-	LegoS32 keyboardSet = -1;
-	LegoS32 preset = g_sessionPresets[p_playerIndex];
-
-	if (preset >= c_coopPresetKeyboard1 && preset < c_coopPresetCount) {
-		keyboardSet = preset - c_coopPresetKeyboard1;
-	}
-	else if (preset >= c_coopPresetGamepad1 && preset < c_coopPresetKeyboard1) {
-		padSlot = preset;
-	}
-	else if (SDL_strncasecmp(device, "gamepad", 7) == 0 && device[7] >= '1' && device[7] <= '4') {
-		padSlot = device[7] - '1';
-	}
-	else if (SDL_strncasecmp(device, "keyboard", 8) == 0 && device[8] >= '1' && device[8] <= '4') {
-		keyboardSet = device[8] - '1';
-	}
-	else {
-		if (SDL_strcasecmp(device, "auto") != 0 && device[0]) {
-			SDL_Log("Controls: unknown device '%s' for player %u, using auto", device, p_playerIndex + 1);
-		}
-		LegoS32 slot = PlayerPadSlot(ini, p_playerIndex);
-		if (slot >= 0 && (MiniwinGamepad_ConnectedMask() & (1 << slot))) {
-			padSlot = slot;
-		}
-		else {
-			keyboardSet = p_playerIndex;
-		}
-	}
+	LegoS32 padSlot;
+	LegoS32 keyboardSet;
+	CoopControls_ResolveDevice(p_playerIndex, MiniwinGamepad_ConnectedMask(), &padSlot, &keyboardSet);
 
 	if (padSlot >= 0) {
 		JoystickDevice* joystick = p_inputManager ? p_inputManager->FindJoystickByDeviceId(padSlot) : NULL;
@@ -722,22 +742,23 @@ LegoBool32 CoopControls_GetBinding(
 			p_entry->m_deviceType = DIDEVTYPE_JOYSTICK;
 			p_entry->m_deviceSubType = static_cast<LegoU8>(joystick->GetDeviceSubType());
 			p_entry->m_deviceId = static_cast<LegoU8>(padSlot);
-			for (LegoS32 i = 0; i < 9; i++) {
+			// Unbound left/right stay 0 here: the analog left stick steers in the race.
+			Ini ini;
+			LoadIni(&ini);
+			for (LegoS32 i = 0; i < c_coopActionCount; i++) {
 				p_entry->m_events[i] = PadEvent(PadValue(ini, padSlot, i));
 			}
 			SDL_Log("Controls: player %u uses gamepad %d", p_playerIndex + 1, padSlot + 1);
 			return TRUE;
 		}
-		keyboardSet = p_playerIndex;
+		keyboardSet = static_cast<LegoS32>(p_playerIndex);
 	}
 
 	KeyboardDevice* keyboard = p_inputManager ? p_inputManager->GetKeyboard() : NULL;
 	p_entry->m_deviceType = DIDEVTYPE_KEYBOARD;
 	p_entry->m_deviceSubType = keyboard ? static_cast<LegoU8>(keyboard->GetDeviceSubType()) : 0;
 	p_entry->m_deviceId = 0;
-	for (LegoS32 i = 0; i < 9; i++) {
-		p_entry->m_events[i] = KeyEvent(ini.m_values[2 + keyboardSet][i]);
-	}
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + keyboardSet, p_entry->m_events);
 	SDL_Log("Controls: player %u uses keyboard set %d", p_playerIndex + 1, keyboardSet + 1);
 	return keyboard != NULL;
 }

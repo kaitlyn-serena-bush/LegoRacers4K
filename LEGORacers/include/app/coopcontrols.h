@@ -23,6 +23,13 @@ LegoBool32 CoopControls_GetBinding(
 	InputBindingState::Entry* p_entry
 );
 
+// Which device a player races with, given the plugged-in pads (bit i = pad slot i):
+// *p_pad = pad slot 0-3 or -1, *p_keyboardSet = keyboard set 0-3 or -1 (exactly one is set
+// for a valid player). Order: the pick-screen session preset, then [players]; a named or
+// "auto" pad only while it is plugged in, else the player's own keyboard set. No pad ever
+// goes to two players.
+void CoopControls_ResolveDevice(LegoU32 p_playerIndex, int p_connectedMask, LegoS32* p_pad, LegoS32* p_keyboardSet);
+
 // Path of controls.ini (for logs/messages).
 const char* CoopControls_GetPath();
 
@@ -71,6 +78,7 @@ LegoS32 CoopControls_GetPlayerPad(LegoU32 p_player, LegoBool32 p_namedOnly = FAL
 void CoopControls_AssignPad(LegoU32 p_player, LegoS32 p_pad);
 
 // The controls.ini name of a raw pad event ("A", "RT", "StickUp", "Button12", ...).
+// Unknown events give "none".
 void CoopControls_GetPadEventName(LegoU32 p_event, char* p_buffer, LegoU32 p_size);
 
 // Uppercase key legend for a preset, two lines separated by '\n'.

@@ -1640,8 +1640,19 @@ void RaceSession::InitializeInput()
 
 					if (!m_demoMode) {
 						// [library:input] Versus: stick/trigger "buttons" (RT/LT bindings) and
-						// pause-menu navigation need axis button events on every pad.
-						if (m_context->m_inputBindings[playerIndex].m_deviceSubType == 4 || m_splitScreen) {
+						// pause-menu navigation need axis button events on every pad. Single
+						// player needs them as soon as an action other than steering is on a
+						// stick or trigger (an RT accelerate, say); steering alone keeps the
+						// original analog stick.
+						LegoBool32 axisButtons =
+							m_context->m_inputBindings[playerIndex].m_deviceSubType == 4 || m_splitScreen;
+						for (LegoS32 action = 2; action < 9; action++) {
+							if ((m_context->m_inputBindings[playerIndex].m_events[action] &
+								 InputDevice::c_sourceMask) == InputDevice::c_sourceJoystickAxisButton) {
+								axisButtons = TRUE;
+							}
+						}
+						if (axisButtons) {
 							joystick->SetAxisButtonEventsEnabled(TRUE);
 						}
 

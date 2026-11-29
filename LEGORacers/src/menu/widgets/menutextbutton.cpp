@@ -195,6 +195,16 @@ void MenuTextButton::SetTextScale(LegoFloat p_scale)
 }
 
 // [library:config] See the header.
+void MenuTextButton::FitTextRight(LegoS32 p_right)
+{
+	LegoS32 left = m_rect.m_left + m_label.GetRect()->m_left;
+	LegoS32 width = m_label.GetRect()->m_right - m_label.GetRect()->m_left;
+	if (width > 0 && left + width > p_right && p_right > left + 16) {
+		SetTextScale(static_cast<LegoFloat>(p_right - left) / static_cast<LegoFloat>(width));
+	}
+}
+
+// [library:config] See the header.
 static GolFont* s_backFont = NULL;
 
 // Buttons that answer Esc (every back, cancel and finish button) all read BACK (ESC).

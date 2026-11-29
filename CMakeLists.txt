@@ -57,6 +57,7 @@ if (MINGW)
 endif()
 
 option(RACERS_BUILD_APP "Build LEGORacers application" ON)
+option(RACERS_BUILD_TESTS "Build the unit tests (ctest)" ON)
 option(RACERS_ASAN "Enable Address Sanitizer" OFF)
 option(RACERS_UBSAN "Enable Undefined Behavior Sanitizer" OFF)
 option(RACERS_WERROR "Treat warnings as errors" OFF)
@@ -209,6 +210,29 @@ if (RACERS_BUILD_APP)
     set_property(SOURCE LEGORacers/racers.rc APPEND PROPERTY OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/LEGORacers/resources/racers.ico")
   endif()
   set_property(TARGET legoracers PROPERTY OUTPUT_NAME "LEGORacers")
+
+  # Unit tests for the port's own controls code (tests/README.md). The scripted in-game
+  # binding tests (tests/controls/binding_e2e.py) need a game installation and run separately.
+  if (RACERS_BUILD_TESTS AND NOT EMSCRIPTEN)
+    enable_testing()
+    add_executable(racers_controls_tests
+      tests/controls/test_coopcontrols.cpp
+      LEGORacers/src/app/coopcontrols.cpp
+    )
+    target_compile_definitions(racers_controls_tests PRIVATE BUILDING_LEGORACERS DIRECTINPUT_VERSION=0x500)
+    target_include_directories(racers_controls_tests PRIVATE
+      "${PROJECT_SOURCE_DIR}/LEGORacers/include"
+      "${PROJECT_SOURCE_DIR}/LEGORacers"
+      "${PROJECT_SOURCE_DIR}/common/include"
+      "${PROJECT_SOURCE_DIR}/util"
+      "${PROJECT_SOURCE_DIR}/GolDP/include"
+    )
+    target_link_libraries(racers_controls_tests PRIVATE miniwin SDL3::SDL3)
+    if (CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+      target_compile_options(racers_controls_tests PRIVATE -include "${CMAKE_SOURCE_DIR}/util/compat.h")
+    endif()
+    add_test(NAME controls COMMAND racers_controls_tests)
+  endif()
 
   if (EMSCRIPTEN)
     # Web build: stream game data (WASMFS fetch) + persist saves (OPFS), emit an HTML shell
