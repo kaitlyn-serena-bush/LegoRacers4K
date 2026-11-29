@@ -230,15 +230,26 @@ LegoU32 SaveRecordList::Record::GetTrophy(undefined4 p_raceIndex) const
 	return (value >> shift) & 3;
 }
 
-static inline LegoBool32 StoreTrophy(SaveRecordList::Record* p_record, LegoU16 p_value, LegoU32 p_raceIndex, LegoU32 p_trophy)
+// Writes p_trophy into race p_raceIndex's two bits of the trophy word p_trophies and stores the word.
+// SetTrophy calls it from both of its success paths (the compiler merges the two copies back into one).
+// p_trophy comes back shifted into place and p_keepMask with the bits that were kept.
+static inline LegoBool32 StoreTrophy(
+	SaveRecordList::Record* p_record,
+	LegoU16 p_trophies,
+	LegoU32 p_raceIndex,
+	LegoU32& p_trophy,
+	LegoU16& p_keepMask
+)
 {
 	LegoU32 bitShift = p_raceIndex << 1;
-	LegoU16 mask = ~(3 << bitShift);
-	if (mask) {
+	p_trophy <<= bitShift;
+	p_keepMask = ~(3 << bitShift);
+	if (p_keepMask) {
 	}
-	p_value = static_cast<LegoU16>((p_value & mask) | (p_trophy << bitShift));
-	p_record->m_data[0x22b] = static_cast<LegoU8>(p_value);
-	p_record->m_data[0x22c] = static_cast<LegoU8>(p_value >> 8);
+
+	p_trophies = static_cast<LegoU16>((p_trophies & p_keepMask) | p_trophy);
+	p_record->m_data[0x22b] = static_cast<LegoU8>(p_trophies);
+	p_record->m_data[0x22c] = static_cast<LegoU8>(p_trophies >> 8);
 	p_record->MarkDirty();
 	return TRUE;
 }
@@ -250,21 +261,22 @@ LegoBool32 SaveRecordList::Record::SetTrophy(LegoU32 p_raceIndex, LegoU32 p_trop
 		return FALSE;
 	}
 
-	LegoU16 value = static_cast<LegoU16>((m_data[0x22c] << 8) + m_data[0x22b]);
+	LegoU16 keepMask = 0;
+	LegoU16 trophies = static_cast<LegoU16>((m_data[0x22c] << 8) + m_data[0x22b]);
 
-	LegoU16 existing = value;
+	LegoU16 existing = trophies;
 	LegoU16 shift = static_cast<LegoU16>(p_raceIndex);
 	shift <<= 1;
 	existing >>= shift;
 	existing &= 3;
 	if (!existing) {
-		return StoreTrophy(this, value, p_raceIndex, p_trophy);
+		return StoreTrophy(this, trophies, p_raceIndex, p_trophy, keepMask);
 	}
 	if (static_cast<LegoU16>(p_trophy) >= existing) {
 		return FALSE;
 	}
 
-	return StoreTrophy(this, value, p_raceIndex, p_trophy);
+	return StoreTrophy(this, trophies, p_raceIndex, p_trophy, keepMask);
 }
 
 // FUNCTION: LEGORACERS 0x0042b6d0
