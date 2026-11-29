@@ -50,28 +50,14 @@ extern LegoFloat g_cosineTable[1024];
 
 inline LegoFloat DotVectors(const GolVec3& p_left, const GolVec3& p_right)
 {
+	LegoFloat rightY = p_right.m_y;
 	LegoFloat result = p_left.m_z;
 	LegoFloat z = p_right.m_z;
 	result *= z;
 	LegoFloat y = p_left.m_y;
-	LegoFloat rightY = p_right.m_y;
 	y *= rightY;
 	LegoFloat x = p_left.m_x * p_right.m_x;
 	result = result + y + x;
-
-	return result;
-}
-
-inline LegoFloat DotVectorsZxy(const GolVec3& p_left, const GolVec3& p_right, const GolVec3& p_same)
-{
-	LegoFloat leftZ = p_left.m_z;
-	LegoFloat rightZ = p_right.m_z;
-	LegoFloat rightY = p_right.m_y;
-	LegoFloat leftY = p_left.m_y;
-	LegoFloat x = p_left.m_x * p_same.m_x;
-	LegoFloat y = rightY * leftY;
-	LegoFloat result = x + y;
-	result += leftZ * rightZ;
 
 	return result;
 }
@@ -1472,7 +1458,7 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 	LegoFloat impulseNumerator = -DotVectors(relativeVelocity, collisionNormal);
 	impulseNumerator *= (g_collisionRestitution + 1.0f);
 
-	LegoFloat collisionNormalLengthSquared = DotVectorsZxy(collisionNormal, collisionNormal, collisionNormal);
+	LegoFloat collisionNormalLengthSquared = DotVectors(collisionNormal, collisionNormal);
 	LegoFloat inverseMassTerm =GOL_MUL(((secondTarget->m_inverseMass + firstTarget->m_inverseMass)), collisionNormalLengthSquared);
 
 	SoundVector* contactPosition = reinterpret_cast<SoundVector*>(&collision->m_contactPoint);
