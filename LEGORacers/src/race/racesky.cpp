@@ -678,7 +678,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		for (s2 = 1; s2 <= p_params->m_segmentCount; s2++) {
 			triangle[0] = static_cast<LegoU8>(vertexCount - 1);
 			triangle[third] = static_cast<LegoU8>(s2 + first - 1);
-			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : triangle[third] + 1);
+			triangle[second] = static_cast<LegoU8>(s2 == p_params->m_segmentCount ? first : s2 + first);
 			if (p_params->m_absoluteIndexArray != NULL) {
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
