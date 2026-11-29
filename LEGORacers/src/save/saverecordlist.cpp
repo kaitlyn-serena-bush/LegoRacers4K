@@ -230,6 +230,19 @@ LegoU32 SaveRecordList::Record::GetTrophy(undefined4 p_raceIndex) const
 	return (value >> shift) & 3;
 }
 
+static inline LegoBool32 StoreTrophy(SaveRecordList::Record* p_record, LegoU16 p_value, LegoU32 p_raceIndex, LegoU32 p_trophy)
+{
+	LegoU32 bitShift = p_raceIndex << 1;
+	LegoU16 mask = ~(3 << bitShift);
+	if (mask) {
+	}
+	p_value = static_cast<LegoU16>((p_value & mask) | (p_trophy << bitShift));
+	p_record->m_data[0x22b] = static_cast<LegoU8>(p_value);
+	p_record->m_data[0x22c] = static_cast<LegoU8>(p_value >> 8);
+	p_record->MarkDirty();
+	return TRUE;
+}
+
 // FUNCTION: LEGORACERS 0x0042b640
 LegoBool32 SaveRecordList::Record::SetTrophy(LegoU32 p_raceIndex, LegoU32 p_trophy)
 {
@@ -244,17 +257,14 @@ LegoBool32 SaveRecordList::Record::SetTrophy(LegoU32 p_raceIndex, LegoU32 p_trop
 	shift <<= 1;
 	existing >>= shift;
 	existing &= 3;
-	if (existing && static_cast<LegoU16>(p_trophy) >= existing) {
+	if (!existing) {
+		return StoreTrophy(this, value, p_raceIndex, p_trophy);
+	}
+	if (static_cast<LegoU16>(p_trophy) >= existing) {
 		return FALSE;
 	}
 
-	LegoU32 bitShift = p_raceIndex << 1;
-	value = static_cast<LegoU16>((value & ~(3 << bitShift)) | (p_trophy << bitShift));
-	m_data[0x22b] = static_cast<LegoU8>(value);
-	m_data[0x22c] = static_cast<LegoU8>(value >> 8);
-	MarkDirty();
-
-	return TRUE;
+	return StoreTrophy(this, value, p_raceIndex, p_trophy);
 }
 
 // FUNCTION: LEGORACERS 0x0042b6d0
