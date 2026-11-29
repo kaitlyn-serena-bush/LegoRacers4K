@@ -59,6 +59,11 @@ struct MiniwinD3DDevice : public IDirect3DDevice3 {
 		int paletteVersion = p_surface->m_palette ? p_surface->m_palette->m_version : -1;
 		bool needsUpload = p_surface->m_backendTexture == 0 || p_surface->m_textureDirty ||
 						   p_surface->m_paletteVersion != paletteVersion;
+		// [library:hd] A variant set or cleared since the last check may change the picture shown.
+		if (p_surface->m_hd && p_surface->m_hdVariantGen != MiniwinHdVariantGeneration()) {
+			p_surface->m_hdVariantGen = MiniwinHdVariantGeneration();
+			needsUpload = needsUpload || MiniwinHdEffectiveFile(*p_surface->m_hd) != p_surface->m_hdShownFile;
+		}
 		if (!needsUpload) {
 			return p_surface->m_backendTexture;
 		}
@@ -72,8 +77,16 @@ struct MiniwinD3DDevice : public IDirect3DDevice3 {
 		bool hd = false;
 		// [library:hd] Preview scenery and champion parts are reloaded every time their
 		// screen opens; reuse the texture already uploaded for the same image and region.
+		std::shared_ptr<MiniwinHdBinding> hdBinding = p_surface->m_hd;
+		if (hdBinding) {
+			std::string file = MiniwinHdEffectiveFile(*hdBinding);
+			if (file != hdBinding->m_file) {
+				hdBinding = std::make_shared<MiniwinHdBinding>(*hdBinding);
+				hdBinding->m_file = file;
+			}
+		}
 		std::string shareKey;
-		if (p_surface->m_hd && MiniwinHdShareKey(*p_surface->m_hd, shareKey)) {
+		if (hdBinding && MiniwinHdShareKey(*hdBinding, shareKey)) {
 			auto shared = m_sharedHd.find(shareKey);
 			if (shared != m_sharedHd.end()) {
 				if (p_surface->m_backendTexture != 0 && p_surface->m_backendTexture != shared->second.m_id &&
@@ -86,16 +99,17 @@ struct MiniwinD3DDevice : public IDirect3DDevice3 {
 				p_surface->m_backendMipmaps = true;
 				p_surface->m_textureDirty = false;
 				p_surface->m_paletteVersion = paletteVersion;
+				p_surface->m_hdShownFile = hdBinding->m_file;
 				return p_surface->m_backendTexture;
 			}
 		}
 		if (m_sharedIds.count(p_surface->m_backendTexture)) {
 			p_surface->m_backendTexture = 0; // never overwrite a shared texture
 		}
-		if (p_surface->m_hd) {
+		if (hdBinding) {
 			int hdWidth = 0;
 			int hdHeight = 0;
-			if (MiniwinHdBuildPixels(*p_surface->m_hd, m_convertScratch, hdWidth, hdHeight)) {
+			if (MiniwinHdBuildPixels(*hdBinding, m_convertScratch, hdWidth, hdHeight)) {
 				width = hdWidth;
 				height = hdHeight;
 				mipmaps = true;
@@ -105,6 +119,7 @@ struct MiniwinD3DDevice : public IDirect3DDevice3 {
 				p_surface->m_hd.reset();
 			}
 		}
+		p_surface->m_hdShownFile = hd ? hdBinding->m_file : std::string();
 		if (!hd) {
 			m_convertScratch.resize((size_t) width * height * 4);
 			if (!p_surface->ConvertToRGBA(m_convertScratch.data())) {

@@ -3,10 +3,11 @@
 // Internal object model for the DirectDraw/Direct3D emulation.
 
 #include <SDL3/SDL.h>
+#include <memory>
 #include <miniwin/d3d.h>
 #include <miniwin/ddraw.h>
 #include <miniwin/miniwinapp.h>
-#include <memory>
+#include <string>
 
 struct MiniwinHdBinding;
 
@@ -78,7 +79,9 @@ struct MiniwinSurface : public IDirectDrawSurface {
 	int m_paletteVersion = -1;
 	// [library:hd] HD replacement sampled instead of m_pixels (see miniwin/hdtexture.h).
 	std::shared_ptr<MiniwinHdBinding> m_hd;
-	int m_backendWidth = 0; // size/mips the backend texture was created with
+	std::string m_hdShownFile; // the HD picture the backend texture holds (a variant's, maybe)
+	int m_hdVariantGen = -1;   // MiniwinHdVariantGeneration() when m_hdShownFile was last checked
+	int m_backendWidth = 0;    // size/mips the backend texture was created with
 	int m_backendHeight = 0;
 	bool m_backendMipmaps = false;
 };

@@ -7,6 +7,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 
+#include <miniwin/hdtexture.h>
 #include <miniwin/miniwinapp.h>
 #include <string.h>
 
@@ -121,6 +122,10 @@ LegoBool32 MainMenuScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 	m_garageButton.Select(5);
 	m_cursor->SetCursorEnabled(TRUE);
 
+	// [library:hd] LegoRacers4K: the title screen has its own backdrop picture
+	// (HD MENUDATA/TITLE/BACKDRP.png); the other menus keep MENUDATA/BACKDRP.png.
+	MiniwinHdSetVariant("MENUDATA/BACKDRP", "MENUDATA/TITLE/BACKDRP");
+
 	// [library:config] LegoRacers4K: the logo and the options sit at the left edge of the (wide)
 	// screen, with larger text at the same row spacing.
 	{
@@ -229,6 +234,7 @@ LegoBool32 MainMenuScreen::Destroy()
 		return TRUE;
 	}
 
+	MiniwinHdSetVariant("MENUDATA/BACKDRP", NULL); // [library:hd]
 	ClearCosmeticTable();
 	return MenuGameScreen::Destroy();
 }

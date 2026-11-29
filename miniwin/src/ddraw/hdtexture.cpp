@@ -821,6 +821,60 @@ bool MiniwinHdHasReplacement(const char* p_gamePath)
 	return !ResolveFile(KeyFromPath(p_gamePath)).empty();
 }
 
+namespace
+{
+const char c_variantGeneration[] = "miniwin.hd_variant_gen";
+
+std::string VariantProperty(const std::string& p_key)
+{
+	return "miniwin.hd_variant." + p_key;
+}
+
+// The replacement file of p_key's variant, or an empty string. Caller holds the state mutex.
+std::string VariantFile(const std::string& p_key)
+{
+	const char* variant = SDL_GetStringProperty(SDL_GetGlobalProperties(), VariantProperty(p_key).c_str(), "");
+	return variant && *variant ? ResolveFile(variant) : std::string();
+}
+} // namespace
+
+void MiniwinHdSetVariant(const char* p_gamePath, const char* p_variantPath)
+{
+	if (!p_gamePath || !*p_gamePath) {
+		return;
+	}
+	SDL_PropertiesID props = SDL_GetGlobalProperties();
+	std::string property = VariantProperty(KeyFromPath(p_gamePath));
+	std::string variant = p_variantPath && *p_variantPath ? KeyFromPath(p_variantPath) : std::string();
+	const char* current = SDL_GetStringProperty(props, property.c_str(), "");
+	if (variant == (current ? current : "")) {
+		return;
+	}
+	if (!variant.empty()) {
+		HdState& state = State();
+		std::lock_guard<std::mutex> lock(state.m_mutex);
+		EnsureIndexed();
+		QueuePrewarm(variant, ResolveFile(variant));
+	}
+	SDL_SetStringProperty(props, property.c_str(), variant.empty() ? nullptr : variant.c_str());
+	SDL_SetNumberProperty(props, c_variantGeneration, SDL_GetNumberProperty(props, c_variantGeneration, 0) + 1);
+}
+
+int MiniwinHdVariantGeneration()
+{
+	return (int) SDL_GetNumberProperty(SDL_GetGlobalProperties(), c_variantGeneration, 0);
+}
+
+std::string MiniwinHdEffectiveFile(const MiniwinHdBinding& p_binding)
+{
+	if (MiniwinHdVariantGeneration() == 0) {
+		return p_binding.m_file;
+	}
+	std::lock_guard<std::mutex> lock(State().m_mutex);
+	std::string file = VariantFile(p_binding.m_key);
+	return file.empty() ? p_binding.m_file : file;
+}
+
 bool MiniwinHdGetPictureSize(const char* p_gamePath, int* p_width, int* p_height)
 {
 	if (!p_gamePath || !*p_gamePath || !p_width || !p_height) {
@@ -836,7 +890,11 @@ bool MiniwinHdGetPictureSize(const char* p_gamePath, int* p_width, int* p_height
 		if (!state.m_enabled) {
 			return false;
 		}
-		file = ResolveFile(KeyFromPath(p_gamePath));
+		std::string key = KeyFromPath(p_gamePath);
+		file = VariantFile(key);
+		if (file.empty()) {
+			file = ResolveFile(key);
+		}
 	}
 	if (file.empty()) {
 		return false;

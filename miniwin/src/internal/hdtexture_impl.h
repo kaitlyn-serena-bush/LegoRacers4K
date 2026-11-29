@@ -14,6 +14,11 @@ struct MiniwinHdBinding {
 	std::vector<MiniwinHdBlit> m_blits; // empty: the single region in m_region
 };
 
+// Changes whenever a variant is set or cleared (see MiniwinHdSetVariant).
+int MiniwinHdVariantGeneration();
+// The picture to show for p_binding: its variant's replacement while one is set, else its own file.
+std::string MiniwinHdEffectiveFile(const MiniwinHdBinding& p_binding);
+
 // Builds the RGBA pixels the backend should sample for an HD-tagged surface.
 // Returns false when the replacement cannot be used (the original pixels are used).
 bool MiniwinHdBuildPixels(const MiniwinHdBinding& p_binding, std::vector<Uint8>& p_out, int& p_width, int& p_height);

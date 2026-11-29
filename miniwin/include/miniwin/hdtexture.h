@@ -53,6 +53,12 @@ struct MiniwinHdBlit {
 // (e.g. "GAMEDATA\\COMMON\\AD_CHST.BMP"). Case-insensitive; the extension is ignored.
 bool MiniwinHdHasReplacement(const char* p_gamePath);
 
+// Shows p_variantPath's replacement wherever p_gamePath's is drawn, until cleared with NULL (a
+// screen with its own version of a shared texture: the title screen's MENUDATA/TITLE/BACKDRP for
+// the menus' MENUDATA/BACKDRP). Nothing changes when the variant has no replacement. Both pictures
+// stay uploaded, so switching back and forth is instant after the first time.
+void MiniwinHdSetVariant(const char* p_gamePath, const char* p_variantPath);
+
 // Size in pixels of the replacement picture for p_gamePath. Returns false when HD is off or there
 // is no readable replacement.
 bool MiniwinHdGetPictureSize(const char* p_gamePath, int* p_width, int* p_height);
