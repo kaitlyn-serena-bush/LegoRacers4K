@@ -65,6 +65,11 @@ option(ENABLE_CLANG_TIDY "Enable clang-tidy")
 option(DOWNLOAD_DEPENDENCIES "Download dependencies" ON)
 set(RACERS_EMSCRIPTEN_HOST "" CACHE STRING "Host URL for Emscripten data streaming (e.g., https://example.com)")
 cmake_dependent_option(BUILD_SHARED_LIBS "Build goldp as a shared library" ON "NOT EMSCRIPTEN" OFF)
+# One self-contained game binary: GolDP's objects are linked straight into LEGORacers (no
+# GolDP.dll / libGolDP.so / .dylib), with common/ and miniwin compiled in once, so the exe and
+# the renderer share a single copy of every global (see the goldp note below). OFF restores the
+# original exe + shared-library split. The web build is always single-module.
+cmake_dependent_option(RACERS_SINGLE_EXE "Link GolDP into the LEGORacers executable" ON "NOT EMSCRIPTEN" ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}" CACHE PATH "Directory where to put executables and dll")
 
 if (NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
@@ -142,10 +147,10 @@ list(REMOVE_ITEM LEGORACERS_SOURCES "${CMAKE_SOURCE_DIR}/LEGORacers/src/app/guid
 # LEGORACERS 0x004146a0) and the dll (GolDP goltexturelist.cpp/golimage.cpp, GOLDP 0x1002b890).
 # On desktop each Win32 binary keeps its own copy; the web's single static module makes them
 # collide. The two LoadTextures bodies are functionally identical (the exe inlines the member
-# writes the dll performs through inline accessors), so drop the exe copy on the web and let
-# goldp's serve both callers. (A cleaner unification into common/ is blocked by the GolDP copy's
-# dependency on the 3D renderer classes.)
-if (EMSCRIPTEN)
+# writes the dll performs through inline accessors), so drop the exe copy on the web and in the
+# single-exe build and let goldp's serve both callers. (A cleaner unification into common/ is
+# blocked by the GolDP copy's dependency on the 3D renderer classes.)
+if (RACERS_SINGLE_EXE)
   list(REMOVE_ITEM LEGORACERS_SOURCES "${CMAKE_SOURCE_DIR}/LEGORacers/src/model/goltexturelist.cpp")
 endif()
 
@@ -159,8 +164,17 @@ endif()
 # resolving those symbols at the final link. The GolImport search-path round-trip that assumes
 # two separate globals is a no-op in racers (search paths are only ever populated by that
 # round-trip and start empty), so a single shared common/ is safe.
+#
+# The single-exe desktop build (RACERS_SINGLE_EXE) does the same: goldp becomes an OBJECT
+# library whose objects all go into LEGORacers, so any symbol defined on both sides is a link
+# error instead of a silent second copy. Checked when this was introduced: the only BUILDING_GOL
+# branches in common/ either pick the same behaviour as the exe's branch (GolAnimatedEntity::
+# Update, GolModelEntity texture scroll, GolBinParser token order, GolStream::BuildPathname) or
+# only exist on the dll side (g_fatalErrorMessage, SetGolImport, Clear/AddSearchPath).
 if (EMSCRIPTEN)
   add_library(goldp ${GOLDP_SOURCES})
+elseif (RACERS_SINGLE_EXE)
+  add_library(goldp OBJECT ${GOLDP_SOURCES})
 else()
   add_library(goldp ${GOLDP_SOURCES} ${COMMON_SOURCES})
 endif()
@@ -176,8 +190,12 @@ target_include_directories(goldp PUBLIC "${CMAKE_CURRENT_BINARY_DIR}" "${PROJECT
 set_property(TARGET goldp PROPERTY C_VISIBILITY_PRESET hidden)
 set_property(TARGET goldp PROPERTY CXX_VISIBILITY_PRESET hidden)
 target_link_libraries(goldp PRIVATE miniwin SDL3::SDL3)
-if (WIN32 AND BUILD_SHARED_LIBS)
+if (WIN32 AND BUILD_SHARED_LIBS AND NOT RACERS_SINGLE_EXE)
   target_sources(goldp PRIVATE GolDP/GolDP.def)
+endif()
+if (RACERS_SINGLE_EXE)
+  # No dllexport/dllimport decoration: GolEntry/GolExit are ordinary functions inside the exe.
+  target_compile_definitions(goldp PUBLIC GOLDP_STATIC_DEFINE)
 endif()
 set_property(TARGET goldp PROPERTY OUTPUT_NAME "GolDP")
 
@@ -210,6 +228,14 @@ if (RACERS_BUILD_APP)
     set_property(SOURCE LEGORacers/racers.rc APPEND PROPERTY OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/LEGORacers/resources/racers.ico")
   endif()
   set_property(TARGET legoracers PROPERTY OUTPUT_NAME "LEGORacers")
+
+  if (RACERS_SINGLE_EXE)
+    # common/ is compiled only here (goldp omits it). Define BUILDING_GOL alongside
+    # BUILDING_LEGORACERS so the single shared common/ copy contains every symbol both sides
+    # need (SetGolImport + CreateGolImport, GolStream::ClearSearchPaths, ...). No common/ class
+    # puts a member or vtable behind BUILDING_GOL, so class layouts are unchanged.
+    target_compile_definitions(legoracers PRIVATE BUILDING_GOL)
+  endif()
 
   # Unit tests for the port's own controls code (tests/README.md). The scripted in-game
   # binding tests (tests/controls/binding_e2e.py) need a game installation and run separately.
@@ -244,7 +270,6 @@ if (RACERS_BUILD_APP)
     # every symbol both sides need (SetGolImport + CreateGolImport, GolStream::ClearSearchPaths,
     # ...). No app/dll source branches on BUILDING_GOL and no common/ class puts a member or
     # vtable behind it, so class layouts are unchanged.
-    target_compile_definitions(legoracers PRIVATE BUILDING_GOL)
     target_compile_definitions(legoracers PRIVATE "RACERS_EMSCRIPTEN_HOST=\"${RACERS_EMSCRIPTEN_HOST}\"")
     set_property(TARGET legoracers PROPERTY SUFFIX ".html")
     target_link_options(legoracers PRIVATE "SHELL:--shell-file ${CMAKE_SOURCE_DIR}/LEGORacers/emscripten/shell.html")

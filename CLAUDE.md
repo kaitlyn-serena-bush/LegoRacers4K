@@ -17,6 +17,8 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build
 ```
 
+GolDP is linked into the game binary (`RACERS_SINGLE_EXE`, default ON): one `LEGORacers` exe with no GolDP DLL/.so/.dylib, and common/ and miniwin exist once, so the game and the renderer share every global (the old split had two miniwin copies; e.g. the HD index and font set were loaded twice on Windows). `-DRACERS_SINGLE_EXE=OFF` restores the shared library. The Windows build only needs SDL3.dll beside it.
+
 `DOWNLOAD_DEPENDENCIES=ON` (default) fetches SDL3 at a pinned release; with it OFF, a system SDL3 is found via `find_package`. A game installation (LEGO.JAM, `*.TUN`, Indeo 5 `*.AVI`) is required to run: `./build/LEGORacers --path <gamedir>`.
 
 ## Testing aids (environment variables)
