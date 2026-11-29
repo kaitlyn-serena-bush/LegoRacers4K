@@ -845,7 +845,7 @@ void CarBuildModel::EndModelWrite(GolModelBase* p_model)
 }
 
 // FUNCTION: LEGORACERS 0x0049a450
-LegoS16 CarBuildModel::EmitPieceGeometry(
+void CarBuildModel::EmitPieceGeometry(
 	LegoPieceLibrary::PieceRecord* p_pieceRecord,
 	LegoS32 p_x,
 	LegoS32 p_y,
@@ -855,7 +855,6 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 	LegoU16 p_partIndex
 )
 {
-	LegoS32 result;
 	BuildPrimitive* primitive = NULL;
 	LegoFloat sourceX;
 	LegoFloat sourceY;
@@ -865,7 +864,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 	LegoBool32 hasTextureIndex = FALSE;
 	LegoBool32 hasNormalIndex = FALSE;
 
-	if ((result = m_buildPrimitiveCount) < c_buildPrimitiveCapacity) {
+	if (m_buildPrimitiveCount < c_buildPrimitiveCapacity) {
 		LegoS32 colorMaterialIndex = m_colorTable->GetMaterialIndexForColorRecord(p_colorRecordIndex);
 		LegoFloat xOrigin = static_cast<LegoFloat>(p_x);
 		LegoFloat yOrigin = static_cast<LegoFloat>(p_y);
@@ -1002,13 +1001,13 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 				}
 
 				if (m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
-					result = static_cast<LegoS16>(m_buildPrimitiveCount);
-					goto overflow;
+					m_buildStatus |= c_buildStatusOverflow;
+					return;
 				}
 				primitive->m_vertexIndices[3] = AddBuildVertex(&vertex);
 				if (++m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
-					result = static_cast<LegoS16>(m_buildPrimitiveCount);
-					goto overflow;
+					m_buildStatus |= c_buildStatusOverflow;
+					return;
 				}
 			}
 			else {
@@ -1132,20 +1131,18 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 				}
 
 				if (++m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
-					result = static_cast<LegoS16>(m_buildPrimitiveCount);
-					goto overflow;
+					m_buildStatus |= c_buildStatusOverflow;
+					return;
 				}
 			}
 
 			remaining--;
 		}
 
-		return static_cast<LegoS16>(remaining);
+		return;
 	}
 
-overflow:
 	m_buildStatus |= c_buildStatusOverflow;
-	return static_cast<LegoS16>(result);
 }
 
 // FUNCTION: LEGORACERS 0x0049ad00
@@ -1160,7 +1157,7 @@ void CarBuildModel::FindHighBasePiece()
 }
 
 // FUNCTION: LEGORACERS 0x0049ad30
-LegoS16 CarBuildModel::EmitCellGeometry(
+void CarBuildModel::EmitCellGeometry(
 	LegoS32 p_x,
 	LegoS32 p_y,
 	LegoS32 p_height,
@@ -1176,7 +1173,7 @@ LegoS16 CarBuildModel::EmitCellGeometry(
 		colorRecordIndex = p_colorRecordIndex;
 	}
 
-	return EmitPieceGeometry(m_highBasePiece, p_x, p_y, 0, p_height, colorRecordIndex, 0);
+	EmitPieceGeometry(m_highBasePiece, p_x, p_y, 0, p_height, colorRecordIndex, 0);
 }
 
 // FUNCTION: LEGORACERS 0x0049ad80
