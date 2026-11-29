@@ -67,6 +67,8 @@ void CarBuildScreen::Reset()
 	m_portPreviewIndex = -1;
 	m_portHistoryCount = 0;
 	m_portScale = 1.0f;
+	m_portShapeCount = 0;
+	m_portPendingPaint = -1;
 	CarModelScreenBase::Reset();
 }
 
@@ -882,6 +884,10 @@ LegoBool32 CarBuildScreen::Update(undefined4 p_elapsed)
 		else if (m_cursor && m_cursor->IsCursorEnabled()) {
 			PortUpdateHover(m_cursor->m_cursorX + m_cursor->m_originX, m_cursor->m_cursorY + m_cursor->m_originY);
 		}
+		if (m_portPendingPaint >= 0 && m_mode == c_modeBrowse) {
+			PortSetPieceColor(m_context->m_carBuildModel.GetPlacedPieceCount() - 1, m_portPendingPaint);
+			m_portPendingPaint = -1;
+		}
 		PortRefreshGrid();
 		m_portGrid.OnEvent(p_elapsed);
 	}
@@ -1197,7 +1203,7 @@ void CarBuildScreen::PortUndo()
 		&entry.m_partType
 	);
 	entry.m_paintIndex = -1;
-	if (UndoPiece()) {
+	if (PortUndoPiece()) {
 		if (m_portHistoryCount > 0) {
 			m_portHistoryCount--;
 		}
@@ -1234,13 +1240,10 @@ void CarBuildScreen::PortRedo()
 		m_soundGroupBinding->PlaySoundByIndex(0x16);
 		return;
 	}
-	CarPartCarousel* partCarousel = &m_partCarousel;
-	partCarousel->SelectPartByType(entry.m_partType);
-	partCarousel->SelectChoice(entry.m_record->m_pieceType, entry.m_colorRecordIndex);
-	m_categoryCarousel.SelectChild(&m_categoryIcons[m_context->m_partSet.GetSelectedEntry()->GetIndex()]);
-	m_partPlacement.SelectPieceChoice(partCarousel->GetChoiceIndex(partCarousel->GetSelectedIndex()));
+	LegoBool32 exact = PortSelectPiece(entry.m_partType, entry.m_record->m_pieceType, entry.m_colorRecordIndex);
 	m_partPlacement.PlaceAt(entry.m_x, entry.m_y, entry.m_rotation);
 	if (m_partPlacement.CommitPiece()) {
+		m_portPendingPaint = exact ? -1 : entry.m_colorRecordIndex; // a painted brick: paint it once down
 		m_portRedoCount--;
 		PortPushHistory(-1, 0, 0);
 		m_nextMode = c_modeBusy;
@@ -1288,7 +1291,7 @@ void CarBuildScreen::PortFollowMouse()
 }
 
 // Pads (all of them): stick / d-pad move the piece, A places, B undoes, Y redoes, X rotates,
-// LB / RB change the piece, LT / RT the brick set, the right stick turns the camera, Back / Start
+// LB / RB step bricks (or paints), LT / RT turn grid pages, the right stick turns the camera, Back / Start
 // finish.
 void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
 {
@@ -1371,11 +1374,12 @@ void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
 		if (pressed & (1u << SDL_GAMEPAD_BUTTON_LEFT_STICK)) {
 			PortSetTab(m_portTab == c_portTabBricks ? c_portTabPaint : c_portTabBricks);
 		}
-		if (pressed & (1u << 30)) {
-			m_categorySelector.OnPreviousPressed(0);
+		LegoS32 pages = (m_portShapeCount + BrickGrid::c_cells - 1) / BrickGrid::c_cells;
+		if ((pressed & (1u << 30)) && pages > 1) {
+			m_portPage = (m_portPage + pages - 1) % pages;
 		}
-		if (pressed & (1u << 31)) {
-			m_categorySelector.OnNextPressed(0);
+		if ((pressed & (1u << 31)) && pages > 1) {
+			m_portPage = (m_portPage + 1) % pages;
 		}
 	}
 	if (pressed & ((1u << SDL_GAMEPAD_BUTTON_BACK) | (1u << SDL_GAMEPAD_BUTTON_START))) {

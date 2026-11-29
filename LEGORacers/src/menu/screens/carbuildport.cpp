@@ -26,7 +26,7 @@ const LegoU32 c_cellLitFill = 0x29ffffff; // rgba(255,255,255,.16)
 const LegoU32 c_emptyFill = 0x2e000028;
 const LegoS32 c_cell = 46;
 const LegoS32 c_gap = 5;
-const LegoS32 c_gridTop = 112;
+const LegoS32 c_gridTop = 52;
 const LegoS32 c_columnCenter = 180;
 
 LegoBool32 Inside(const Rect& p_rect, LegoS32 p_x, LegoS32 p_y)
@@ -77,21 +77,140 @@ void Arrow(const Rect& p_rect, LegoS32 p_dir, LegoU32 p_color)
 }
 } // namespace
 
-LegoS32 CarBuildScreen::PortShapeChoice(LegoS32 p_shape, LegoS32 p_color)
+// Every piece type of every brick set the player has, once (the sets share some bricks).
+void CarBuildScreen::PortBuildShapes()
+{
+	CarPartSet* set = &m_context->m_partSet;
+	m_portShapeCount = 0;
+	for (LegoS32 e = 0; e < set->GetEntryCount() && e < c_partCategoryCount; e++) {
+		if (!m_partCategoryAvailable[e]) {
+			continue;
+		}
+		CarPartSet::Entry* entry = &set->GetEntries()[e];
+		LegoS32 indices[31];
+		entry->FUN_004513d0(&m_context->m_carBuildModel);
+		entry->FillChoiceIndices(indices, 0, 30);
+		for (LegoS32 k = 0; k < 30 && indices[k] >= 0; k++) {
+			LegoS32 type;
+			LegoS32 color;
+			entry->GetChoice(indices[k], &type, &color);
+			LegoS32 s = 0;
+			while (s < m_portShapeCount && m_portShapes[s].m_type != type) {
+				s++;
+			}
+			if (s == m_portShapeCount) {
+				if (m_portShapeCount == c_portMaxShapes) {
+					continue;
+				}
+				m_portShapes[s].m_type = type;
+				m_portShapes[s].m_count = 0;
+				m_portShapeCount++;
+			}
+			PortShape* shape = &m_portShapes[s];
+			LegoBool32 known = FALSE;
+			for (LegoS32 c = 0; c < shape->m_count; c++) {
+				if (shape->m_color[c] == color) {
+					known = TRUE;
+				}
+			}
+			if (!known && shape->m_count < c_portShapeChoices) {
+				shape->m_entry[shape->m_count] = static_cast<LegoU8>(e);
+				shape->m_color[shape->m_count] = static_cast<LegoU8>(color);
+				shape->m_count++;
+			}
+		}
+	}
+	m_portShapesPieceCount = m_context->m_carBuildModel.GetPlacedPieceCount();
+	m_portGridSignature = -1;
+}
+
+// The set and colour a shape is picked in: the paint colour when it comes in it, else its first.
+LegoBool32 CarBuildScreen::PortShapePick(LegoS32 p_shape, LegoS32 p_color, LegoS32* p_entry, LegoS32* p_pieceColor)
+{
+	if (p_shape < 0 || p_shape >= m_portShapeCount || m_portShapes[p_shape].m_count == 0) {
+		return FALSE;
+	}
+	PortShape* shape = &m_portShapes[p_shape];
+	LegoS32 pick = 0;
+	for (LegoS32 c = 0; c < shape->m_count; c++) {
+		if (shape->m_color[c] == p_color) {
+			pick = c;
+			break;
+		}
+	}
+	*p_entry = shape->m_entry[pick];
+	*p_pieceColor = shape->m_color[pick];
+	return shape->m_color[pick] == p_color;
+}
+
+// The shape of the piece being placed (-1: none).
+LegoS32 CarBuildScreen::PortSelectedShape()
 {
 	CarPartSet::Entry* entry = m_context->m_partSet.GetSelectedEntry();
-	if (!entry || p_shape < 0 || p_shape >= m_portShapeCount) {
+	if (!entry || m_partCarousel.GetItemCount() <= 0) {
 		return -1;
 	}
-	for (LegoS32 k = 0; k < m_partCarousel.GetItemCount() && k < 30; k++) {
-		LegoS32 type;
-		LegoS32 color;
-		entry->GetChoice(m_partCarousel.GetChoiceIndex(k), &type, &color);
-		if (type == m_portShapeType[p_shape] && (p_color < 0 || color == p_color)) {
-			return k;
+	LegoS32 type;
+	LegoS32 color;
+	entry->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &color);
+	for (LegoS32 i = 0; i < m_portShapeCount; i++) {
+		if (m_portShapes[i].m_type == type) {
+			return i;
 		}
 	}
 	return -1;
+}
+
+// Makes a piece of set p_partType the one being placed, in p_color when the set has it in that
+// colour (else the piece's first colour there). Unlike CarPartCarousel::SelectChoice it never
+// looks for a choice the set doesn't offer (painted bricks can be any colour).
+LegoBool32 CarBuildScreen::PortSelectPiece(LegoS32 p_partType, LegoS32 p_pieceType, LegoS32 p_color)
+{
+	CarPartCarousel* carousel = &m_partCarousel;
+	carousel->SelectPartByType(p_partType);
+	CarPartSet::Entry* entry = m_context->m_partSet.GetSelectedEntry();
+	if (!entry) {
+		return FALSE;
+	}
+	LegoS32 found = -1;
+	LegoBool32 exact = FALSE;
+	for (LegoS32 k = 0; k < carousel->GetItemCount() && k < 30; k++) {
+		LegoS32 type;
+		LegoS32 color;
+		entry->GetChoice(carousel->GetChoiceIndex(k), &type, &color);
+		if (type == p_pieceType && (found < 0 || color == p_color)) {
+			found = k;
+			exact = color == p_color;
+			if (exact) {
+				break;
+			}
+		}
+	}
+	if (found < 0) {
+		found = 0;
+	}
+	carousel->SetSelection(found);
+	m_categoryCarousel.SelectChild(&m_categoryIcons[entry->GetIndex()]);
+	m_partPlacement.SelectPieceChoice(carousel->GetChoiceIndex(found));
+	return exact;
+}
+
+// UndoPiece, choosing the removed piece with PortSelectPiece.
+LegoBool32 CarBuildScreen::PortUndoPiece()
+{
+	if (m_mode == c_modeBusy) {
+		return FALSE;
+	}
+	LegoS32 partType;
+	LegoS32 pieceType;
+	LegoS32 color;
+	m_partPlacement.UndoLastPiece(&partType, &pieceType, &color);
+	if (!partType) {
+		return FALSE;
+	}
+	PortSelectPiece(partType, pieceType, color);
+	m_nextMode = c_modeResetView;
+	return TRUE;
 }
 
 void CarBuildScreen::PortCreateColumn()
@@ -99,8 +218,9 @@ void CarBuildScreen::PortCreateColumn()
 	m_portTab = c_portTabBricks;
 	m_portPage = 0;
 	m_portShapeCount = 0;
-	m_portGridEntry = NULL;
+	m_portShapesPieceCount = -1;
 	m_portGridSignature = -1;
+	m_portPendingPaint = -1;
 	m_portHoverCell = -1;
 	m_portHoverTab = -1;
 	m_portHoverSwatch = -1;
@@ -108,6 +228,8 @@ void CarBuildScreen::PortCreateColumn()
 	m_portPreviewIndex = -1;
 	m_portPreviewOld = 0;
 	m_portHistoryCount = 0;
+	m_portRedoCount = 0;
+	m_portQueued = 0;
 	m_portPaintColor = 0;
 	CarPartSet::Entry* entry = m_context->m_partSet.GetSelectedEntry();
 	if (entry && m_partCarousel.GetItemCount() > 0) {
@@ -115,9 +237,12 @@ void CarBuildScreen::PortCreateColumn()
 		entry->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &m_portPaintColor);
 	}
 
-	// The old piece carousel stays (it keeps the selection) but is not shown.
+	// The old piece carousel stays (it keeps the selection) but is not shown; nor are the brick
+	// sets (the grid has every set's bricks).
 	m_pieceSelector.ClearFlags(2);
 	m_pieceSelector.Disable(0);
+	m_categorySelector.ClearFlags(2);
+	PortLayout::MoveTo(&m_categorySelector, -4000, -4000);
 
 	PortLayoutColumn();
 
@@ -206,14 +331,6 @@ void CarBuildScreen::PortLayoutColumn()
 		m_portSwatchRects[i] = R(c_columnCenter - 114 + column * 76 + 6, 62 + row * 72, 64, 60);
 	}
 
-	// The brick set slider at the top of the column.
-	const Rect* selector = m_categorySelector.GetRect();
-	PortLayout::MoveBy(
-		&m_categorySelector,
-		X(c_columnCenter) - ((selector->m_left + selector->m_right) >> 1),
-		Y(77) - ((selector->m_top + selector->m_bottom) >> 1)
-	);
-
 	// The build window: bigger, right of centre. Keep the frame's border around the view.
 	MenuWidget* frame = m_sceneView.GetFrame();
 	Rect frameRect = *frame->GetGlobalRect();
@@ -236,90 +353,54 @@ void CarBuildScreen::PortLayoutColumn()
 	}
 }
 
-// Rebuilds the shape list when the brick set, its choices or the paint colour change, and keeps
-// the lit / turning cell up to date.
+// Remakes the shape list when the placed bricks change (the sets' choices depend on them),
+// refills the cells when it, the page or the paint colour change, and keeps the lit cell.
 void CarBuildScreen::PortRefreshGrid()
 {
 	if (!m_portGrid.IsCreated()) {
 		return;
 	}
-	CarPartSet::Entry* entry = m_context->m_partSet.GetSelectedEntry();
-	LegoS32 count = entry ? m_partCarousel.GetItemCount() : 0;
-	if (count > 30) {
-		count = 30;
+	if (m_mode == c_modeBrowse && m_portShapesPieceCount != m_context->m_carBuildModel.GetPlacedPieceCount()) {
+		PortBuildShapes();
 	}
-	LegoS32 signature = count * 131 + m_portPaintColor * 7 + m_portPage * 1009;
-	for (LegoS32 k = 0; k < count; k++) {
-		signature = signature * 31 + m_partCarousel.GetChoiceIndex(k);
+	LegoS32 pages = (m_portShapeCount + BrickGrid::c_cells - 1) / BrickGrid::c_cells;
+	if (m_portPage >= pages) {
+		m_portPage = pages > 0 ? pages - 1 : 0;
 	}
-	if (entry != m_portGridEntry || signature != m_portGridSignature) {
-		if (entry != m_portGridEntry) {
-			m_portPage = 0;
-		}
-		m_portGridEntry = entry;
-		m_portShapeCount = 0;
-		for (LegoS32 k = 0; k < count; k++) {
-			LegoS32 type;
-			LegoS32 color;
-			entry->GetChoice(m_partCarousel.GetChoiceIndex(k), &type, &color);
-			LegoS32 s = 0;
-			while (s < m_portShapeCount && m_portShapeType[s] != type) {
-				s++;
-			}
-			if (s == m_portShapeCount && m_portShapeCount < c_portMaxShapes) {
-				m_portShapeType[m_portShapeCount++] = type;
-			}
-		}
-		LegoS32 pages = (m_portShapeCount + BrickGrid::c_cells - 1) / BrickGrid::c_cells;
-		if (m_portPage >= pages) {
-			m_portPage = pages > 0 ? pages - 1 : 0;
-		}
+	LegoS32 signature = m_portShapeCount * 131 + m_portPaintColor * 7 + m_portPage * 1009;
+	if (signature != m_portGridSignature) {
+		m_portGridSignature = signature;
 		for (LegoS32 i = 0; i < BrickGrid::c_cells; i++) {
 			LegoS32 shape = m_portPage * BrickGrid::c_cells + i;
-			if (shape >= m_portShapeCount) {
-				m_portGrid.SetCell(i, -1, 0, FALSE);
-				continue;
-			}
-			LegoBool32 dimmed = PortShapeChoice(shape, m_portPaintColor) < 0;
-			m_portGrid.SetCell(i, m_portShapeType[shape], m_portPaintColor, dimmed);
-		}
-		signature = count * 131 + m_portPaintColor * 7 + m_portPage * 1009;
-		for (LegoS32 k = 0; k < count; k++) {
-			signature = signature * 31 + m_partCarousel.GetChoiceIndex(k);
-		}
-		m_portGridSignature = signature;
-	}
-
-	// New bricks come in the paint colour, also after the brick set changes.
-	if (entry && count > 0 && m_mode == c_modeBrowse) {
-		LegoS32 type;
-		LegoS32 color;
-		entry->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &color);
-		if (color != m_portPaintColor) {
-			for (LegoS32 k = 0; k < count; k++) {
-				LegoS32 t;
-				LegoS32 c;
-				entry->GetChoice(m_partCarousel.GetChoiceIndex(k), &t, &c);
-				if (t == type && c == m_portPaintColor) {
-					m_partCarousel.SetSelection(k);
-					m_partPlacement.SelectPieceChoice(m_partCarousel.GetChoiceIndex(k));
-					break;
+			LegoS32 entry;
+			LegoS32 color;
+			if (!PortShapePick(shape, m_portPaintColor, &entry, &color)) {
+				if (shape >= m_portShapeCount) {
+					m_portGrid.SetCell(i, -1, 0, FALSE);
+					continue;
 				}
 			}
+			m_portGrid.SetCell(i, m_portShapes[shape].m_type, color, FALSE);
+		}
+	}
+
+	// New bricks come in the paint colour when the piece comes in it.
+	LegoS32 selected = PortSelectedShape();
+	if (selected >= 0 && m_mode == c_modeBrowse) {
+		CarPartSet::Entry* current = m_context->m_partSet.GetSelectedEntry();
+		LegoS32 type;
+		LegoS32 color;
+		current->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &color);
+		LegoS32 entry;
+		LegoS32 pickColor;
+		if (color != m_portPaintColor && PortShapePick(selected, m_portPaintColor, &entry, &pickColor)) {
+			PortSelectPiece(m_context->m_partSet.GetEntries()[entry].GetPieceType(), type, pickColor);
 		}
 	}
 
 	LegoS32 lit = m_portHoverCell;
-	if (lit < 0 && entry && count > 0) {
-		LegoS32 type;
-		LegoS32 color;
-		entry->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &color);
-		for (LegoS32 i = 0; i < BrickGrid::c_cells; i++) {
-			LegoS32 shape = m_portPage * BrickGrid::c_cells + i;
-			if (shape < m_portShapeCount && m_portShapeType[shape] == type) {
-				lit = i;
-			}
-		}
+	if (lit < 0 && selected >= 0 && selected / BrickGrid::c_cells == m_portPage) {
+		lit = selected % BrickGrid::c_cells;
 	}
 	m_portGrid.SetSpinning(lit);
 }
@@ -330,15 +411,13 @@ void CarBuildScreen::PortSelectCell(LegoS32 p_cell)
 		return;
 	}
 	LegoS32 shape = m_portPage * BrickGrid::c_cells + p_cell;
-	LegoS32 k = PortShapeChoice(shape, m_portPaintColor);
-	if (k < 0) {
-		k = PortShapeChoice(shape, -1); // not in the paint colour: its own colour
-	}
-	if (k < 0) {
+	LegoS32 entry;
+	LegoS32 color;
+	PortShapePick(shape, m_portPaintColor, &entry, &color);
+	if (shape >= m_portShapeCount) {
 		return;
 	}
-	m_partCarousel.SetSelection(k);
-	m_partPlacement.SelectPieceChoice(m_partCarousel.GetChoiceIndex(k));
+	PortSelectPiece(m_context->m_partSet.GetEntries()[entry].GetPieceType(), m_portShapes[shape].m_type, color);
 	m_soundGroupBinding->PlaySoundByIndex(0x10);
 }
 
@@ -348,13 +427,9 @@ void CarBuildScreen::PortStepCell(LegoS32 p_delta)
 	if (m_portShapeCount == 0) {
 		return;
 	}
-	CarPartSet::Entry* entry = m_context->m_partSet.GetSelectedEntry();
-	LegoS32 type;
-	LegoS32 color;
-	entry->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &color);
-	LegoS32 shape = 0;
-	while (shape < m_portShapeCount && m_portShapeType[shape] != type) {
-		shape++;
+	LegoS32 shape = PortSelectedShape();
+	if (shape < 0) {
+		shape = 0;
 	}
 	shape = (shape + p_delta + m_portShapeCount) % m_portShapeCount;
 	m_portPage = shape / BrickGrid::c_cells;
@@ -371,35 +446,13 @@ void CarBuildScreen::PortSetTab(LegoS32 p_tab)
 	PortClearPaintPreview();
 	LegoBool32 paint = p_tab == c_portTabPaint;
 	m_partPlacement.SetPieceHidden(paint);
-	if (paint) {
-		m_categorySelector.ClearFlags(2);
-	}
-	else {
-		m_categorySelector.SetFlags(2);
-	}
 	m_soundGroupBinding->PlaySoundByIndex(6);
 }
 
 // New bricks come in the paint colour: the selected shape follows it when it comes in it.
 void CarBuildScreen::PortSetPaintColor(LegoS32 p_color)
 {
-	m_portPaintColor = p_color;
-	CarPartSet::Entry* entry = m_context->m_partSet.GetSelectedEntry();
-	if (entry && m_partCarousel.GetItemCount() > 0 && m_mode != c_modeBusy) {
-		LegoS32 type;
-		LegoS32 color;
-		entry->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &color);
-		for (LegoS32 k = 0; k < m_partCarousel.GetItemCount() && k < 30; k++) {
-			LegoS32 t;
-			LegoS32 c;
-			entry->GetChoice(m_partCarousel.GetChoiceIndex(k), &t, &c);
-			if (t == type && c == p_color) {
-				m_partCarousel.SetSelection(k);
-				m_partPlacement.SelectPieceChoice(m_partCarousel.GetChoiceIndex(k));
-				break;
-			}
-		}
-	}
+	m_portPaintColor = p_color; // the piece follows in PortRefreshGrid
 	m_soundGroupBinding->PlaySoundByIndex(6);
 	PortClearPaintPreview(); // the next hover shows it in the new colour
 }
@@ -607,19 +660,8 @@ void CarBuildScreen::PortDrawColumn()
 	}
 
 	// Grid cells, then the pieces over them.
-	LegoS32 selected = -1;
-	CarPartSet::Entry* entry = m_context->m_partSet.GetSelectedEntry();
-	if (entry && m_partCarousel.GetItemCount() > 0) {
-		LegoS32 type;
-		LegoS32 color;
-		entry->GetChoice(m_partCarousel.GetChoiceIndex(m_partCarousel.GetSelectedIndex()), &type, &color);
-		for (LegoS32 i = 0; i < BrickGrid::c_cells; i++) {
-			LegoS32 shape = m_portPage * BrickGrid::c_cells + i;
-			if (shape < m_portShapeCount && m_portShapeType[shape] == type) {
-				selected = i;
-			}
-		}
-	}
+	LegoS32 selected = PortSelectedShape();
+	selected = selected >= 0 && selected / BrickGrid::c_cells == m_portPage ? selected % BrickGrid::c_cells : -1;
 	for (LegoS32 i = 0; i < BrickGrid::c_cells; i++) {
 		const Rect& rect = m_portCellRects[i];
 		if (m_portPage * BrickGrid::c_cells + i >= m_portShapeCount) {

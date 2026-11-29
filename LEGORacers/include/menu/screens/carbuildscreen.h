@@ -155,7 +155,8 @@ protected:
 		c_portTabBricks = 0,
 		c_portTabPaint = 1,
 		c_portColors = 10,
-		c_portMaxShapes = 30 * 4,
+		c_portMaxShapes = 200,
+		c_portShapeChoices = 24,
 		c_portHistoryMax = 128
 	};
 	struct PortAction {
@@ -176,7 +177,11 @@ protected:
 	void PortSetPieceColor(LegoS32 p_index, LegoS32 p_color);
 	void PortClearPaintPreview();
 	void PortPushHistory(LegoS32 p_paintIndex, LegoS32 p_oldColor, LegoS32 p_newColor);
-	LegoS32 PortShapeChoice(LegoS32 p_shape, LegoS32 p_color);
+	void PortBuildShapes();
+	LegoBool32 PortShapePick(LegoS32 p_shape, LegoS32 p_color, LegoS32* p_entry, LegoS32* p_pieceColor);
+	LegoS32 PortSelectedShape();
+	LegoBool32 PortSelectPiece(LegoS32 p_partType, LegoS32 p_pieceType, LegoS32 p_color);
+	LegoBool32 PortUndoPiece();
 	void PortDrawColumn();
 
 	BrickGrid m_portGrid;
@@ -190,9 +195,18 @@ protected:
 	LegoS32 m_portPaintColor;
 	LegoS32 m_portPage;
 	LegoS32 m_portShapeCount;
-	LegoS32 m_portShapeType[c_portMaxShapes];
-	CarPartSet::Entry* m_portGridEntry;
+	// One cell per piece type over every brick set (patterned pieces are their own types); each
+	// lists the sets and colours it comes in.
+	struct PortShape {
+		LegoS32 m_type;
+		LegoS32 m_count;
+		LegoU8 m_entry[c_portShapeChoices];
+		LegoU8 m_color[c_portShapeChoices];
+	};
+	PortShape m_portShapes[c_portMaxShapes];
+	LegoS32 m_portShapesPieceCount; // placed pieces when the list was made (-1: make it again)
 	LegoS32 m_portGridSignature;
+	LegoS32 m_portPendingPaint; // a redone brick lands, then gets this colour (-1: none)
 	LegoS32 m_portHoverCell;
 	LegoS32 m_portHoverTab;
 	LegoS32 m_portHoverSwatch;
