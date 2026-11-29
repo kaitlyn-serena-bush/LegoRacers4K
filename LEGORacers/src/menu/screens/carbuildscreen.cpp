@@ -62,6 +62,7 @@ void CarBuildScreen::Reset()
 	m_portPadRepeatMs = 0;
 	m_portPadCamera = FALSE;
 	m_portCtrl = FALSE;
+	m_portQueued = 0;
 	CarModelScreenBase::Reset();
 }
 
@@ -579,7 +580,11 @@ LegoBool32 CarBuildScreen::HandleKeyDown(
 	undefined4 p_cursorY
 )
 {
-	if (m_mode != c_modeBusy && !m_navPending) { // [library:input]
+	// [library:input] Ctrl+Z / Ctrl+Y also come during an animation (they wait for it to end).
+	LegoU32 keyLow = p_event->m_keyCode & 0xff;
+	LegoBool32 undoKey = (p_event->m_keyCode & InputDevice::c_sourceMask) == InputDevice::c_sourceKeyboard &&
+						 (keyLow == 0x1d || keyLow == 0x9d || keyLow == 0x2c || keyLow == 0x15);
+	if ((m_mode != c_modeBusy || undoKey) && !m_navPending) {
 		LegoS32 handled = HandlePortKey(p_source, p_event, p_cursorX, p_cursorY);
 		if (handled >= 0) {
 			return handled;
@@ -865,6 +870,16 @@ LegoBool32 CarBuildScreen::Update(undefined4 p_elapsed)
 	g_menuRawInput = m_dialog->GetOpenCount() == 0;
 	PortFollowMouse();
 	PortUpdatePads(p_elapsed);
+	if (m_portQueued && m_mode == c_modeBrowse && !m_navPending) {
+		LegoS32 queued = m_portQueued;
+		m_portQueued = 0;
+		if (queued == c_portQueuedUndo) {
+			PortUndo();
+		}
+		else {
+			PortRedo();
+		}
+	}
 
 	if (p_elapsed >= m_doubleClickMs) {
 		m_doubleClickMs = 0;
@@ -1092,7 +1107,11 @@ void CarBuildScreen::PortUndo()
 {
 	CarBuildModel* model = &m_context->m_carBuildModel;
 	LegoS32 count = model->GetPlacedPieceCount();
-	if (count <= 1 || m_mode == c_modeBusy) {
+	if (m_mode == c_modeBusy && count > 1) {
+		m_portQueued = c_portQueuedUndo; // when the current animation ends
+		return;
+	}
+	if (count <= 1) {
 		m_soundGroupBinding->PlaySoundByIndex(18);
 		return;
 	}
@@ -1118,36 +1137,29 @@ void CarBuildScreen::PortUndo()
 	}
 }
 
+// Puts the last undone brick back the way placing does (the same pick, the same drop).
 void CarBuildScreen::PortRedo()
 {
-	if (m_portRedoCount == 0 || m_mode == c_modeBusy) {
+	if (m_portRedoCount == 0) {
 		m_soundGroupBinding->PlaySoundByIndex(18);
 		return;
 	}
-	RedoEntry& entry = m_portRedo[--m_portRedoCount];
-	CarBuildModel* model = &m_context->m_carBuildModel;
-	model->PlacePiece(
-		entry.m_record,
-		entry.m_x,
-		entry.m_y,
-		entry.m_rotation,
-		entry.m_colorRecordIndex,
-		entry.m_partType
-	);
-	model->UpdateOffset(TRUE);
-	model->RebuildModel(1, 127);
-	if (model->GetBuildStatus()) {
-		model->RemoveLastPiece();
-		model->UpdateOffset(TRUE);
-		model->RebuildModel(1, 127);
-		m_portRedoCount = 0;
-		ShowPlacementError();
+	if (m_mode == c_modeBusy) {
+		m_portQueued = c_portQueuedRedo; // when the current animation ends
 		return;
 	}
-	m_context->m_saveSystem.GetActiveRecord().MarkCarModified();
-	m_soundGroupBinding->PlaySoundByIndex(10);
-	m_carouselAction = 4;
-	OnCarouselSettled(&m_sceneView); // the piece counts and the piece on the cursor
+	RedoEntry entry = m_portRedo[m_portRedoCount - 1];
+	CarPartCarousel* partCarousel = &m_partCarousel;
+	partCarousel->SelectPartByType(entry.m_partType);
+	partCarousel->SelectChoice(entry.m_record->m_pieceType, entry.m_colorRecordIndex);
+	m_categoryCarousel.SelectChild(&m_categoryIcons[m_context->m_partSet.GetSelectedEntry()->GetIndex()]);
+	m_partPlacement.SelectPieceChoice(partCarousel->GetChoiceIndex(partCarousel->GetSelectedIndex()));
+	m_partPlacement.PlaceAt(entry.m_x, entry.m_y, entry.m_rotation);
+	if (m_partPlacement.CommitPiece()) {
+		m_portRedoCount--;
+		m_nextMode = c_modeBusy;
+		m_carouselAction = 4;
+	}
 }
 
 void CarBuildScreen::PortRotate(LegoS32 p_turns)

@@ -47,6 +47,9 @@ extern const LegoFloat g_carPartCameraMaxDistance = 8.5f;
 // GLOBAL: LEGORACERS 0x004b2ed4
 extern const LegoFloat g_carPartHoverHeight = 1.2f;
 
+// [library:config] LegoRacers4K: placing and removing bricks animate this many times faster.
+static const LegoS32 c_portBuildAnimSpeed = 5;
+
 // GLOBAL: LEGORACERS 0x004b2ed8
 LegoFloat g_pieceCommitHeight = 1.0f;
 
@@ -1311,7 +1314,7 @@ void CarModelScreenBase::CarPartPlacement::UpdateCommitFeedback(LegoS32 p_elapse
 		m_feedbackMs -= p_elapsed;
 	}
 
-	m_commitHeight -= p_elapsed * 0.01f;
+	m_commitHeight -= p_elapsed * 0.01f * c_portBuildAnimSpeed; // [library:config] faster drop
 	if (m_commitHeight < m_pieceRestHeight) {
 		m_feedbackMs = 0;
 		m_commitHeight = m_pieceRestHeight;
@@ -1331,7 +1334,7 @@ void CarModelScreenBase::CarPartPlacement::UpdateResetAnimation(LegoS32 p_elapse
 		m_feedbackMs -= p_elapsed;
 	}
 
-	m_commitHeight += p_elapsed * 0.006f;
+	m_commitHeight += p_elapsed * 0.006f * c_portBuildAnimSpeed; // [library:config] faster lift
 	if (m_commitHeight > g_pieceCommitHeight) {
 		m_feedbackMs = 0;
 		m_commitHeight = g_pieceCommitHeight;
@@ -1341,7 +1344,7 @@ void CarModelScreenBase::CarPartPlacement::UpdateResetAnimation(LegoS32 p_elapse
 // FUNCTION: LEGORACERS 0x004792d0
 void CarModelScreenBase::CarPartPlacement::BeginResetAnimation()
 {
-	m_feedbackMs = 2000;
+	m_feedbackMs = 2000 / c_portBuildAnimSpeed; // [library:config]
 	m_overlayVisible = 0;
 	m_animFlags |= 8;
 	m_commitHeight = m_pieceRestHeight;
@@ -1397,6 +1400,16 @@ void CarModelScreenBase::CarPartPlacement::GetViewPosition(GolVec3* p_dest, Lego
 	p_dest->m_x *= 1.25f;
 	p_dest->m_y *= 1.25f;
 	p_dest->m_z *= 1.25f;
+}
+
+// [library:input] LegoRacers4K: puts the piece at a grid position (redo puts a brick back).
+void CarModelScreenBase::CarPartPlacement::PlaceAt(LegoS32 p_x, LegoS32 p_y, LegoS32 p_rotation)
+{
+	m_placement.SetPlacement(p_x, p_y, p_rotation, 0);
+	m_context->m_carBuildModel.UpdateOffset(TRUE);
+	m_context->m_carBuildModel.RefreshOverlay(&m_placement, &m_pieceEntity);
+	m_pieceEntity.SetPosition(m_piecePosition);
+	m_previewDirty = 1;
 }
 
 // [library:input] LegoRacers4K: the piece goes where the mouse points. Each grid position's

@@ -138,6 +138,11 @@ protected:
 	LegoS32 m_portPadRepeatMs;
 	LegoBool32 m_portPadCamera; // the right stick turned the camera (snap when it lets go)
 	LegoBool32 m_portCtrl;      // a Ctrl key is held (from the game's own key events)
+	enum {
+		c_portQueuedUndo = 1,
+		c_portQueuedRedo = 2
+	};
+	LegoS32 m_portQueued; // undo / redo asked for during an animation
 
 	MenuHotspotButton m_movePad;  // 0x2b20
 	MenuHotspotButton m_viewPad;  // 0x2d48
