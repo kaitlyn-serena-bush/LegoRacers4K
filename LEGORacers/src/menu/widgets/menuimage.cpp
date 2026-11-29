@@ -4,6 +4,7 @@
 #include "render/gold3drenderdevice.h"
 #include "surface/golrendertarget.h"
 
+#include <miniwin/hdtexture.h>
 #include <miniwin/miniwinapp.h>
 
 DECOMP_SIZE_ASSERT(MenuImage, 0x5c)
@@ -75,6 +76,42 @@ MenuWidget* MenuImage::DrawSelf(Rect* p_rect, Rect* p_arg)
 		p_arg = &widenedArg;
 	}
 
+	const GolRenderTarget* target = m_renderer->GetRenderTargetInfo();
+	LegoBool32 fullScreen = m_rect.m_left == 0 && m_rect.m_top == 0 &&
+							m_rect.m_right == static_cast<LegoS32>(target->GetWidth()) &&
+							m_rect.m_bottom == static_cast<LegoS32>(target->GetHeight());
+
+	// [library:hd] A full-screen backdrop whose HD picture is wider than 4:3 (MENUDATA/BACKDRP) is
+	// drawn whole at its own shape over the canvas (the 640x480 area and the widescreen sides),
+	// centred, scaled to the canvas height (or its width on a screen wider than the picture).
+	int pictureWidth = 0;
+	int pictureHeight = 0;
+	if (fullScreen && MiniwinHdGetPictureSize("MENUDATA/BACKDRP", &pictureWidth, &pictureHeight) &&
+		pictureWidth * 3 > pictureHeight * 4) {
+		LegoS32 wideExtra = MiniwinGetWideExtra();
+		LegoS32 canvasWidth = m_rect.m_right + 2 * wideExtra;
+		LegoS32 height = m_rect.m_bottom;
+		LegoS32 width = height * pictureWidth / pictureHeight;
+		if (width < canvasWidth) {
+			width = canvasWidth;
+			height = width * pictureHeight / pictureWidth;
+		}
+		Rect dest;
+		dest.m_left = (m_rect.m_right - width) / 2;
+		dest.m_right = dest.m_left + width;
+		dest.m_top = (m_rect.m_bottom - height) / 2;
+		dest.m_bottom = dest.m_top + height;
+		Rect source;
+		source.m_top = 0;
+		source.m_left = 0;
+		source.m_right = m_image->GetWidth();
+		source.m_bottom = m_image->GetHeight();
+		DrawImage(&dest, &source, m_image);
+		m_rect = savedOwn;
+		m_offsetX = savedOffset;
+		return NULL;
+	}
+
 	Rect sourceRect;
 	sourceRect.m_top = 0;
 	sourceRect.m_left = 0;
@@ -89,10 +126,7 @@ MenuWidget* MenuImage::DrawSelf(Rect* p_rect, Rect* p_arg)
 	// The backdrop is seamlessly tileable, so each side wraps around to the opposite
 	// edge of the image and the stud grid and shading continue without a seam.
 	LegoS32 wideExtra = MiniwinGetWideExtra();
-	const GolRenderTarget* target = m_renderer->GetRenderTargetInfo();
-	if (wideExtra > 0 && m_rect.m_left == 0 && m_rect.m_top == 0 &&
-		m_rect.m_right == static_cast<LegoS32>(target->GetWidth()) &&
-		m_rect.m_bottom == static_cast<LegoS32>(target->GetHeight())) {
+	if (wideExtra > 0 && fullScreen) {
 		LegoS32 imageWidth = m_image->GetWidth();
 		LegoS32 sourceExtra = wideExtra * imageWidth / m_rect.m_right;
 		Rect side;

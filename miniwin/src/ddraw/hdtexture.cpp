@@ -821,6 +821,55 @@ bool MiniwinHdHasReplacement(const char* p_gamePath)
 	return !ResolveFile(KeyFromPath(p_gamePath)).empty();
 }
 
+bool MiniwinHdGetPictureSize(const char* p_gamePath, int* p_width, int* p_height)
+{
+	if (!p_gamePath || !*p_gamePath || !p_width || !p_height) {
+		return false;
+	}
+	static std::mutex s_mutex;
+	static std::unordered_map<std::string, std::pair<int, int> > s_sizes; // by file; {0, 0} = unreadable
+	std::string file;
+	{
+		HdState& state = State();
+		std::lock_guard<std::mutex> lock(state.m_mutex);
+		EnsureIndexed();
+		if (!state.m_enabled) {
+			return false;
+		}
+		file = ResolveFile(KeyFromPath(p_gamePath));
+	}
+	if (file.empty()) {
+		return false;
+	}
+	std::lock_guard<std::mutex> lock(s_mutex);
+	auto found = s_sizes.find(file);
+	if (found == s_sizes.end()) {
+		std::pair<int, int> size(0, 0);
+		size_t fileSize = 0;
+		void* fileData = SDL_LoadFile(file.c_str(), &fileSize);
+		if (fileData) {
+			int channels = 0;
+			if (!stbi_info_from_memory(
+					(const stbi_uc*) fileData,
+					(int) fileSize,
+					&size.first,
+					&size.second,
+					&channels
+				)) {
+				size = std::pair<int, int>(0, 0);
+			}
+			SDL_free(fileData);
+		}
+		found = s_sizes.emplace(file, size).first;
+	}
+	if (found->second.first <= 0 || found->second.second <= 0) {
+		return false;
+	}
+	*p_width = found->second.first;
+	*p_height = found->second.second;
+	return true;
+}
+
 std::string RegionText(const MiniwinHdRegion& r)
 {
 	char buffer[160];

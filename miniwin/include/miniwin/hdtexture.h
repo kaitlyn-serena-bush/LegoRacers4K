@@ -53,6 +53,10 @@ struct MiniwinHdBlit {
 // (e.g. "GAMEDATA\\COMMON\\AD_CHST.BMP"). Case-insensitive; the extension is ignored.
 bool MiniwinHdHasReplacement(const char* p_gamePath);
 
+// Size in pixels of the replacement picture for p_gamePath. Returns false when HD is off or there
+// is no readable replacement.
+bool MiniwinHdGetPictureSize(const char* p_gamePath, int* p_width, int* p_height);
+
 // Tags p_surface with the replacement for p_gamePath. Returns false (and leaves the
 // surface untouched) when there is no usable replacement.
 bool MiniwinHdAttach(IDirectDrawSurface* p_surface, const char* p_gamePath, const MiniwinHdRegion& p_region);
