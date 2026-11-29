@@ -201,10 +201,9 @@ void SpatialSoundInstance::UpdateSpatialFromNode(SoundNode* p_node)
 				direction.m_z = relativePosition.m_z;
 				double velocity = relativeVelocity.m_z;
 				velocity *= (direction.m_z *= inverseDistance);
-				double dotY = relativeVelocity.m_y;
-				dotY *= direction.m_y;
-				velocity += dotY;
-				velocity += relativeVelocity.m_x * direction.m_x;
+				double dotY = direction.m_y;
+				dotY *= relativeVelocity.m_y;
+				velocity = velocity + dotY + relativeVelocity.m_x * direction.m_x;
 				velocity = velocity > (p_node->m_maxVelocity) ? p_node->m_maxVelocity : velocity;
 
 				m_spatialFrequencyScale = ((m_frequencyScale * p_node->m_soundSpeed)) / (p_node->m_soundSpeed - velocity);
