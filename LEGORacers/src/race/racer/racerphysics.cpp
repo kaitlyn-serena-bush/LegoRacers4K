@@ -22,7 +22,7 @@ extern const LegoFloat g_surfaceSoundMinDistance;
 RacerPhysics::RouteCursorInstance RacerPhysics::g_routeProbeCursor;
 
 // GLOBAL: LEGORACERS 0x004c48e0
-GolMatrix3 g_routeProbeOrientation;
+GolMatrix34 RacerPhysics::g_routeProbeOrientation;
 
 // GLOBAL: LEGORACERS 0x004b0430
 extern const LegoFloat g_surfaceSoundMinDistance = 30.0f;
@@ -883,16 +883,16 @@ void RacerPhysics::UpdateRouteSlideBank()
 	GolQuat rotation = m_routeCursor.m_rotation;
 	GolMath::QuatToMatrix3(&rotation, &g_routeProbeOrientation.m_m[0][0]);
 
-	GolVec3 currentDirection = g_routeProbeOrientation.m_rows[1];
+	GolVec3 currentDirection = g_routeProbeOrientation.m_orientation.m_rows[1];
 	g_routeProbeCursor = m_routeCursor;
 	g_routeProbeCursor.Advance(500.0f);
 
 	rotation = g_routeProbeCursor.m_rotation;
 	GolMath::QuatToMatrix3(&rotation, &g_routeProbeOrientation.m_m[0][0]);
 
-	LegoFloat dot = g_routeProbeOrientation.m_rows[0].m_z * currentDirection.m_z;
-	dot += g_routeProbeOrientation.m_rows[0].m_y * currentDirection.m_y;
-	dot += g_routeProbeOrientation.m_rows[0].m_x * currentDirection.m_x;
+	LegoFloat dot = g_routeProbeOrientation.m_orientation.m_rows[0].m_z * currentDirection.m_z;
+	dot += g_routeProbeOrientation.m_orientation.m_rows[0].m_y * currentDirection.m_y;
+	dot += g_routeProbeOrientation.m_orientation.m_rows[0].m_x * currentDirection.m_x;
 	dot *= 8.0f;
 
 	if (dot > 1.0f) {
