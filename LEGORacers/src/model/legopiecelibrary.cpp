@@ -325,11 +325,15 @@ LegoS32 LegoPieceLibrary::Load(const LegoChar* p_filename, undefined4 p_binary)
 			LegoS32 i;
 			for (i = 0; i < m_pieceCount; i++) {
 				m_pieces[i].m_library = this;
-				m_pieces[i].SetName(parser->ReadString());
+				LegoChar* name = parser->ReadString();
+				m_pieces[i].SetName(name);
 				m_pieces[i].m_pieceType = static_cast<LegoU16>(parser->ReadInteger());
-				m_pieces[i].m_shapeData = &m_shapeData[parser->ReadInteger()];
-				m_pieces[i].m_indexCommandCount = static_cast<LegoU16>(parser->ReadInteger());
-				m_pieces[i].m_indexOffset = parser->ReadInteger();
+				x = parser->ReadInteger();
+				m_pieces[i].m_shapeData = &m_shapeData[x];
+				y = parser->ReadInteger();
+				m_pieces[i].m_indexCommandCount = static_cast<LegoU16>(y);
+				z = parser->ReadInteger();
+				m_pieces[i].m_indexOffset = z;
 			}
 			SkipCurrentBlock(*parser);
 			break;
