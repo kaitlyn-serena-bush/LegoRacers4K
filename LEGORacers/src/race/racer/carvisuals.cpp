@@ -29,6 +29,7 @@ extern LegoU16 g_randomTable[1024];
 extern LegoU32 g_randomTableIndex;
 extern const LegoFloat g_landingSoundMaxDistance;
 extern const LegoFloat g_landingSoundMinDistance;
+extern const LegoFloat g_wheelParticleVelocityScale;
 extern const LegoFloat g_curseChaseMinSpeed;
 extern const LegoFloat g_curseOrbitRadius;
 extern const LegoFloat g_curseHoverHeight;
@@ -533,10 +534,13 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 
 		SoundVector position;
 		GolVec3 velocity = m_racerPhysics->m_velocity;
-		LegoFloat& sweepRef0 = velocity.m_x;
-		sweepRef0 *= 0.6f;
-		velocity.m_y *= 0.6f;
-		velocity.m_z *= 0.6f;
+		velocity.m_x *= g_wheelParticleVelocityScale;
+		LegoFloat y = velocity.m_y;
+		y *= g_wheelParticleVelocityScale;
+		velocity.m_y = y;
+		LegoFloat z = velocity.m_z;
+		z *= g_wheelParticleVelocityScale;
+		velocity.m_z = z;
 
 		for (LegoS32 particleIndex = 0; particleIndex < 4; particleIndex++) {
 			if (m_wheelParticles[particleIndex]) {
