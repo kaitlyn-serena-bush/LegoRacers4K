@@ -160,19 +160,19 @@ void PowerupProjectile::LaunchAtRacer(
 	durationMs *= 1000.0f;
 	m_flightTimeMs = static_cast<LegoS32>(durationMs);
 	if (p_predictiveLead) {
-		GolVec3 sweepOld3;
-		sweepOld3 = *target;
+		GolVec3 predictedTarget;
+		predictedTarget = *target;
 		scaledVelocity.m_x = targetVelocity.m_x * durationMs;
 		scaledVelocity.m_y = GOL_MUL(targetVelocity.m_y, durationMs);
-		LegoFloat sweepOld4 = targetVelocity.m_z;
-		sweepOld4 *= durationMs;
-		scaledVelocity.m_z = sweepOld4;
-		sweepOld3 += scaledVelocity;
+		LegoFloat scaledVelocityZ = targetVelocity.m_z;
+		scaledVelocityZ *= durationMs;
+		scaledVelocity.m_z = scaledVelocityZ;
+		predictedTarget += scaledVelocity;
 		racerDirection = p_racer->m_physics.m_facingDirection;
 		GolVec3 predictedDelta;
-		predictedDelta.m_x = sweepOld3.m_x - startPosition->m_x;
-		predictedDelta.m_y = sweepOld3.m_y - startPosition->m_y;
-		predictedDelta.m_z = sweepOld3.m_z - startPosition->m_z;
+		predictedDelta.m_x = predictedTarget.m_x - startPosition->m_x;
+		predictedDelta.m_y = predictedTarget.m_y - startPosition->m_y;
+		predictedDelta.m_z = predictedTarget.m_z - startPosition->m_z;
 		double tz = racerDirection.m_z;
 		double ty = racerDirection.m_y;
 		LegoFloat tx = racerDirection.m_x;
@@ -180,7 +180,7 @@ void PowerupProjectile::LaunchAtRacer(
 		predictedDot += ty * predictedDelta.m_y;
 		predictedDot += tx * predictedDelta.m_x;
 		if (predictedDot < 0.0f) {
-			*target = sweepOld3;
+			*target = predictedTarget;
 		}
 	}
 	else {

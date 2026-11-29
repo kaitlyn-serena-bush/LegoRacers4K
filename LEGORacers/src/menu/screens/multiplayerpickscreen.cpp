@@ -188,10 +188,10 @@ LegoBool32 MultiplayerPickScreen::HandleKeyDown(
 					RestoreSlotLighting(i);
 				}
 				else {
-					GolAnimatedEntity* sweepElem0 = &m_driverEntities[i];
-					LegoU32 flags = sweepElem0->GetFlags();
+					GolAnimatedEntity* driverEntity = &m_driverEntities[i];
+					LegoU32 flags = driverEntity->GetFlags();
 					m_nextMenuId = 0x3f;
-					sweepElem0->SetFlags(flags & ~0x10000);
+					driverEntity->SetFlags(flags & ~0x10000);
 					m_nextMenuId = 0x3f;
 				}
 				break;

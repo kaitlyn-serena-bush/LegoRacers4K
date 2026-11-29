@@ -682,8 +682,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* sweepElem0 = &triangle[0];
-			(*sweepElem0) += static_cast<LegoU8>(vertexIndex - first);
+			LegoU8* firstSlot = &triangle[0];
+			(*firstSlot) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
@@ -712,8 +712,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* sweepElem0 = &triangle[0];
-			(*sweepElem0) += static_cast<LegoU8>(vertexIndex - first);
+			LegoU8* firstSlot = &triangle[0];
+			(*firstSlot) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
@@ -728,13 +728,13 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* sweepElem1 = &triangle[0];
-			(*sweepElem1) += static_cast<LegoU8>(vertexIndex - first);
+			LegoU8* firstSlot2 = &triangle[0];
+			(*firstSlot2) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
-			LegoU8& sweepR = triangle[0];
+			LegoU8& firstIndex = triangle[0];
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
-				->SetTriangleIndices(triangleIndex++, sweepR, triangle[1], triangle[2]);
+				->SetTriangleIndices(triangleIndex++, firstIndex, triangle[1], triangle[2]);
 		}
 	}
 
@@ -749,8 +749,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 {
 	LegoU32 vertexIndex = 0;
 	LegoU32 triangleIndex = 0;
-	LegoU32 sweepOld0 = (p_params->m_segmentCount);
-	LegoFloat angleStep = 6.2831855f / static_cast<LegoFloat>(static_cast<LegoS32>(sweepOld0));
+	LegoU32 segmentCount = (p_params->m_segmentCount);
+	LegoFloat angleStep = 6.2831855f / static_cast<LegoFloat>(static_cast<LegoS32>(segmentCount));
 	LegoU32 ringCount;
 	if (p_params->m_hemisphere) {
 		ringCount = 1 - static_cast<LegoS32>(g_raceSkyNegativeHalfPi / angleStep);
@@ -948,8 +948,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* sweepElem0 = &triangle[0];
-			(*sweepElem0) += static_cast<LegoU8>(scratchStart - first);
+			LegoU8* firstSlot = &triangle[0];
+			(*firstSlot) += static_cast<LegoU8>(scratchStart - first);
 			triangle[second] += static_cast<LegoU8>(scratchStart - first);
 			triangle[third] += static_cast<LegoU8>(scratchStart - first);
 			indices->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
@@ -974,8 +974,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* sweepElem0 = &triangle[0];
-			(*sweepElem0) += static_cast<LegoU8>(scratchStart - first);
+			LegoU8* firstSlot = &triangle[0];
+			(*firstSlot) += static_cast<LegoU8>(scratchStart - first);
 			triangle[third] = triangle[third] + static_cast<LegoU8>(scratchStart - first);
 			triangle[second] = (triangle[second] + static_cast<LegoU8>(scratchStart - first));
 			indices->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
@@ -986,8 +986,8 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSeamedSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* sweepElem1 = &triangle[0];
-			(*sweepElem1) += static_cast<LegoU8>(scratchStart - first);
+			LegoU8* firstSlot2 = &triangle[0];
+			(*firstSlot2) += static_cast<LegoU8>(scratchStart - first);
 			triangle[second] = triangle[second] + static_cast<LegoU8>(scratchStart - first);
 			triangle[third] = (triangle[third] + static_cast<LegoU8>(scratchStart - first));
 			indices->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
