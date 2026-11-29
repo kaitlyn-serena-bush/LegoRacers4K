@@ -5,6 +5,7 @@
 #include "decomp.h"
 #include "golstringtable.h"
 #include "menu/screens/carmodelscreenbase.h"
+#include "menu/widgets/brickgrid.h"
 #include "menu/widgets/menubutton.h"
 #include "menu/widgets/menuhotspotbutton.h"
 #include "model/legopiecelibrary.h"
@@ -31,6 +32,7 @@ public:
 	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;                       // vtable+0x8c
 	GolString* GetHelpString(undefined4) override;                                                   // vtable+0x98
 	GolFont* GetHelpFont(undefined4) override;                                                       // vtable+0x9c
+	LegoBool32 Draw(Rect*, Rect*) override;                                                          // [library:config]
 
 	// FUNCTION: LEGORACERS 0x00474be0
 	void GetTooltipLayout(LegoS32*, LegoS32*, LegoS32* p_wrapWidth, LegoS32*) override
@@ -125,6 +127,7 @@ protected:
 		LegoS32 m_rotation;
 		LegoS32 m_colorRecordIndex;
 		LegoS32 m_partType;
+		LegoS32 m_paintIndex; // [library:config] >= 0: a paint (m_x old colour, m_colorRecordIndex new)
 	};
 	enum {
 		c_portRedoMax = 64
@@ -143,6 +146,61 @@ protected:
 		c_portQueuedRedo = 2
 	};
 	LegoS32 m_portQueued; // undo / redo asked for during an animation
+
+	// [library:config] LegoRacers4K: the left column has BRICKS and PAINT tabs. BRICKS: the brick
+	// set slider and a 5 x 6 grid of the set's shapes in the paint colour (dimmed when the shape
+	// doesn't come in it). PAINT: colour swatches; clicking a brick on the car paints it (undoable).
+	// The build window is bigger, right of centre (carbuildport.cpp).
+	enum {
+		c_portTabBricks = 0,
+		c_portTabPaint = 1,
+		c_portColors = 10,
+		c_portMaxShapes = 30 * 4,
+		c_portHistoryMax = 128
+	};
+	struct PortAction {
+		LegoS32 m_paintIndex; // -1: a placed brick; else the painted piece
+		LegoS32 m_oldColor;
+		LegoS32 m_newColor;
+	};
+	void PortCreateColumn();
+	void PortLayoutColumn();
+	void PortRefreshGrid();
+	void PortSelectCell(LegoS32 p_cell);
+	void PortStepCell(LegoS32 p_delta);
+	void PortSetTab(LegoS32 p_tab);
+	void PortSetPaintColor(LegoS32 p_color);
+	void PortUpdateHover(LegoS32 p_x, LegoS32 p_y);
+	LegoBool32 PortClickColumn(LegoS32 p_x, LegoS32 p_y);
+	void PortPaintHovered();
+	void PortSetPieceColor(LegoS32 p_index, LegoS32 p_color);
+	void PortClearPaintPreview();
+	void PortPushHistory(LegoS32 p_paintIndex, LegoS32 p_oldColor, LegoS32 p_newColor);
+	LegoS32 PortShapeChoice(LegoS32 p_shape, LegoS32 p_color);
+	void PortDrawColumn();
+
+	BrickGrid m_portGrid;
+	Rect m_portGridRect;
+	Rect m_portCellRects[BrickGrid::c_cells];
+	Rect m_portTabRects[2];
+	Rect m_portSwatchRects[c_portColors];
+	Rect m_portPageRects[2];
+	LegoFloat m_portScale;
+	LegoS32 m_portTab;
+	LegoS32 m_portPaintColor;
+	LegoS32 m_portPage;
+	LegoS32 m_portShapeCount;
+	LegoS32 m_portShapeType[c_portMaxShapes];
+	CarPartSet::Entry* m_portGridEntry;
+	LegoS32 m_portGridSignature;
+	LegoS32 m_portHoverCell;
+	LegoS32 m_portHoverTab;
+	LegoS32 m_portHoverSwatch;
+	LegoS32 m_portHoverPage;
+	LegoS32 m_portPreviewIndex; // the piece shown in the paint colour under the cursor (-1: none)
+	LegoS32 m_portPreviewOld;   // its own colour
+	PortAction m_portHistory[c_portHistoryMax];
+	LegoS32 m_portHistoryCount;
 
 	MenuHotspotButton m_movePad;  // 0x2b20
 	MenuHotspotButton m_viewPad;  // 0x2d48

@@ -105,6 +105,10 @@ public:
 		void PlaceAt(LegoS32 p_x, LegoS32 p_y, LegoS32 p_rotation);
 		LegoBool32 FollowScreenPoint(LegoFloat p_x, LegoFloat p_y);
 		LegoBool32 IsAnimating() const { return m_animFlags != 0; }
+		// [library:config] LegoRacers4K painting: no floating piece or ghost; the placed piece under a
+		// screen point (-1: none).
+		void SetPieceHidden(LegoBool32 p_hidden) { m_portPieceHidden = p_hidden; }
+		LegoS32 PickPlacedPiece(LegoFloat p_x, LegoFloat p_y);
 
 		// SYNTHETIC: LEGORACERS 0x004779b0
 		// CarModelScreenBase::CarPartPlacement::`scalar deleting destructor'
@@ -174,6 +178,7 @@ public:
 		LegoFloat m_viewAngles[8];                         // 0x2a8
 		LegoFloat m_viewAngleF;                            // 0x2c8
 		LegoFloat m_carSizeBlend;                          // 0x2cc
+		LegoBool32 m_portPieceHidden;                      // [library:config]
 	};
 
 	CarModelScreenBase();

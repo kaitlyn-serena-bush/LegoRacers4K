@@ -34,6 +34,7 @@ public:
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::CarouselStyle* p_styleEntry);
 	LegoS32 WrapIndex(LegoS32 p_index);
 	LegoU32 GetSelectedIndex() const { return m_selectedIndex; }
+	LegoS32 GetItemCount() const { return m_itemCount; } // [library:config]
 
 	// SYNTHETIC: LEGORACERS 0x0046c8d0
 	// MenuCarousel::`scalar deleting destructor'

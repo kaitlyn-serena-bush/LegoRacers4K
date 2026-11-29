@@ -63,6 +63,10 @@ void CarBuildScreen::Reset()
 	m_portPadCamera = FALSE;
 	m_portCtrl = FALSE;
 	m_portQueued = 0;
+	m_portTab = c_portTabBricks;
+	m_portPreviewIndex = -1;
+	m_portHistoryCount = 0;
+	m_portScale = 1.0f;
 	CarModelScreenBase::Reset();
 }
 
@@ -119,6 +123,7 @@ LegoBool32 CarBuildScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 	m_categorySelector.Deselect(4);
 	const Rect* doneRect = m_doneButton.GetRect();
 	PortLayout::MoveTo(&m_doneButton, 3 + PortLayout::ScreenLeft(), 477 - (doneRect->m_bottom - doneRect->m_top));
+	PortCreateColumn();
 	return m_initialized;
 }
 
@@ -870,6 +875,16 @@ LegoBool32 CarBuildScreen::Update(undefined4 p_elapsed)
 	g_menuRawInput = m_dialog->GetOpenCount() == 0;
 	PortFollowMouse();
 	PortUpdatePads(p_elapsed);
+	if (m_portGrid.IsCreated()) {
+		if (m_navPending) {
+			PortClearPaintPreview(); // never save a preview colour
+		}
+		else if (m_cursor && m_cursor->IsCursorEnabled()) {
+			PortUpdateHover(m_cursor->m_cursorX + m_cursor->m_originX, m_cursor->m_cursorY + m_cursor->m_originY);
+		}
+		PortRefreshGrid();
+		m_portGrid.OnEvent(p_elapsed);
+	}
 	if (m_portQueued && m_mode == c_modeBrowse && !m_navPending) {
 		LegoS32 queued = m_portQueued;
 		m_portQueued = 0;
@@ -965,6 +980,9 @@ LegoBool32 CarBuildScreen::UndoPiece()
 namespace
 {
 const LegoU32 c_keyEscape = InputDevice::c_sourceKeyboard | 0x01;
+const LegoU32 c_keyTab = InputDevice::c_sourceKeyboard | 0x0f;
+const LegoU32 c_keyP = InputDevice::c_sourceKeyboard | 0x19;
+const LegoU32 c_keyB = InputDevice::c_sourceKeyboard | 0x30;
 const LegoU32 c_keyQ = InputDevice::c_sourceKeyboard | 0x10;
 const LegoU32 c_keyW = InputDevice::c_sourceKeyboard | 0x11;
 const LegoU32 c_keyE = InputDevice::c_sourceKeyboard | 0x12;
@@ -1007,7 +1025,13 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 	if (source == InputDevice::c_sourceMouse) {
 		LegoS32 x;
 		LegoS32 y;
-		if (p_source != GetRootIcon() || !CursorInScene(&x, &y) || m_mode != c_modeBrowse) {
+		LegoBool32 inScene = CursorInScene(&x, &y);
+		if (key == c_carBuildMouseButton0 && p_source == GetRootIcon() && !inScene && m_portGrid.IsCreated()) {
+			if (p_event->m_isRepeat || PortClickColumn(x, y)) {
+				return TRUE;
+			}
+		}
+		if (p_source != GetRootIcon() || !inScene || m_mode != c_modeBrowse) {
 			return -1;
 		}
 		if (key == c_carBuildMouseButton0) {
@@ -1081,8 +1105,28 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 			PortPlace();
 		}
 		return TRUE;
+	case c_keyB:
+		if (!p_event->m_isRepeat) {
+			PortSetTab(c_portTabBricks);
+		}
+		return TRUE;
+	case c_keyP:
+		if (!p_event->m_isRepeat) {
+			PortSetTab(c_portTabPaint);
+		}
+		return TRUE;
+	case c_keyTab:
+		if (m_portTab == c_portTabBricks) {
+			PortStepCell((SDL_GetModState() & SDL_KMOD_SHIFT) ? -1 : 1);
+		}
+		else {
+			LegoS32 step = (SDL_GetModState() & SDL_KMOD_SHIFT) ? c_portColors - 1 : 1;
+			PortSetPaintColor((m_portPaintColor + step) % c_portColors);
+		}
+		return TRUE;
 	case c_keyEscape:
 		if (!p_event->m_isRepeat) {
+			PortClearPaintPreview();
 			m_nextMenuId = 0x11;
 			m_navPending = TRUE;
 		}
@@ -1093,6 +1137,10 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 
 void CarBuildScreen::PortPlace()
 {
+	if (m_portTab == c_portTabPaint) {
+		PortPaintHovered();
+		return;
+	}
 	if (m_mode != c_modeBrowse && m_mode != c_modePieceView) {
 		return;
 	}
@@ -1100,6 +1148,7 @@ void CarBuildScreen::PortPlace()
 		m_nextMode = c_modeBusy;
 		m_carouselAction = 4;
 		m_portRedoCount = 0;
+		PortPushHistory(-1, 0, 0);
 	}
 }
 
@@ -1107,6 +1156,26 @@ void CarBuildScreen::PortUndo()
 {
 	CarBuildModel* model = &m_context->m_carBuildModel;
 	LegoS32 count = model->GetPlacedPieceCount();
+	PortClearPaintPreview();
+	if (m_portHistoryCount > 0 && m_portHistory[m_portHistoryCount - 1].m_paintIndex >= 0) {
+		if (m_mode != c_modeBrowse) {
+			m_portQueued = c_portQueuedUndo;
+			return;
+		}
+		PortAction action = m_portHistory[--m_portHistoryCount];
+		PortSetPieceColor(action.m_paintIndex, action.m_oldColor);
+		if (m_portRedoCount == c_portRedoMax) {
+			::memmove(m_portRedo, m_portRedo + 1, sizeof(RedoEntry) * (c_portRedoMax - 1));
+			m_portRedoCount--;
+		}
+		RedoEntry* redo = &m_portRedo[m_portRedoCount++];
+		::memset(redo, 0, sizeof(*redo));
+		redo->m_paintIndex = action.m_paintIndex;
+		redo->m_x = action.m_oldColor;
+		redo->m_colorRecordIndex = action.m_newColor;
+		m_soundGroupBinding->PlaySoundByIndex(0x16);
+		return;
+	}
 	if (m_mode == c_modeBusy && count > 1) {
 		m_portQueued = c_portQueuedUndo; // when the current animation ends
 		return;
@@ -1127,7 +1196,11 @@ void CarBuildScreen::PortUndo()
 		&entry.m_colorRecordIndex,
 		&entry.m_partType
 	);
+	entry.m_paintIndex = -1;
 	if (UndoPiece()) {
+		if (m_portHistoryCount > 0) {
+			m_portHistoryCount--;
+		}
 		if (m_portRedoCount == c_portRedoMax) {
 			::memmove(m_portRedo, m_portRedo + 1, sizeof(RedoEntry) * (c_portRedoMax - 1));
 			m_portRedoCount--;
@@ -1149,6 +1222,18 @@ void CarBuildScreen::PortRedo()
 		return;
 	}
 	RedoEntry entry = m_portRedo[m_portRedoCount - 1];
+	PortClearPaintPreview();
+	if (entry.m_paintIndex >= 0) {
+		if (m_mode != c_modeBrowse) {
+			m_portQueued = c_portQueuedRedo;
+			return;
+		}
+		PortSetPieceColor(entry.m_paintIndex, entry.m_colorRecordIndex);
+		PortPushHistory(entry.m_paintIndex, entry.m_x, entry.m_colorRecordIndex);
+		m_portRedoCount--;
+		m_soundGroupBinding->PlaySoundByIndex(0x16);
+		return;
+	}
 	CarPartCarousel* partCarousel = &m_partCarousel;
 	partCarousel->SelectPartByType(entry.m_partType);
 	partCarousel->SelectChoice(entry.m_record->m_pieceType, entry.m_colorRecordIndex);
@@ -1157,6 +1242,7 @@ void CarBuildScreen::PortRedo()
 	m_partPlacement.PlaceAt(entry.m_x, entry.m_y, entry.m_rotation);
 	if (m_partPlacement.CommitPiece()) {
 		m_portRedoCount--;
+		PortPushHistory(-1, 0, 0);
 		m_nextMode = c_modeBusy;
 		m_carouselAction = 4;
 	}
@@ -1193,7 +1279,7 @@ void CarBuildScreen::PortFollowMouse()
 	LegoBool32 moved = x != m_portLastX || y != m_portLastY;
 	m_portLastX = x;
 	m_portLastY = y;
-	if (!inside || !moved || m_mode != c_modeBrowse || !m_cursor->IsCursorEnabled()) {
+	if (!inside || !moved || m_mode != c_modeBrowse || !m_cursor->IsCursorEnabled() || m_portTab == c_portTabPaint) {
 		return;
 	}
 	if (m_partPlacement.FollowScreenPoint(static_cast<LegoFloat>(x), static_cast<LegoFloat>(y))) {
@@ -1267,10 +1353,23 @@ void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
 	}
 	if (m_mode != c_modeBusy) {
 		if (pressed & (1u << SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) {
-			m_pieceSelector.OnPreviousPressed(0);
+			if (m_portTab == c_portTabBricks) {
+				PortStepCell(-1);
+			}
+			else {
+				PortSetPaintColor((m_portPaintColor + c_portColors - 1) % c_portColors);
+			}
 		}
 		if (pressed & (1u << SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) {
-			m_pieceSelector.OnNextPressed(0);
+			if (m_portTab == c_portTabBricks) {
+				PortStepCell(1);
+			}
+			else {
+				PortSetPaintColor((m_portPaintColor + 1) % c_portColors);
+			}
+		}
+		if (pressed & (1u << SDL_GAMEPAD_BUTTON_LEFT_STICK)) {
+			PortSetTab(m_portTab == c_portTabBricks ? c_portTabPaint : c_portTabBricks);
 		}
 		if (pressed & (1u << 30)) {
 			m_categorySelector.OnPreviousPressed(0);

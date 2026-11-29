@@ -44,6 +44,7 @@ public:
 		void GetChoice(LegoS32 p_index, LegoS32* p_pieceType, LegoS32* p_colorRecordIndex);
 		LegoS32 FindChoiceIndex(LegoS32 p_pieceType, LegoS32 p_colorRecordIndex);
 		const LegoChar* GetName() const { return m_name; }
+		LegoS32 GetChoiceCount() const { return m_choiceCount; } // [library:config]
 
 	private:
 		void Clear();
@@ -69,6 +70,7 @@ public:
 	Entry* FindEntry(LegoS32 p_index);
 	LegoS32 FindEntryIndex(LegoS32 p_index);
 	Entry* GetEntries() const { return m_entries; }
+	LegoS32 GetEntryCount() const { return m_entryCount; } // [library:config]
 	Entry* GetSelectedEntry() const { return m_selectedEntry; }
 	void SetSelectedEntry(Entry* p_selectedEntry) { m_selectedEntry = p_selectedEntry; }
 
