@@ -56,8 +56,8 @@ inline LegoFloat DotVectors(const GolVec3& p_left, const GolVec3& p_right)
 	LegoFloat y = p_left.m_y;
 	LegoFloat rightY = p_right.m_y;
 	y *= rightY;
-	result += y;
-	result += p_left.m_x * p_right.m_x;
+	LegoFloat x = p_left.m_x * p_right.m_x;
+	result = result + y + x;
 
 	return result;
 }
@@ -1377,6 +1377,19 @@ void Racer::StopEngineSounds()
 	}
 }
 
+inline LegoFloat DotVectorsDen(const GolVec3& p_left, const GolVec3& p_right)
+{
+	LegoFloat result = p_left.m_z;
+	LegoFloat rz = p_right.m_z;
+	result *= rz;
+	LegoFloat y = p_left.m_y;
+	y *= p_right.m_y;
+	result += y;
+	result += p_left.m_x * p_right.m_x;
+
+	return result;
+}
+
 // FUNCTION: LEGORACERS 0x00438560
 void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 {
@@ -1454,11 +1467,9 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 	firstVector = firstTarget->m_centerOfMassWorld;
 	GolVec3 secondCenter = secondTarget->m_centerOfMassWorld;
 	LegoFloat impulseNumerator = -DotVectors(relativeVelocity, collisionNormal);
-	if (impulseNumerator == 0) {
-	}
 	impulseNumerator *= (g_collisionRestitution + 1.0f);
 
-	LegoFloat collisionNormalLengthSquared = DotVectorsZxy(collisionNormal, collisionNormal, *normal);
+	LegoFloat collisionNormalLengthSquared = DotVectorsZxy(collisionNormal, collisionNormal, collisionNormal);
 	LegoFloat inverseMassTerm =GOL_MUL(((secondTarget->m_inverseMass + firstTarget->m_inverseMass)), collisionNormalLengthSquared);
 
 	SoundVector* contactPosition = reinterpret_cast<SoundVector*>(&collision->m_contactPoint);
@@ -1498,10 +1509,9 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 	angular.m_y +=GOL_MUL((firstInertia.m_m[2][1]), firstAxis.m_z);
 	angular.m_z +=GOL_MUL((firstInertia.m_m[2][2]), firstAxis.m_z);
 
-	GolVec3 firstAngularContribution;
-	firstAngularContribution.m_x =GOL_MUL((angular.m_y), firstContactOffset.m_z) -GOL_MUL((angular.m_z), firstContactOffset.m_y);
-	firstAngularContribution.m_y =GOL_MUL((angular.m_z), firstContactOffset.m_x) -GOL_MUL((firstContactOffset.m_z), angular.m_x);
-	firstAngularContribution.m_z =GOL_MUL((firstContactOffset.m_y), angular.m_x) -GOL_MUL((angular.m_y), firstContactOffset.m_x);
+	firstAxis.m_x =GOL_MUL((angular.m_y), firstContactOffset.m_z) -GOL_MUL((angular.m_z), firstContactOffset.m_y);
+	firstAxis.m_y =GOL_MUL((angular.m_z), firstContactOffset.m_x) -GOL_MUL((firstContactOffset.m_z), angular.m_x);
+	firstAxis.m_z =GOL_MUL((firstContactOffset.m_y), angular.m_x) -GOL_MUL((angular.m_y), firstContactOffset.m_x);
 
 	GolVec3 secondAxis;
 	GolMath::CrossVector3(&secondContactOffset, normal, &secondAxis);
@@ -1520,11 +1530,11 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 	secondAngularContribution.m_y =GOL_MUL((angular.m_z), secondContactOffset.m_x) -GOL_MUL((secondContactOffset.m_z), angular.m_x);
 	secondAngularContribution.m_z =GOL_MUL((secondContactOffset.m_y), angular.m_x) -GOL_MUL((angular.m_y), secondContactOffset.m_x);
 
-	firstAngularContribution.m_x += secondAngularContribution.m_x;
-	firstAngularContribution.m_y += secondAngularContribution.m_y;
-	firstAngularContribution.m_z += secondAngularContribution.m_z;
+	firstAxis.m_x += secondAngularContribution.m_x;
+	firstAxis.m_y += secondAngularContribution.m_y;
+	firstAxis.m_z += secondAngularContribution.m_z;
 
-	LegoFloat impulseDenominator = DotVectors(*normal, firstAngularContribution) + inverseMassTerm;
+	LegoFloat impulseDenominator = DotVectorsDen(*normal, firstAxis) + inverseMassTerm;
 	impulseNumerator /= impulseDenominator;
 
 	firstRacer->m_physics.ApplyDirectionalImpulse(&collisionNormal, impulseNumerator);
