@@ -19,7 +19,7 @@ extern const LegoFloat g_surfaceSoundMaxDistance;
 extern const LegoFloat g_surfaceSoundMinDistance;
 
 // GLOBAL: LEGORACERS 0x004c4868
-RacerPhysics::RouteCursorInstance g_routeProbeCursor;
+RacerPhysics::RouteCursorInstance RacerPhysics::g_routeProbeCursor;
 
 // GLOBAL: LEGORACERS 0x004c48e0
 GolMatrix3 g_routeProbeOrientation;
