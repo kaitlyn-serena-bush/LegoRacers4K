@@ -21,6 +21,7 @@ add_library(miniwin STATIC
   # Render backend selection/dispatch (always compiled)
   src/d3d/backends/backends.cpp
   src/d3d/backends/overlay.cpp
+  src/d3d/backends/stills.cpp
 
   # DirectSound
   src/dsound/dsound.cpp

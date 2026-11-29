@@ -114,6 +114,10 @@ MiniwinRenderBackend* MiniwinBackend_Get();
 // backbuffer and writes a BMP. Call once per Present with the backend's frame counter.
 void MiniwinBackend_HandleFrameDump(MiniwinRenderBackend* p_backend, Uint64 p_frameCounter);
 
+// Reads back the screen areas MiniwinStill_Capture asked for this frame (see stills.cpp). Called by
+// each backend's Present right after the frame-dump hook.
+void MiniwinStill_Service(MiniwinRenderBackend* p_backend);
+
 // [library:3d] Widescreen canvas (see MiniwinGetWideExtra in <miniwin/miniwinapp.h>).
 // The backend's logical width is the game's width plus g_miniwinWideExtra on each
 // side; game coordinates are shifted right by g_miniwinWideExtra on the way in.

@@ -74,6 +74,17 @@ void MiniwinSetWidescreen(bool p_enabled);
 int MiniwinGetWideExtra();
 
 // Hides cutscene/menu text drawn through GolFontBase (used while a replacement is drawn).
+// [library:3d] Still pictures of screen areas (the race pickers' preview grid). Coordinates are
+// the game's 640x480 space (x may reach into the widescreen sides). Capture reads the area back
+// when this frame is presented and returns a handle; Ready is true once that is done and the
+// window size has not changed since. Draw draws it into a rect at this point of the frame (mirror
+// flips it left to right); Fill draws a solid rectangle (colour 0xAARRGGBB).
+int MiniwinStill_Capture(float p_x, float p_y, float p_w, float p_h);
+bool MiniwinStill_Ready(int p_id);
+void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1, bool p_mirror);
+void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned int p_argb);
+void MiniwinStill_Release(int p_id);
+
 void MiniwinSetSceneTextHidden(bool p_hidden);
 bool MiniwinIsSceneTextHidden();
 

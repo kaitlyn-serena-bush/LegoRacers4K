@@ -863,6 +863,7 @@ void MiniwinGl3Backend::Present()
 	g_miniwinStatTexUploadBytes = 0;
 
 	HandleFrameDump();
+	MiniwinStill_Service(this);
 
 	{
 		int dw = 0;

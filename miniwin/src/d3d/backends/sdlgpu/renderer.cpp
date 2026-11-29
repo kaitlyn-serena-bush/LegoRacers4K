@@ -1219,6 +1219,7 @@ void MiniwinSdlGpuBackend::Present()
 	m_indexStaging.clear();
 
 	MiniwinBackend_HandleFrameDump(this, m_frameCounter);
+	MiniwinStill_Service(this);
 }
 
 SDL_Surface* MiniwinSdlGpuBackend::ReadBackbuffer()

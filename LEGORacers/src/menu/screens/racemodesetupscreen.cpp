@@ -9,6 +9,7 @@
 #include "save/savesystem.h"
 
 #include <miniwin/miniwinapp.h>
+#include <stdio.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(RaceModeSetupScreen, 0x2e60)
@@ -280,8 +281,10 @@ void RaceModeSetupScreen::ApplyListSelection()
 	if (static_cast<LegoS32>(index) >= m_listCount) {
 		return;
 	}
-	m_trackCarousel.SetSelection(m_listCircuit[index]);
+	// The hidden circuit picker is not moved (Time Trial's has only the first three circuits).
+	m_listForcedCircuit = m_listCircuit[index];
 	OnWidgetValueChanged(&m_trackSelector);
+	m_listForcedCircuit = -1;
 	m_raceCarousel.SetSelection(m_listRace[index]);
 	UpdateRacePreview();
 }
@@ -360,9 +363,114 @@ LegoBool32 RaceModeSetupScreen::Initialize(MenuGameContext* p_context, MenuScree
 			PlaceWidget(&m_infoLabel, CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
 		}
 	}
+	PlaceTitleAndBack(&m_infoLabel); // [library:config]
 	LayoutModeSelector(&m_infoLabel, m_menuId == 0x1d ? 2 : 1);
+	if (m_listActive) {
+		SetupGrid(); // [library:config]
+	}
+	LayoutBottomRow();    // [library:config]
 	SelectInitialFocus(); // [library:input]
 	return TRUE;
+}
+
+// [library:config] LegoRacers4K: every race in a click grid, 7 on top and 6 below (see
+// SingleRaceSelectBase). Time Trial shows each race's best lap and total above its picture.
+static SingleRaceSelectBase::GridStillCache s_raceStills[2]; // races, Time Trial (Veronica Voltage)
+
+void RaceModeSetupScreen::SetupGrid()
+{
+	BeginGrid(m_listCount, FALSE, m_menuId == 0x1d);
+	for (LegoS32 i = 0; i < m_gridCount; i++) {
+		LegoChar name[128];
+		name[0] = '\0';
+		GolString* string = m_listLabels[i].GetString();
+		if (string->HasChars() && string->SelectionLength() < sizeof(name)) {
+			string->CopyToString(name);
+		}
+		SetGridName(i, name);
+
+		if (m_menuId != 0x1d) {
+			continue;
+		}
+		RaceNameEntry* entry = m_context->m_circuitList.m_entries[m_listCircuit[i]].GetRaceNameEntry(m_listRace[i]);
+		if (!entry) {
+			continue;
+		}
+		GolName raceName;
+		::memcpy(raceName, entry->GetName(), sizeof(GolName));
+		LegoU32 raceIndex = m_context->m_raceNames.GetEntryIndexByName(raceName);
+		LegoChar times[2][12];
+		for (LegoS32 total = 0; total < 2; total++) {
+			undefined2 holderBuffer[15];
+			::memset(holderBuffer, 0, sizeof(holderBuffer));
+			GolString holder;
+			holder.CopyFromBufSelection(holderBuffer, 14);
+			LegoU32 time = m_context->m_saveSystem.GetGameState().GetBestTime(raceIndex, total, &holder);
+			if (time && time < 0xffffffff) {
+				FormatTime(times[total], time);
+				// 0:41:27 reads 0:41.27
+				LegoChar* last = ::strrchr(times[total], ':');
+				if (last && last != ::strchr(times[total], ':')) {
+					*last = '.';
+				}
+			}
+			else {
+				::strcpy(times[total], "NONE");
+			}
+		}
+		LegoChar line[48];
+		::sprintf(line, "LAP: %s  TOTAL: %s", times[0], times[1]);
+		SetGridTimeLine(i, line);
+	}
+	PlaceGrid();
+
+	// The old single preview, its arrows and the best time panel make way for the grid.
+	m_borderFrame.ClearFlags(2);
+	m_sceneOverlay.ClearFlags(2);
+	m_listSelector.ClearFlags(2);
+	m_listSelector.SetAcceptUnfocusedInput(0);
+	m_previewArrows = NULL;
+	m_sceneWidget.ClearFlags(2);
+	if (m_menuId == 0x1d) {
+		m_timeLabel.ClearFlags(2);
+		m_holderNameLabel.ClearFlags(2);
+		m_recordTypeLabel.ClearFlags(2);
+		m_unlockedLabel.ClearFlags(2);
+	}
+	StartGridCapture(&s_raceStills[m_menuId == 0x1d ? 1 : 0]);
+}
+
+void RaceModeSetupScreen::PrepareGridCapture(LegoS32 p_index)
+{
+	m_listCarousel.SetSelection(p_index);
+	ApplyListSelection();
+	Rect rect = m_gridPreview[p_index];
+	m_sceneWidget.m_viewportRect = rect;
+	CutsceneDefinition::Frame* frame = m_sceneWidget.m_frame;
+	if (frame) {
+		frame->SetViewportRect(&rect);
+		frame->Rewind();
+		frame->Play();
+		m_sceneWidget.m_player.StopAll();
+		frame->Update(ChampionStartMs(frame, &m_driverEntity, 1200));
+	}
+	m_sceneWidget.m_finished = FALSE;
+	m_sceneWidget.SetFlags(2);
+}
+
+void RaceModeSetupScreen::FinishGridCapture()
+{
+	m_sceneWidget.ClearFlags(2);
+}
+
+void RaceModeSetupScreen::PickGridCell(LegoS32 p_index)
+{
+	if (p_index < 0 || p_index >= m_listCount) {
+		return;
+	}
+	m_listCarousel.SetSelection(p_index);
+	ApplyListSelection();
+	OnIconUnfocused(&m_startButton);
 }
 
 // FUNCTION: LEGORACERS 0x00487d10
@@ -447,7 +555,8 @@ void RaceModeSetupScreen::OnWidgetValueChanged(MenuWidget* p_source)
 	}
 
 	if (p_source == &m_trackSelector) {
-		LegoU32 circuitIndex = m_trackCarousel.GetSelectedIndex();
+		LegoU32 circuitIndex = m_listForcedCircuit >= 0 ? static_cast<LegoU32>(m_listForcedCircuit)
+														: m_trackCarousel.GetSelectedIndex(); // [library:config]
 		if (circuitIndex >= m_context->m_circuitList.GetEntryCount()) {
 			m_circuitEntry = NULL;
 		}

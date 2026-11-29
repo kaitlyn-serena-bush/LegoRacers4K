@@ -12,6 +12,8 @@
 #include "menu/widgets/menutextlabel.h"
 #include "race/data/circuitdefinitionlist.h"
 
+class GolWorldEntity;
+
 class GolModelBase;
 
 // VTABLE: LEGORACERS 0x004b3f00
@@ -26,6 +28,7 @@ public:
 	LegoBool32 HandleKeyDown(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override; // [library:input]
 	LegoBool32 HandleKeyUp(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override;   // [library:input]
 	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;                       // vtable+0x8c
+	LegoBool32 Draw(Rect*, Rect*) override;                                                          // [library:config]
 
 	// SYNTHETIC: LEGORACERS 0x00488820
 	// SingleRaceSelectBase::`scalar deleting destructor'
@@ -89,6 +92,77 @@ protected:
 	MenuTextLabel m_lapsLabels[5];
 	GolString m_versusStrings[c_versusTextCount];
 	undefined2 m_versusBuffers[c_versusTextCount][12];
+
+	// [library:config] LegoRacers4K click grid: every race (7 + 6) or circuit (4 + 3) on screen at
+	// once, each a still picture of its preview with its name below. Hovering a cell lights it
+	// (white border and name); a click, Enter or pad A picks it; the arrow keys and the stick move
+	// the light around the grid. The pictures are captured once from the live preview scene (the
+	// subclass renders cell by cell in PrepareGridCapture) and kept; PickGridCell starts the pick.
+
+public:
+	enum {
+		c_gridMax = 16,
+		c_gridNameLines = 2
+	};
+
+protected:
+
+public:
+	struct GridStillCache {
+		LegoS32 m_ids[c_gridMax]; // MiniwinStill handles, kept between visits
+		LegoS32 m_width;
+		LegoS32 m_height;
+	};
+
+protected:
+	static LegoS32 ChampionStartMs(CutsceneDefinition::Frame* p_frame, GolWorldEntity* p_driver, LegoS32 p_staggerMs);
+	void CreateGridWidgets();
+	void BeginGrid(LegoS32 p_count, LegoBool32 p_circuits, LegoBool32 p_timeLines);
+	void SetGridName(LegoS32 p_index, const LegoChar* p_name);
+	void SetGridTimeLine(LegoS32 p_index, const LegoChar* p_text);
+	void PlaceGrid();
+	void PlaceTitleAndBack(MenuWidget* p_title);
+	void LayoutBottomRow();
+	LegoS32 GridCellAt(LegoS32 p_x, LegoS32 p_y);
+	void MoveGridFocus(LegoS32 p_dx, LegoS32 p_dy);
+	void UpdateGridLook();
+	void StartGridCapture(GridStillCache* p_cache);
+	void AdvanceGridCapture(LegoS32 p_from);
+	void UpdateGridCapture();
+	void UpdateGridLive();
+	virtual void PickGridCell(LegoS32 p_index) {}
+	virtual void PrepareGridCapture(LegoS32 p_index) {} // render cell p_index's preview in its rect
+	virtual void FinishGridCapture() {}                 // hide the preview scenes again
+	LegoBool32 m_gridActive = FALSE;
+	LegoBool32 m_gridCircuits = FALSE;
+	LegoBool32 m_gridTimeLines = FALSE;
+	LegoS32 m_gridCount = 0;
+	LegoS32 m_gridFirstRow = 0; // cells in the top row
+	LegoS32 m_gridGap = 0;
+	Rect m_gridPreview[c_gridMax];
+	LegoS32 m_gridSelected = 0; // the cell the keyboard light is on
+	LegoS32 m_gridLit = -1;     // the cell drawn lit (-1: none)
+	LegoS32 m_gridHover = -1;   // the cell under the cursor
+	LegoS32 m_gridCellW = 0;
+	LegoS32 m_gridCellH = 0;
+	LegoS32 m_gridNameCap = 7;
+	GridStillCache* m_gridCache = NULL;
+	LegoS32 m_capIndex = -1; // the cell whose preview is being captured
+	LegoS32 m_capWait = 0;
+	LegoS32 m_capTries = 0;
+	LegoBool32 m_capPending = FALSE;
+	LegoBool32 m_capCursorHidden = FALSE;
+	LegoS32 m_liveCell = -1; // the lit cell plays its preview live (the scene renders in its rect)
+	LegoS32 m_liveDelay = 0; // frames the light has to rest on a cell before it goes live
+	LegoS32 m_gridNameLineCount[c_gridMax];
+	MenuTextLabel m_gridNames[c_gridMax][c_gridNameLines];
+	MenuTextLabel m_gridTimes[c_gridMax];
+	GolString m_gridNameStrings[c_gridMax][c_gridNameLines];
+	undefined2 m_gridNameBuffers[c_gridMax][c_gridNameLines][48];
+	GolString m_gridTimeStrings[c_gridMax];
+	undefined2 m_gridTimeBuffers[c_gridMax][48];
+	GolString m_gridProbeString;
+	undefined2 m_gridProbeBuffer[64];
 };
 
 #endif // SINGLERACESELECTBASE_H

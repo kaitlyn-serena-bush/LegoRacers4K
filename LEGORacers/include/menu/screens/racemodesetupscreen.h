@@ -38,6 +38,10 @@ protected:
 	void BuildRaceList();       // [library:config]
 	void ApplyListSelection();  // [library:config]
 	void UpdateBestTimePanel();
+	void SetupGrid();                                  // [library:config]
+	void PickGridCell(LegoS32 p_index) override;       // [library:config]
+	void PrepareGridCapture(LegoS32 p_index) override; // [library:config]
+	void FinishGridCapture() override;                 // [library:config]
 
 	MenuImage m_photoImage;                               // 0x1908
 	MenuTextLabel m_infoLabel;                            // 0x1964
@@ -68,6 +72,7 @@ protected:
 	LegoU8 m_listRace[16];
 	LegoS32 m_listCount = 0;
 	LegoBool32 m_listActive = FALSE;
+	LegoS32 m_listForcedCircuit = -1; // Time Trial's circuit picker holds only 3 circuits
 };
 
 #endif // RACEMODESETUPSCREEN_H

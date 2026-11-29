@@ -16,46 +16,16 @@
 
 DECOMP_SIZE_ASSERT(CircuitRaceScreen, 0x2228)
 
-// [library:3d] Where a preview starts playing: just after its champion steps into the scene, so all
-// four champions are there from the first frame (p_staggerMs offsets the cells from each other while
-// keeping the champion on screen).
-static LegoS32 ChampionStartMs(CutsceneDefinition::Frame* p_frame, GolWorldEntity* p_driver, LegoS32 p_staggerMs)
-{
-	LegoU32 rate = p_frame->GetPlaybackRate();
-	if (!rate) {
-		return 0;
-	}
-
-	LegoU32 start = 0;
-	LegoU32 end = 0;
-	LegoBool32 found = FALSE;
-	for (LegoU32 i = 0; i < p_frame->GetModelEventCount(); i++) {
-		CutsceneDefinition::Frame::ModelEvent* model = p_frame->GetModel(i);
-		if (model->GetEntity() == p_driver) {
-			if (!found || model->m_startFrame < start) {
-				start = model->m_startFrame;
-			}
-			if (!found || model->m_endFrame > end) {
-				end = model->m_endFrame;
-			}
-			found = TRUE;
-		}
-	}
-	if (!found) {
-		return 0;
-	}
-
-	LegoS32 startMs = static_cast<LegoS32>(start * 1000 / rate) + 40;
-	LegoS32 endMs = static_cast<LegoS32>(end * 1000 / rate);
-	LegoS32 stagger = p_staggerMs;
-	if (startMs + stagger > endMs - 1500) {
-		stagger = endMs - 1500 - startMs;
-	}
-	if (stagger < 0) {
-		stagger = 0;
-	}
-	return startMs + stagger;
-}
+// [library:config] The circuits' names (the champion's circuit names, in English).
+static const char* const c_circuitNames[7] = {
+	"CAPTAIN REDBEARD'S RAMPAGE",
+	"KING KAHUKA'S CLASH",
+	"BASIL'S BATTY BRICK BASH",
+	"JOHNNY THUNDER'S JUNGLE JAUNT",
+	"BARON'S BATTLEFIELD BLITZ",
+	"GYPSY MOTH'S MOONLIT MARATHON",
+	"ROCKET RACER'S RALLY"
+};
 
 // FUNCTION: LEGORACERS 0x00479d70
 CircuitRaceScreen::CircuitRaceScreen()
@@ -186,6 +156,7 @@ void CircuitRaceScreen::LayoutCentered()
 	m_previewStartButton = &m_startButton;                      // [library:input]
 	m_focusBackButton = &m_backButton;                          // [library:input]
 	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
+	PlaceTitleAndBack(&m_infoLabel);
 	LayoutModeSelector(&m_infoLabel, 0);
 	ShowAllRaces();
 }
@@ -206,8 +177,76 @@ LegoBool32 CircuitRaceScreen::Initialize(MenuGameContext* p_context, MenuScreenC
 	OnWidgetValueChanged(&m_trackSelector);
 	m_startButton.Select(0);
 	LayoutCentered();
+	SetupGrid();          // [library:config]
+	LayoutBottomRow();    // [library:config]
 	SelectInitialFocus(); // [library:input]
 	return TRUE;
+}
+
+// [library:config] LegoRacers4K: every circuit in a click grid, 4 on top and 3 below, each picture
+// its races 2 x 2 (see SingleRaceSelectBase).
+static SingleRaceSelectBase::GridStillCache s_circuitStills;
+
+void CircuitRaceScreen::SetupGrid()
+{
+	LegoS32 count = static_cast<LegoS32>(m_context->m_circuitList.GetEntryCount());
+	if (count > 7) {
+		count = 7;
+	}
+	m_gridSelected = static_cast<LegoS32>(m_trackCarousel.GetSelectedIndex());
+	BeginGrid(count, TRUE, FALSE);
+	for (LegoS32 i = 0; i < m_gridCount; i++) {
+		SetGridName(i, c_circuitNames[i]);
+	}
+	PlaceGrid();
+
+	m_borderFrame.ClearFlags(2);
+	m_sceneOverlay.ClearFlags(2);
+	m_raceNameLabel.ClearFlags(2);
+	m_trackSelector.ClearFlags(2);
+	m_trackSelector.SetAcceptUnfocusedInput(0);
+	m_previewArrows = NULL;
+	FinishGridCapture();
+	StartGridCapture(&s_circuitStills);
+}
+
+void CircuitRaceScreen::PrepareGridCapture(LegoS32 p_index)
+{
+	Rect rect = m_gridPreview[p_index];
+	m_sceneWidget.m_viewportRect = rect;
+	m_trackCarousel.SetSelection(p_index);
+	OnWidgetValueChanged(&m_trackSelector); // the four races in the cell (ShowAllRaces)
+	m_previewChanged = FALSE;
+	CutsceneDefinition::Frame* frame = m_sceneWidget.m_frame;
+	if (!m_quadActive && frame) {
+		frame->SetViewportRect(&rect);
+		frame->Rewind();
+		frame->Play();
+		m_sceneWidget.m_player.StopAll();
+		frame->Update(ChampionStartMs(frame, &m_driverEntity, 1200));
+	}
+	m_sceneWidget.m_finished = FALSE;
+	m_sceneWidget.SetFlags(2);
+}
+
+void CircuitRaceScreen::FinishGridCapture()
+{
+	m_sceneWidget.ClearFlags(2);
+	for (LegoS32 i = 0; i < 3; i++) {
+		m_quadWidgets[i].ClearFlags(2);
+	}
+}
+
+void CircuitRaceScreen::PickGridCell(LegoS32 p_index)
+{
+	if (p_index < 0 || p_index >= m_gridCount) {
+		return;
+	}
+	m_trackCarousel.SetSelection(p_index);
+	OnWidgetValueChanged(&m_trackSelector);
+	m_previewChanged = FALSE;
+	FinishGridCapture();
+	OnIconUnfocused(&m_startButton);
 }
 
 // FUNCTION: LEGORACERS 0x0047a090
@@ -357,15 +396,7 @@ void CircuitRaceScreen::UpdateRacePreview()
 // the champion's circuit name.
 void CircuitRaceScreen::ShowAllRaces()
 {
-	static const char* const c_names[7] = {
-		"CAPTAIN REDBEARD'S RAMPAGE",
-		"KING KAHUKA'S CLASH",
-		"BASIL'S BATTY BRICK BASH",
-		"JOHNNY THUNDER'S JUNGLE JAUNT",
-		"BARON'S BATTLEFIELD BLITZ",
-		"GYPSY MOTH'S MOONLIT MARATHON",
-		"ROCKET RACER'S RALLY"
-	};
+	const char* const* c_names = c_circuitNames;
 	static GolString s_strings[7];
 	static undefined2 s_buffers[7][48];
 
@@ -538,6 +569,25 @@ LegoBool32 CircuitRaceScreen::Update(undefined4 p_elapsed)
 		return FALSE;
 	}
 	UpdateFocusLook(); // [library:input]
+	if (m_gridActive) {
+		// [library:config] The grid shows still pictures and the lit circuit live: no preview
+		// cycling or transitions; the live races start again when they end.
+		m_previewChanged = FALSE;
+		if (m_liveCell >= 0 && m_quadActive) {
+			for (LegoS32 i = 0; i < 4; i++) {
+				MenuSceneScreen::SceneWidget* widget = i == 0 ? &m_sceneWidget : &m_quadWidgets[i - 1];
+				if (widget->m_frame &&
+					(widget->m_finished || (widget->m_frame->GetFlags() & CutsceneDefinition::Frame::c_flagComplete))) {
+					widget->m_finished = FALSE;
+					widget->m_frame->Rewind();
+					widget->m_frame->Play();
+					widget->m_frame->Update(ChampionStartMs(widget->m_frame, QuadDriver(i), 0));
+					widget->m_player.StopAll();
+				}
+			}
+		}
+		return MenuSceneScreen::Update(p_elapsed);
+	}
 
 	if (m_transition && !m_transition->IsActive()) {
 		m_transition = NULL;
