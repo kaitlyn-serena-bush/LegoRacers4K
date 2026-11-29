@@ -7,8 +7,6 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 
-#include <SDL3/SDL.h>
-#include <miniwin/hdtexture.h>
 #include <miniwin/miniwinapp.h>
 #include <string.h>
 
@@ -16,82 +14,6 @@ DECOMP_SIZE_ASSERT(MainMenuScreen, 0x2450)
 
 // GLOBAL: LEGORACERS 0x004c214c
 static LegoU8 g_menuDriverCosmeticIds[] = {0x13, 0x12, 0x16, 0x15, 0x14, 0x17, 0, 0};
-
-// [library:config] LegoRacers4K: the title screen's background is the HD picture MENUDATA/TITLEBG (a
-// tan LEGO baseplate up close with a spotlight in the middle) instead of the blue BACKDRP every
-// other menu uses. It is wider than any screen, so the visible part can be chosen to put the
-// spotlight behind the racer. Loaded once per run; without HD (or the picture) the screen keeps
-// BACKDRP.
-namespace
-{
-LegoS32 g_titleStill = 0;
-LegoS32 g_titleWidth = 0;
-LegoS32 g_titleHeight = 0;
-LegoBool32 g_titleTried = FALSE;
-
-// The racer's middle, in the game's 640x480 coordinates, and the spotlight's middle in the
-// picture (fractions of its width and height). The racer stands at the same game x on every
-// screen shape (the 3D view only widens), so the light follows it there.
-const LegoFloat c_titleRacerX = 463.0f;
-const LegoFloat c_titleLightU = 0.5f;
-
-void LoadTitlePicture()
-{
-	if (g_titleTried) {
-		return;
-	}
-	g_titleTried = TRUE;
-	int width = 0;
-	int height = 0;
-	unsigned char* pixels = MiniwinHdLoadPicture("MENUDATA/TITLEBG", &width, &height);
-	if (!pixels) {
-		return;
-	}
-	g_titleStill = MiniwinStill_FromPixels(pixels, width, height);
-	g_titleWidth = width;
-	g_titleHeight = height;
-	SDL_free(pixels);
-}
-
-// Covers the whole canvas (the 640x480 area and the widescreen sides) with the picture, scaled to
-// the canvas height (or its width, on a screen wider than the picture) and shifted sideways so the
-// spotlight sits behind the racer as far as the picture's edges allow.
-void DrawTitlePicture()
-{
-	if (!g_titleStill || g_titleWidth <= 0 || g_titleHeight <= 0) {
-		return;
-	}
-	LegoFloat extra = static_cast<LegoFloat>(MiniwinGetWideExtra());
-	LegoFloat canvasWidth = 640.0f + 2.0f * extra;
-	LegoFloat canvasHeight = 480.0f;
-	LegoFloat scale = canvasHeight / static_cast<LegoFloat>(g_titleHeight); // canvas units per picture pixel
-	if (static_cast<LegoFloat>(g_titleWidth) * scale < canvasWidth) {
-		scale = canvasWidth / static_cast<LegoFloat>(g_titleWidth);
-	}
-	LegoFloat shownWidth = canvasWidth / (scale * static_cast<LegoFloat>(g_titleWidth));    // of the picture
-	LegoFloat shownHeight = canvasHeight / (scale * static_cast<LegoFloat>(g_titleHeight)); // of the picture
-	LegoFloat racerU = (c_titleRacerX + extra) / canvasWidth;                               // of the canvas
-	LegoFloat u0 = c_titleLightU - racerU * shownWidth;
-	if (u0 < 0.0f) {
-		u0 = 0.0f;
-	}
-	if (u0 > 1.0f - shownWidth) {
-		u0 = 1.0f - shownWidth;
-	}
-	LegoFloat v0 = (1.0f - shownHeight) * 0.5f;
-	MiniwinStill_DrawPart(
-		g_titleStill,
-		-extra,
-		0.0f,
-		640.0f + extra,
-		canvasHeight,
-		u0,
-		v0,
-		u0 + shownWidth,
-		v0 + shownHeight
-	);
-}
-} // namespace
 
 // FUNCTION: LEGORACERS 0x00480b70
 MainMenuScreen::MainMenuScreen()
@@ -199,12 +121,6 @@ LegoBool32 MainMenuScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 	m_garageButton.Select(5);
 	m_cursor->SetCursorEnabled(TRUE);
 
-	// [library:config] LegoRacers4K: the stud picture replaces the backdrop (its children still draw).
-	LoadTitlePicture();
-	if (g_titleStill) {
-		m_photoImage.ClearFlags(0x10);
-	}
-
 	// [library:config] LegoRacers4K: the logo and the options sit at the left edge of the (wide)
 	// screen, with larger text at the same row spacing.
 	{
@@ -304,16 +220,6 @@ LegoBool32 MainMenuScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 		}
 	}
 	return TRUE;
-}
-
-// [library:config] LegoRacers4K: the title picture goes down first, under the logo, the menu and
-// the racer.
-LegoBool32 MainMenuScreen::Draw(Rect* p_arg1, Rect* p_arg2)
-{
-	if (m_initialized) {
-		DrawTitlePicture();
-	}
-	return MenuGameScreen::Draw(p_arg1, p_arg2);
 }
 
 // FUNCTION: LEGORACERS 0x00481120

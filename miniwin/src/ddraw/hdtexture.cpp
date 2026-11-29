@@ -821,38 +821,6 @@ bool MiniwinHdHasReplacement(const char* p_gamePath)
 	return !ResolveFile(KeyFromPath(p_gamePath)).empty();
 }
 
-unsigned char* MiniwinHdLoadPicture(const char* p_gamePath, int* p_width, int* p_height)
-{
-	if (!p_gamePath || !*p_gamePath || !p_width || !p_height) {
-		return nullptr;
-	}
-	std::string file;
-	{
-		HdState& state = State();
-		std::lock_guard<std::mutex> lock(state.m_mutex);
-		EnsureIndexed();
-		if (!state.m_enabled) {
-			return nullptr;
-		}
-		file = ResolveFile(KeyFromPath(p_gamePath));
-	}
-	if (file.empty()) {
-		return nullptr;
-	}
-	std::shared_ptr<HdImage> image = DecodeFile(file);
-	if (!image || image->m_rgba.empty()) {
-		return nullptr;
-	}
-	unsigned char* pixels = (unsigned char*) SDL_malloc(image->m_rgba.size());
-	if (!pixels) {
-		return nullptr;
-	}
-	SDL_memcpy(pixels, image->m_rgba.data(), image->m_rgba.size());
-	*p_width = image->m_width;
-	*p_height = image->m_height;
-	return pixels;
-}
-
 std::string RegionText(const MiniwinHdRegion& r)
 {
 	char buffer[160];

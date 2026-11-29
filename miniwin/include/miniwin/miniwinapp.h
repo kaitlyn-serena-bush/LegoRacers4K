@@ -86,22 +86,8 @@ int MiniwinStill_CaptureNamed(const char* p_name, float p_x, float p_y, float p_
 // run; kept pictures are read at startup), ready at once and drawn scaled to the area; 0 if there
 // is none or it is too small for the present window.
 int MiniwinStill_Load(const char* p_name, float p_w, float p_h);
-// A still made from RGBA pixels (p_w x p_h, top row first), ready at once and at any window size.
-int MiniwinStill_FromPixels(const unsigned char* p_rgba, int p_w, int p_h);
 bool MiniwinStill_Ready(int p_id);
 void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1, bool p_mirror);
-// As MiniwinStill_Draw, showing only the part p_u0..p_u1, p_v0..p_v1 of the picture (0..1).
-void MiniwinStill_DrawPart(
-	int p_id,
-	float p_x0,
-	float p_y0,
-	float p_x1,
-	float p_y1,
-	float p_u0,
-	float p_v0,
-	float p_u1,
-	float p_v1
-);
 void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned int p_argb);
 void MiniwinStill_Release(int p_id);
 
