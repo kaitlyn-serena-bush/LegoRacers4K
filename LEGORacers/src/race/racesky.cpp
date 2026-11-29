@@ -642,6 +642,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 	GdbModelIndexArrayBase* indexArrayBase;
 	p_params->m_model->GetIndexArrayInto(&indexArrayBase);
 	LegoU8 triangle[3];
+	LegoU8* firstSlot;
 
 	if (p_params->m_hasTopCap) {
 		vertexIndex = p_params->m_segmentCount + 1;
@@ -650,6 +651,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		groupIndex = 3;
 		LegoU32 s1 = 1;
 		while (s1 <= p_params->m_segmentCount) {
+			firstSlot = &triangle[0];
 			triangle[0] = 0;
 			triangle[second] = static_cast<LegoU8>(s1);
 			triangle[third] = static_cast<LegoU8>(s1 == p_params->m_segmentCount ? 1 : s1 + 1);
@@ -658,7 +660,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
 			static_cast<GdbModelIndexArray*>(indexArrayBase)
-				->SetTriangleIndices(triangleIndex++, triangle[0], triangle[1], triangle[2]);
+				->SetTriangleIndices(triangleIndex++, firstSlot[0], triangle[1], triangle[2]);
 			s1++;
 		}
 	}
@@ -682,7 +684,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 				p_params->m_absoluteIndexArray
 					->SetTriangleIndices(triangleIndex, triangle[0], triangle[1], triangle[2]);
 			}
-			LegoU8* firstSlot = &triangle[0];
+			firstSlot = &triangle[0];
 			(*firstSlot) += static_cast<LegoU8>(vertexIndex - first);
 			triangle[second] += static_cast<LegoU8>(vertexIndex - first);
 			triangle[third] += static_cast<LegoU8>(vertexIndex - first);
@@ -705,7 +707,7 @@ LegoU32 RaceSkyState::ModelBuilder::BuildSphere(Params* p_params)
 		for (segment = 0; segment < p_params->m_segmentCount; segment++) {
 			triangle[0] = static_cast<LegoU8>(first + segment);
 			triangle[second] = static_cast<LegoU8>(triangle[0] + p_params->m_segmentCount);
-			LegoU8* firstSlot = &triangle[0];
+			firstSlot = &triangle[0];
 			triangle[third] = static_cast<LegoU8>(
 				segment == p_params->m_segmentCount - 1 ? first + p_params->m_segmentCount : triangle[second] + 1
 			);
