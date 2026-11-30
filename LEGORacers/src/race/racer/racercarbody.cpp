@@ -1329,8 +1329,8 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		probes[axleIndex].m_rayEnd.m_z = sweepCenter->m_z - sweepDistance;
 		entry->m_contactForce.m_x = 0.0f;
 		probes[axleIndex].m_flags &= ~(WheelProbe::c_flagContact | WheelProbe::c_flagHit);
-		probes[axleIndex].m_contactForce.m_y = 0.0f;
 		probes[axleIndex].m_contactForce.m_z = 0.0f;
+		probes[axleIndex].m_contactForce.m_y = 0.0f;
 		probes[axleIndex].m_hitDistanceSquared = -FLT_MAX;
 		entry++;
 	}
