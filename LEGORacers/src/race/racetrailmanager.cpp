@@ -12,6 +12,9 @@
 // GLOBAL: LEGORACERS 0x004b4790
 const LegoFloat g_raceTrailManagerMaxFloat = FLT_MAX;
 
+// GLOBAL: LEGORACERS 0x004b4798
+const LegoChar g_streakName[] = "streak";
+
 DECOMP_SIZE_ASSERT(RaceTrailManager, 0x0c)
 DECOMP_SIZE_ASSERT(RaceTrailManager::Trail, 0x2a4)
 DECOMP_SIZE_ASSERT(RaceTrailManager::Trail::Sample, 0x4c)
@@ -583,7 +586,7 @@ void RaceTrailManager::Initialize(GolD3DRenderDevice* p_renderer, GolExport* p_g
 	}
 
 	m_trailCount = p_trailCount;
-	GolMaterial* material = p_renderer->FindMaterialByName("streak");
+	GolMaterial* material = p_renderer->FindMaterialByName(g_streakName);
 
 	LegoU32 i;
 	for (i = 0; i < m_trailCount; i++) {

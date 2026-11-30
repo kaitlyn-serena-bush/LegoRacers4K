@@ -15,7 +15,6 @@
 #include <string.h>
 
 extern LegoFloat g_arcCosineTable[1024];
-extern LegoU32 g_defaultPowerslideFactorBits;
 extern const LegoFloat g_maxTurnRadius;
 extern const LegoFloat g_minTurnRadius;
 extern const LegoFloat g_physicsSoundMaxDistance;
@@ -187,7 +186,7 @@ static const LegoFloat g_maxVisualBankAngle = 0.5f;
 const LegoFloat g_visualBankRate = 0.0020000001f;
 
 // GLOBAL: LEGORACERS 0x004b0d80
-LegoU32 g_defaultPowerslideFactorBits = 0x3e4ccccd;
+const LegoFloat g_defaultPowerslideFactor = 0.2f;
 
 // GLOBAL: LEGORACERS 0x004b0d84
 extern const LegoFloat g_wallMaxRiseSpeed = 0.30000001f;
@@ -287,7 +286,7 @@ void RacerCarBody::Reset()
 	m_slideBankTarget = 0;
 	m_slideBankAngle = 0;
 	m_visualBankAngle = 0;
-	m_powerslideFactorBits = g_defaultPowerslideFactorBits;
+	m_powerslideFactor = g_defaultPowerslideFactor;
 	m_spinOutMs = 0;
 	SetMaxSpeed(g_defaultMaxSpeed);
 	m_gripScale = 1.0f;
@@ -2973,9 +2972,8 @@ undefined4 RacerPhysics::EndPowerslide()
 	flags &= ~c_flagPowerslide;
 	m_flags = flags;
 
-	LegoU32 value = g_defaultPowerslideFactorBits;
-	m_powerslideFactorBits = value;
-	return value;
+	m_powerslideFactor = g_defaultPowerslideFactor;
+	return m_powerslideFactorBits;
 }
 
 // FUNCTION: LEGORACERS 0x004490b0
