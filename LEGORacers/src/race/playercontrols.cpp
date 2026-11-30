@@ -11,7 +11,9 @@
 DECOMP_SIZE_ASSERT(PlayerControls, 0x74)
 DECOMP_SIZE_ASSERT(PlayerControls::InputState, 0x70)
 
-extern const LegoChar* g_sideWinderForceFeedName;
+// GLOBAL: LEGORACERS 0x004bee30
+const LegoChar* g_sideWinderForceFeedName = "Microsoft SideWinder Force Feed";
+
 // GLOBAL: LEGORACERS 0x004b0740
 extern const LegoFloat g_idleTurnRate = 2.5f;
 

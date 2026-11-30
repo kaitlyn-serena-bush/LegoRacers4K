@@ -86,8 +86,9 @@ extern const LegoFloat g_defaultMusicVolume = 1.2f;
 // GLOBAL: LEGORACERS 0x004b07f0
 extern const LegoFloat g_mirroredRaceStateRouteScale = 0.05f;
 
-// GLOBAL: LEGORACERS 0x004bee30
-const LegoChar* g_sideWinderForceFeedName = "Microsoft SideWinder Force Feed";
+// Nothing references this table, but the original keeps it in .data right before g_viewportRects.
+// GLOBAL: LEGORACERS 0x004bee54
+LegoS32 g_unusedSessionLimits[4] = {0x40, 0x20, 5, 5};
 
 // GLOBAL: LEGORACERS 0x004bee64
 LegoFloat g_viewportRects[4] = {0.5f, 0.01f, 0.49f, 0.49f};
