@@ -80,7 +80,7 @@ void OscillatorHazard::Update(undefined4 p_elapsedMs)
 	}
 
 	LegoFloat scaledTime = m_phaseMs;
-	scaledTime *= 0.0001f;
+	scaledTime /= 10000.0f;
 	scaledTime *= 6.2831855f;
 	scaledTime *= -162.97466f;
 

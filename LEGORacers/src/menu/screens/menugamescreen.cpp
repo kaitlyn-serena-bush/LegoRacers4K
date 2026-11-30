@@ -21,6 +21,9 @@
 // GLOBAL: LEGORACERS 0x004c210c
 // g_silhouetteFlattenMask
 
+// GLOBAL: LEGORACERS 0x004b3514
+static const LegoFloat g_menuGameAspectScale = 1.0f;
+
 DECOMP_SIZE_ASSERT(MenuGameScreen, 0x368)
 DECOMP_SIZE_ASSERT(MenuGameScreen::ButtonBindingTable::ButtonBinding, 0xe0)
 DECOMP_SIZE_ASSERT(CarPartCarousel, 0x154)
@@ -341,7 +344,7 @@ void MenuGameScreen::ClearCosmeticTable()
 // FUNCTION: LEGORACERS 0x004803c0
 inline LegoFloat MenuGameScreen::GetAspectScale()
 {
-	return 1.0f;
+	return g_menuGameAspectScale;
 }
 
 // FUNCTION: LEGORACERS 0x004803d0

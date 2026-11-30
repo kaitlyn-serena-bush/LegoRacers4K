@@ -75,7 +75,6 @@ address,type,size
 0x4b2ef4,float,4
 0x4b2ef8,float,4
 0x4b2efc,float,4
-0x4b3514,float,4
 0x4b3770,float,4
 0x4b39c8,float,4
 0x4b39cc,float,4
