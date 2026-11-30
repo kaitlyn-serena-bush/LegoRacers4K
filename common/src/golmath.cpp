@@ -444,6 +444,22 @@ void GolMath::LerpQuat(const GolQuat& p_from, const GolQuat& p_to, LegoFloat p_a
 	}
 }
 
+// Spherical interpolation between two unit quaternions. Referenced by neither binary, but GolDP links
+// LIBCMT's acos (0x1004b970, after strncmp) and its x87 error handling (RaiseException), so the original
+// object referenced acos from code the linker dropped.
+void GolMath::SlerpQuat(const GolQuat& p_from, const GolQuat& p_to, LegoFloat p_amount, GolQuat* p_dest)
+{
+	LegoFloat cosAngle = QuatDot(p_from, p_to);
+	LegoFloat angle = static_cast<LegoFloat>(acos(cosAngle));
+	LegoFloat sinAngle = static_cast<LegoFloat>(sin(angle));
+	LegoFloat fromScale = static_cast<LegoFloat>(sin((1.0f - p_amount) * angle)) / sinAngle;
+	LegoFloat toScale = static_cast<LegoFloat>(sin(p_amount * angle)) / sinAngle;
+	p_dest->m_x = p_from.m_x * fromScale + p_to.m_x * toScale;
+	p_dest->m_y = p_from.m_y * fromScale + p_to.m_y * toScale;
+	p_dest->m_z = p_from.m_z * fromScale + p_to.m_z * toScale;
+	p_dest->m_w = p_from.m_w * fromScale + p_to.m_w * toScale;
+}
+
 // FUNCTION: LEGORACERS 0x004496a0
 void GolMath::RotateAboutAxis(const GolVec3* p_src, GolVec3* p_dest, const GolVec3* p_axis, LegoFloat p_angle)
 {
