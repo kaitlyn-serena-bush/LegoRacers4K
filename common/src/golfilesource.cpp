@@ -13,11 +13,14 @@ const LegoChar* g_jamReadError = "Error reading JAM file.";
 // GLOBAL: LEGORACERS 0x004c1a58
 LegoChar g_jamSignature[] = "LJAM";
 
+// 0x40 bytes in both originals: it ends where golfsutil's g_hMutex starts.
+// GLOBAL: GOLDP 0x10065e94
+// GLOBAL: LEGORACERS 0x004c73b0
+LegoChar g_jamReadBuffer[0x40];
+
+// GLOBAL: GOLDP 0x10065e88
 // GLOBAL: LEGORACERS 0x004c73a4
 LegoChar g_nameBuffer[GOL_NAME_LENGTH];
-
-// GLOBAL: LEGORACERS 0x004c73b0
-LegoChar g_jamReadBuffer[20];
 
 // FUNCTION: LEGORACERS 0x0044d820
 GolFileSource::GolFileSource()
