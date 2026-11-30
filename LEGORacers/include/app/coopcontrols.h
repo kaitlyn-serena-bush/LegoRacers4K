@@ -3,7 +3,7 @@
 
 // [library:input] 4-player couch co-op controls (portable build only).
 //
-// Versus races take every player's controls from controls.ini next to the exe
+// Versus races take every player's controls from controls.ini in User Data next to the exe
 // (written with defaults on first use, re-read before each race). By default
 // player N uses gamepad N when one is plugged in, otherwise keyboard set N.
 

@@ -115,8 +115,17 @@ typedef const GUID& REFIID;
 typedef const GUID& REFCLSID;
 
 #define DEFINE_GUID(name, l, w1, w2, b1, b2, b3, b4, b5, b6, b7, b8) extern const GUID name
+// On Windows the GUIDs are selectany: a statically linked SDL3 defines the DirectInput ones
+// too (same Microsoft values), and the linker keeps one copy.
+#if defined(_WIN32) && (defined(__GNUC__) || defined(__clang__))
+#define MINIWIN_GUID_STORAGE __attribute__((selectany))
+#elif defined(_WIN32) && defined(_MSC_VER)
+#define MINIWIN_GUID_STORAGE __declspec(selectany)
+#else
+#define MINIWIN_GUID_STORAGE
+#endif
 #define MINIWIN_DEFINE_GUID(name, l, w1, w2, b1, b2, b3, b4, b5, b6, b7, b8)                                           \
-	const GUID name = {l, w1, w2, {b1, b2, b3, b4, b5, b6, b7, b8}}
+	extern MINIWIN_GUID_STORAGE const GUID name = {l, w1, w2, {b1, b2, b3, b4, b5, b6, b7, b8}}
 
 inline bool IsEqualGUID(REFGUID a, REFGUID b)
 {
@@ -584,6 +593,14 @@ bool MiniwinResolvePath(const char* p_path, char* p_resolved, size_t p_resolvedS
 // renderer preference — lives under it, because the working / game-data directory may be
 // read-only (e.g. Program Files on Windows). p_out is left empty on failure.
 void MiniwinGetUserDataPath(char* p_out, size_t p_size);
+
+// [library:filesystem] LegoRacers4K: the path of a file the game writes next to the exe
+// (controls.ini, hdpreload.txt, LEGORacers.log, stills/). They live in a "User Data" folder
+// beside the exe, so the install's top folder holds only the game itself; a copy left by an
+// older build directly beside the exe is moved in on first use. Inside a macOS .app bundle
+// (read-only) they live in the user's preference folder instead, seeded from RACERS_SEED_DIR
+// or the bundle's Resources. Creates the folder; p_name may end in '/' for a folder.
+void MiniwinUserFilePath(const char* p_name, char* p_out, size_t p_size);
 
 #ifdef __EMSCRIPTEN__
 // Registers a streamed data file by its correct-case absolute mount path (e.g.

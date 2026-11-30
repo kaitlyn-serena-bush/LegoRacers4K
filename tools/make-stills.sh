@@ -1,12 +1,12 @@
 #!/bin/bash
-# Makes the race pickers' still pictures that ship with the game (stills/ next to the exe), so the
+# Makes the race pickers' still pictures that ship with the game (stills/ in User Data next to the exe), so the
 # pickers never have to take them while someone plays. Runs the Linux build headless (Xvfb at 4K
 # with a window manager so fullscreen works) over Circuit Race, Single Race and Time Trial, once with
 # HD textures and once with the originals, and checks every picture was made.
 #
 # Usage: tools/make-stills.sh <LEGORacers binary> <game data dir> <HD dir> <out dir>
 # Needs: Xvfb, openbox (or any window manager), a Vulkan or GL driver (lavapipe/llvmpipe is fine).
-# Copy <out dir>/*.png into stills/ next to the exe of a release. Raise c_stillsVersion in
+# Copy <out dir>/*.png into "User Data/stills/" next to the exe of a release. Raise c_stillsVersion in
 # miniwin/src/d3d/backends/stills.cpp (and run this again) when the previews' look changes.
 set -u
 BIN=$(realpath "$1"); DATA=$2; HD=$3; OUT=$(mkdir -p "$4" && realpath "$4")

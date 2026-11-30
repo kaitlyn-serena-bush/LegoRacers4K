@@ -107,6 +107,12 @@ if (DOWNLOAD_DEPENDENCIES)
   set(SDL_TEST_LIBRARY OFF)
   set(SDL_TESTS OFF)
   set(SDL_EXAMPLES OFF)
+  # LegoRacers4K: the single-exe Windows build links SDL3 statically too, so the install is just
+  # LEGORacers.exe (no SDL3.dll beside it).
+  if (WIN32 AND RACERS_SINGLE_EXE)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  endif()
   FetchContent_Declare(
     SDL3
     GIT_REPOSITORY "${RACERS_SDL3_GIT_REPO}"

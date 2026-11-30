@@ -192,6 +192,61 @@ void MiniwinGetUserDataPath(char* p_out, size_t p_size)
 #endif
 }
 
+void MiniwinUserFilePath(const char* p_name, char* p_out, size_t p_size)
+{
+	const char* base = SDL_GetBasePath();
+#ifdef __APPLE__
+	if (base && SDL_strstr(base, ".app/Contents/Resources")) {
+		char* pref = SDL_GetPrefPath("LegoRacers4K", "LegoRacers4K");
+		if (pref) {
+			SDL_snprintf(p_out, p_size, "%s%s", pref, p_name);
+			SDL_free(pref);
+			SDL_PathInfo info;
+			if (!SDL_GetPathInfo(p_out, &info)) {
+				// Seeded from the data folder (RACERS_SEED_DIR) or the bundle's Resources.
+				const char* seed = SDL_getenv("RACERS_SEED_DIR");
+				char bundled[1024];
+				SDL_snprintf(bundled, sizeof(bundled), "%s%s", seed ? seed : base, p_name);
+				size_t size = 0;
+				if (void* data = SDL_LoadFile(bundled, &size)) {
+					SDL_SaveFile(p_out, data, size);
+					SDL_free(data);
+				}
+			}
+			return;
+		}
+	}
+#endif
+#ifdef __EMSCRIPTEN__
+	SDL_snprintf(p_out, p_size, "%s%s", base ? base : "", p_name);
+#else
+	char dir[1024];
+	SDL_snprintf(dir, sizeof(dir), "%sUser Data/", base ? base : "");
+	SDL_CreateDirectory(dir);
+	SDL_snprintf(p_out, p_size, "%s%s", dir, p_name);
+
+	// A file (or the stills/ folder) an older build wrote straight beside the exe moves in.
+	SDL_PathInfo info;
+	if (!SDL_GetPathInfo(p_out, &info)) {
+		char old[1024];
+		SDL_snprintf(old, sizeof(old), "%s%s", base ? base : "", p_name);
+		size_t length = SDL_strlen(old);
+		char target[1024];
+		SDL_strlcpy(target, p_out, sizeof(target));
+		size_t targetLength = SDL_strlen(target);
+		if (length > 0 && old[length - 1] == '/') {
+			old[length - 1] = '\0';
+		}
+		if (targetLength > 0 && target[targetLength - 1] == '/') {
+			target[targetLength - 1] = '\0';
+		}
+		if (SDL_GetPathInfo(old, &info) && SDL_RenamePath(old, target)) {
+			SDL_Log("User Data: moved %s into %s", p_name, dir);
+		}
+	}
+#endif
+}
+
 // --- Win32 file API (used by the music streaming code) ---
 
 HANDLE CreateFile(

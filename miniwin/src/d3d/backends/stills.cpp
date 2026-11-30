@@ -11,12 +11,11 @@
 // for captures from the exe while the backend (and its Present) lives in GolDP, so all state, the
 // backend included, is one object reached through SDL's global properties.
 //
-// Named stills are kept on disk as PNG (stills/ next to the exe). The game ships with every picture
-// already made (tools/make-stills.sh runs the game headless over every picker screen before a
-// release), so the pickers never wait for one; a picture missing from that set is taken on the
-// first visit and kept (written on a thread). The file name holds only the
-// HD switch, the name and c_stillsVersion (raise it when the previews' look changes): a picture
-// kept from another screen size is drawn scaled, unless it is too small for this one. All kept
+// Named stills are kept on disk as PNG (stills/ in the User Data folder next to the exe). The game ships with every
+// picture already made (tools/make-stills.sh runs the game headless over every picker screen before a release), so the
+// pickers never wait for one; a picture missing from that set is taken on the first visit and kept (written on a
+// thread). The file name holds only the HD switch, the name and c_stillsVersion (raise it when the previews' look
+// changes): a picture kept from another screen size is drawn scaled, unless it is too small for this one. All kept
 // pictures are read on a thread at startup and made into textures a few per frame, so even the
 // first visit of a run opens with every picture in place.
 
@@ -25,6 +24,7 @@
 #include <SDL3/SDL.h>
 #include <map>
 #include <miniwin/miniwinapp.h>
+#include <miniwin/windows.h>
 #include <string>
 #include <vector>
 
@@ -102,8 +102,9 @@ std::string StillsDir()
 		}
 		return path;
 	}
-	const char* base = SDL_GetBasePath();
-	return std::string(base ? base : "") + "stills/";
+	char path[1024];
+	MiniwinUserFilePath("stills/", path, sizeof(path));
+	return path;
 }
 
 std::string StillFile(const char* p_name)

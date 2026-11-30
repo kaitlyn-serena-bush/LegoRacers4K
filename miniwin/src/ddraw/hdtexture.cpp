@@ -10,44 +10,13 @@
 #include <deque>
 #include <filesystem>
 #include <list>
+#include <miniwin/windows.h>
 #include <mutex>
 #include <string>
 #include <system_error>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
-
-// [library:filesystem] Inside a macOS .app bundle the base path (Contents/Resources) is
-// read-only (and Gatekeeper may run the app from a translocated copy), so files the game
-// writes live in the user's preference folder, seeded from the bundled copy on first use.
-static bool UserFilePath(const char* p_name, char* p_out, size_t p_size)
-{
-	const char* base = SDL_GetBasePath();
-#ifdef __APPLE__
-	if (base && SDL_strstr(base, ".app/Contents/Resources")) {
-		char* pref = SDL_GetPrefPath("LegoRacers4K", "LegoRacers4K");
-		if (pref) {
-			SDL_snprintf(p_out, p_size, "%s%s", pref, p_name);
-			SDL_free(pref);
-			SDL_PathInfo info;
-			if (!SDL_GetPathInfo(p_out, &info)) {
-				// Seeded from the data folder (RACERS_SEED_DIR) or the bundle's Resources.
-				const char* seed = SDL_getenv("RACERS_SEED_DIR");
-				char bundled[1024];
-				SDL_snprintf(bundled, sizeof(bundled), "%s%s", seed ? seed : base, p_name);
-				size_t size = 0;
-				if (void* data = SDL_LoadFile(bundled, &size)) {
-					SDL_SaveFile(p_out, data, size);
-					SDL_free(data);
-				}
-			}
-			return true;
-		}
-	}
-#endif
-	SDL_snprintf(p_out, p_size, "%s%s", base ? base : "", p_name);
-	return true;
-}
 
 #define NANOSVG_IMPLEMENTATION
 #define NANOSVGRAST_IMPLEMENTATION
@@ -988,14 +957,14 @@ std::string RegionText(const MiniwinHdRegion& r)
 	return buffer;
 }
 
-// hdpreload.txt next to the exe lists the menu textures ("KEY|region" per line) the
+// hdpreload.txt (User Data next to the exe) lists the menu textures ("KEY|region" per line) the
 // game loads only when their screen opens. Those are uploaded at startup through
 // placeholder surfaces, so the screen finds them on the GPU already. New ones are appended
 // as they are seen. Caller holds the state mutex.
 std::string LearnedListPath()
 {
 	char path[1024];
-	UserFilePath("hdpreload.txt", path, sizeof(path));
+	MiniwinUserFilePath("hdpreload.txt", path, sizeof(path));
 	return path;
 }
 

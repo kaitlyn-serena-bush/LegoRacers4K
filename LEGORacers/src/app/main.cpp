@@ -90,6 +90,32 @@ void SplitCommand()
 bool MacBundleDataDir(char* p_out, size_t p_size);
 #endif
 
+#if !defined(__APPLE__) && !defined(__EMSCRIPTEN__)
+// [library:filesystem] LegoRacers4K: the folder (ending in '/') holding original/ (the game
+// data) and approved/ (the HD textures), when the working folder has no game data of its own.
+static bool FindDesktopDataDir(char* p_out, size_t p_size)
+{
+	SDL_PathInfo info;
+	if (SDL_GetPathInfo("LEGO.JAM", &info)) {
+		return false;
+	}
+	const char* base = SDL_GetBasePath();
+	if (!base) {
+		return false;
+	}
+	const char* const candidates[] = {"LEGO Racers 4K Data/", "../LegoRacersArt/"};
+	for (const char* candidate : candidates) {
+		char jam[1200];
+		SDL_snprintf(p_out, p_size, "%s%s", base, candidate);
+		SDL_snprintf(jam, sizeof(jam), "%soriginal/LEGO.JAM", p_out);
+		if (SDL_GetPathInfo(jam, &info) && info.type == SDL_PATHTYPE_FILE) {
+			return true;
+		}
+	}
+	return false;
+}
+#endif
+
 static SDL_Thread* g_gameThread;
 static SDL_AtomicInt g_gameThreadDone;
 static SDL_AtomicInt g_gameResult;
@@ -111,9 +137,11 @@ static int SDLCALL GameThread(void*)
 static void DisplayArgumentHelp()
 {
 	SDL_Log("racers-portable options:");
-	SDL_Log("  --path <directory>   game data directory (LEGO.JAM, *.TUN, *.AVI)");
+	SDL_Log("  --path <directory>   game data directory (LEGO.JAM, *.TUN, *.AVI; default: the");
+	SDL_Log("                       working folder, else original/ in \"LEGO Racers 4K Data\"");
+	SDL_Log("                       or ../LegoRacersArt next to the exe, with HD from approved/)");
 	SDL_Log("  --hd <directory>     HD texture folder (default: HD next to the game data)");
-	SDL_Log("  --nohd               use the original textures");
+	SDL_Log("  --nohd               use the original textures (for comparisons)");
 	SDL_Log("  --language <index>   language index (seeds the emulated registry LangID)");
 	SDL_Log("  --scale <mode>       fullscreen scaling: letterbox (default) or stretch");
 	SDL_Log("  --widescreen on|off  races fill wide screens with a wider view (default on)");
@@ -138,7 +166,7 @@ static void DisableBrowserFullscreenExit()
 
 #if defined(_WIN32) && !defined(__EMSCRIPTEN__)
 // [library:hd-port] A Windows GUI app has no console, so SDL's log output is invisible.
-// Mirror it into LEGORacers.log next to the executable for troubleshooting.
+// Mirror it into LEGORacers.log (User Data folder next to the exe) for troubleshooting.
 static FILE* g_logFile;
 static SDL_LogOutputFunction g_defaultLogOutput;
 static void* g_defaultLogUserdata;
@@ -156,9 +184,8 @@ static void SDLCALL LogToFile(void* p_userdata, int p_category, SDL_LogPriority 
 
 static void OpenLogFile()
 {
-	const char* base = SDL_GetBasePath();
 	char path[1024];
-	SDL_snprintf(path, sizeof(path), "%sLEGORacers.log", base ? base : "");
+	MiniwinUserFilePath("LEGORacers.log", path, sizeof(path));
 	g_logFile = fopen(path, "w");
 	if (g_logFile) {
 		SDL_GetLogOutputFunction(&g_defaultLogOutput, &g_defaultLogUserdata);
@@ -222,6 +249,37 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 			SDL_snprintf(dir, sizeof(dir), "%soriginal", data);
 			if (chdir(dir) != 0) {
 				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "app bundle: cannot enter '%s'", dir);
+			}
+			SDL_strlcpy(g_commandLine, "-novideo", sizeof(g_commandLine));
+		}
+	}
+#elif !defined(__EMSCRIPTEN__)
+	// [library:filesystem] LegoRacers4K: a double-click (no --path) plays the HD version, so
+	// the install needs no launcher scripts. With no LEGO.JAM in the working folder, the game
+	// data is looked for next to the exe: "LEGO Racers 4K Data" (original/ + approved/, the
+	// release layout, as on macOS) or ../LegoRacersArt (the art checkout beside the install).
+	{
+		bool hasPath = false;
+		for (int i = 1; i < argc; i++) {
+			hasPath = hasPath || SDL_strcmp(argv[i], "--path") == 0;
+		}
+		char data[1024];
+		if (!hasPath && FindDesktopDataDir(data, sizeof(data))) {
+			char dir[1200];
+			SDL_snprintf(dir, sizeof(dir), "%sapproved", data);
+			if (!SDL_getenv("RACERS_HD_DIR")) {
+				SDL_setenv_unsafe("RACERS_HD_DIR", dir, 1);
+			}
+			SDL_snprintf(dir, sizeof(dir), "%soriginal", data);
+#ifdef _WIN32
+			if (_chdir(dir) != 0) {
+#else
+			if (chdir(dir) != 0) {
+#endif
+				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "game data: cannot enter '%s'", dir);
+			}
+			else {
+				SDL_Log("Game data: %s (HD: %s)", dir, SDL_getenv("RACERS_HD_DIR"));
 			}
 			SDL_strlcpy(g_commandLine, "-novideo", sizeof(g_commandLine));
 		}
