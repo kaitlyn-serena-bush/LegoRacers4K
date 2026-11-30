@@ -1249,8 +1249,12 @@ void SingleRaceSelectBase::UpdateGridLook()
 		m_sceneWidget.m_frame->SetFlags(CutsceneDefinition::Frame::c_flagLoop);
 	}
 	m_sceneWidget.m_finished = FALSE;
-	UpdateGridCapture();
-	UpdateGridLive();
+	// Once a cell is picked the pictures stop: taking the next one (or starting a live preview)
+	// moves the carousel, and the screen would start that cell's circuit or race instead.
+	if (!m_navPending) {
+		UpdateGridCapture();
+		UpdateGridLive();
+	}
 	LegoS32 x = m_cursor ? m_cursor->m_originX + m_cursor->m_cursorX : -1;
 	LegoS32 y = m_cursor ? m_cursor->m_originY + m_cursor->m_cursorY : -1;
 	LegoS32 hover = m_cursor && m_cursor->m_isCursorVisible ? GridCellAt(x, y) : -1;

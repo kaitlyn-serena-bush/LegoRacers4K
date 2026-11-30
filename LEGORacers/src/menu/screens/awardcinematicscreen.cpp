@@ -277,15 +277,15 @@ void AwardCinematicScreen::CreateWidgets()
 				driverMaterials = driverEntity->GetPrimaryMaterialTable();
 			}
 			else {
-				driverMaterials = (MaterialTable*) driverEntity->GetModel(0);
-				driverMaterials = (MaterialTable*) ((LegoU8*) driverMaterials + 4);
+				// [library:config] LegoRacers4K: the model's material table by name, not at +4 (64-bit).
+				driverMaterials = (MaterialTable*) driverEntity->GetModel(0)->GetMaterialTable();
 			}
 
 			if (swapEntity) {
 				MaterialTable* swapMaterials = swapEntity->GetPrimaryMaterialTable();
 				if (!swapMaterials) {
-					swapMaterials = (MaterialTable*) swapEntity->GetModel(0);
-					swapMaterials = (MaterialTable*) ((LegoU8*) swapMaterials + 4);
+					// [library:config] LegoRacers4K: the model's material table by name, not at +4 (64-bit).
+					swapMaterials = (MaterialTable*) swapEntity->GetModel(0)->GetMaterialTable();
 				}
 				swapMaterials->SetEntry(0, driverMaterials->GetEntry(1));
 			}
@@ -293,8 +293,8 @@ void AwardCinematicScreen::CreateWidgets()
 			if (pLegEntity) {
 				MaterialTable* pLegMaterials = pLegEntity->GetPrimaryMaterialTable();
 				if (!pLegMaterials) {
-					pLegMaterials = (MaterialTable*) pLegEntity->GetModel(0);
-					pLegMaterials = (MaterialTable*) ((LegoU8*) pLegMaterials + 4);
+					// [library:config] LegoRacers4K: the model's material table by name, not at +4 (64-bit).
+					pLegMaterials = (MaterialTable*) pLegEntity->GetModel(0)->GetMaterialTable();
 				}
 				pLegMaterials->SetEntry(0, driverMaterials->GetEntry(1));
 			}
@@ -337,11 +337,14 @@ void AwardCinematicScreen::CreateWidgets()
 							expressionIndex = ::strncmp(expressionName, "suprz", sizeof(GolName)) == 0 ? 5 : 0;
 						}
 
-						LegoU8* p = (LegoU8*) m_context;
-						p = *(LegoU8**) (p + 0x4b78);
-						p = *(LegoU8**) (p + 0x38);
-						((DriverPartCatalog*) p)
-							->BuildFaceExpressionName(cosmetics.m_faceIndex, expressionIndex, expressionName);
+						// [library:config] LegoRacers4K: named members instead of the 32-bit offsets
+						// 0x4b78 / 0x38 (m_modelBuilder.m_partResources->m_partCatalog), which read
+						// the wrong pointer in a 64-bit build and crashed the Rocket Racer's Rally intro.
+						m_context->m_modelBuilder.GetPartResources()->GetPartCatalog()->BuildFaceExpressionName(
+							cosmetics.m_faceIndex,
+							expressionIndex,
+							expressionName
+						);
 						animationItems[frameIndex].SetMaterial(m_renderer->FindMaterialByName(expressionName));
 					}
 				}
