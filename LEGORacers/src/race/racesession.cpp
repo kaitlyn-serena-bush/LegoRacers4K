@@ -34,6 +34,8 @@
 #include "surface/golrendertarget.h"
 #include "world/golworlddatabase.h"
 
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_stdinc.h>
 #include <math.h>
 #include <memory.h>
 #include <miniwin/miniwinapp.h>
@@ -122,6 +124,67 @@ static LegoBool32 ComputeGridChaseView(
 	up.m_z = -1.0f;
 	RaceCameraController::BuildOrientation(&direction, &up, p_orientation);
 	return TRUE;
+}
+
+// [library:config] LegoRacers4K: stuck rescue. A player's racer can end up wedged on its side
+// against scenery or hanging in the air off the track with no wheel on the ground, and the game
+// never puts it back (seen in the original split exe+dll build too). After c_stuckRescueMs with
+// fewer than three wheels on the ground, or c_crawlRescueMs below c_stuckSpeed while the player
+// holds the throttle, the racer is put back on the track a few studs past its last checkpoint,
+// facing the next one.
+static const LegoU32 c_stuckRescueMs = 4000;
+static const LegoFloat c_stuckSpeed = 0.003f; // world units per ms, 3 studs per second
+static const LegoU32 c_crawlRescueMs = 6000;
+static LegoU32 g_stuckMs[4];
+static LegoU32 g_offWheelsMs[4];
+// RACERS_FORCE_STUCK=1 (testing aid): every player counts as off its wheels, so each is
+// rescued every c_stuckRescueMs.
+static const LegoBool32 g_forceStuck = SDL_getenv("RACERS_FORCE_STUCK") != NULL;
+
+static void ResetStuckRescue()
+{
+	for (LegoU32 i = 0; i < sizeOfArray(g_stuckMs); i++) {
+		g_stuckMs[i] = 0;
+		g_offWheelsMs[i] = 0;
+	}
+}
+
+static LegoBool32 FindRescueTarget(Racer* p_racer, RaceState* p_raceState, LegoU32 p_racerIndex, ActionTarget* p_target)
+{
+	CheckpointGraph::Entry* checkpoint = p_racer->m_checkpoint;
+	CheckpointGraph* graph = p_racer->m_checkpointGraph;
+	if (checkpoint && graph) {
+		CheckpointGraph::Entry* next = graph->GetCheckpoint(checkpoint->m_next.m_items[0]);
+		GolVec3 direction;
+		direction.m_x = next->m_position.m_x - checkpoint->m_position.m_x;
+		direction.m_y = next->m_position.m_y - checkpoint->m_position.m_y;
+		direction.m_z = 0.0f;
+		LegoFloat length = sqrtf(direction.m_x * direction.m_x + direction.m_y * direction.m_y);
+		if (length < 0.001f) {
+			direction.m_x = -next->m_planeNormal.m_x;
+			direction.m_y = -next->m_planeNormal.m_y;
+			length = sqrtf(direction.m_x * direction.m_x + direction.m_y * direction.m_y);
+		}
+		if (length >= 0.001f) {
+			direction.m_x /= length;
+			direction.m_y /= length;
+			// A few studs past the checkpoint plane, so the crossing it already counted stays counted.
+			p_target->m_position.m_x = checkpoint->m_position.m_x + direction.m_x * 4.0f;
+			p_target->m_position.m_y = checkpoint->m_position.m_y + direction.m_y * 4.0f;
+			p_target->m_position.m_z = checkpoint->m_position.m_z;
+			p_target->m_direction = direction;
+			return TRUE;
+		}
+	}
+
+	if (!checkpoint) {
+		LegoU32 slot = p_raceState->GetPlacementSlot(p_racerIndex);
+		p_target->m_position = p_raceState->GetStartPosition(slot);
+		p_target->m_direction = p_raceState->GetStartDirection(slot);
+		return TRUE;
+	}
+
+	return FALSE;
 }
 
 static void LerpUnit(const GolVec3& p_from, const GolVec3& p_to, LegoFloat p_amount, GolVec3* p_dest)
@@ -1900,6 +1963,89 @@ void RaceSession::UpdateIntroState()
 	}
 }
 
+// [library:config] LegoRacers4K: see c_stuckRescueMs.
+void RaceSession::UpdateStuckRescue(LegoU32 p_elapsedMs)
+{
+	for (LegoU32 i = 0; i < m_context->m_playerCount && i < sizeOfArray(g_stuckMs); i++) {
+		Racer* racer = m_raceState.m_playerRacers[i];
+		if (!racer || racer->m_controlMode == Racer::c_controlAi ||
+			(racer->m_flags & (Racer::c_flagFinished | Racer::c_flagGhost | Racer::c_flagWarping)) ||
+			(racer->m_driveController.m_flags & DriveController::c_flagBrakeToStop) ||
+			(racer->m_physics.m_flags & (RacerPhysics::c_flagSpinOut | RacerPhysics::c_flagNoTrackCollision)) ||
+			racer->m_physics.m_routeMode) {
+			g_stuckMs[i] = 0;
+			g_offWheelsMs[i] = 0;
+			continue;
+		}
+
+		RacerPhysics* physics = &racer->m_physics;
+		LegoFloat speed = physics->m_forwardSpeed;
+		if (speed < 0.0f) {
+			speed = -speed;
+		}
+		// Fewer than three wheels down: hanging in the air or lying on its side. Crawling: wheels
+		// down but held in place (wedged) while the player gives throttle.
+		LegoBool32 offWheels = physics->m_contactCount < 3 || g_forceStuck;
+		LegoBool32 crawling = speed < c_stuckSpeed && racer->m_driveController.m_thrust != 0.0f;
+		if (offWheels) {
+			g_offWheelsMs[i] += p_elapsedMs;
+		}
+		else {
+			g_offWheelsMs[i] = 0;
+		}
+		if (crawling) {
+			g_stuckMs[i] += p_elapsedMs;
+		}
+		else {
+			g_stuckMs[i] = 0;
+		}
+		if (g_offWheelsMs[i] < c_stuckRescueMs && g_stuckMs[i] < c_crawlRescueMs) {
+			continue;
+		}
+
+		LegoBool32 airborne = g_offWheelsMs[i] >= c_stuckRescueMs;
+		g_stuckMs[i] = 0;
+		g_offWheelsMs[i] = 0;
+		ActionTarget target;
+		memset(&target, 0, sizeof(target));
+		if (!FindRescueTarget(racer, &m_raceState, static_cast<LegoU32>(racer - m_raceState.GetRacers()), &target)) {
+			continue;
+		}
+
+		SDL_Log(
+			"Race: player %u stuck (%s, %.0f SPS) - put back on the track",
+			i + 1,
+			airborne ? "fewer than 3 wheels down" : "throttle held, not moving",
+			speed * 1000.0f
+		);
+		// Put it down the way a race restart does (RaceReset::ResetRacers): set the car's pose, then
+		// rebuild the physics from it, so no velocity, spin or wedge carries over. The spot is found
+		// by probing down onto the track from just above the checkpoint.
+		GolVec3 position = target.m_position;
+		GolVec3 start = position;
+		GolVec3 end = position;
+		start.m_z += 5.0f;
+		end.m_z -= 50.0f;
+		GolBoundingVolume::HitTriangle hit;
+		if (m_triggerWorld.IntersectSegment(&start, &end, &hit, &position, NULL)) {
+			position.m_z += 1.0f;
+		}
+		else {
+			position = target.m_position;
+		}
+
+		GolVec3 up;
+		up.m_x = 0.0f;
+		up.m_y = 0.0f;
+		up.m_z = 1.0f;
+		racer->m_visuals.m_carEntity->SetPosition(position);
+		racer->m_visuals.m_carEntity->SetDirectionUp(target.m_direction, up);
+		racer->m_visuals.SnapVisuals();
+		racer->InvalidateCamera();
+		racer->InitializePhysics(NULL, NULL);
+	}
+}
+
 // FUNCTION: LEGORACERS 0x00434b00
 void RaceSession::UpdateCountdownState()
 {
@@ -2287,6 +2433,13 @@ void RaceSession::Update()
 				camera->GetTransform()->SetDirectionUp(&orientation.m_rows[2], &orientation.m_rows[1]);
 				camera->m_flags |= GolCamera::c_flagViewDirty;
 			}
+		}
+
+		if (m_state == 3 && !m_demoMode) {
+			UpdateStuckRescue(elapsedMs);
+		}
+		else {
+			ResetStuckRescue();
 		}
 
 		m_decalManager.Update(elapsedMs);

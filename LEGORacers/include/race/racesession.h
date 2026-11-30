@@ -186,6 +186,7 @@ private:
 	void PlayIntroMusic();
 	void UpdateIntroState();
 	void UpdateCountdownState();
+	void UpdateStuckRescue(LegoU32 p_elapsedMs); // [library:config] LegoRacers4K
 	void UpdateRacingState();
 	void UpdateFinishedState();
 	void UpdateResultsState();
