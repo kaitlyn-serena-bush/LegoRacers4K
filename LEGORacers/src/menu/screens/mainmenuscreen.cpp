@@ -14,6 +14,33 @@
 DECOMP_SIZE_ASSERT(MainMenuScreen, 0x2450)
 
 // GLOBAL: LEGORACERS 0x004c214c
+// [library:config] LegoRacers4K: short one-line names for the five main menu entries in every
+// language (BUILD, SINGLE PLAYER, MULTIPLAYER, OPTIONS, QUIT), short enough to fit at the English
+// text size, so every language keeps the English layout (Master, 11-30). Latin-1, by save-system
+// language index (0 English is set below).
+static const char* const c_mainMenuNames[9][5] = {
+	{NULL, NULL, NULL, NULL, NULL},
+	{"MONTAJE", "UN JUGADOR", "MULTIJUGADOR", "OPCIONES", "SALIR"},
+	{"CONSTRUIRE", "UN JOUEUR", "MULTIJOUEUR", "OPTIONS", "QUITTER"},
+	{"BAUEN", "EIN SPIELER", "MEHRSPIELER", "OPTIONEN", "BEENDEN"},
+	{"COSTRUISCI", "UN GIOCATORE", "MULTIPLAYER", "OPZIONI", "ESCI"},
+	{"BYG", "EN SPILLER", "FLERSPILLER", "VALG", "AFSLUT"},
+	{"BYGG", "EN SPELARE", "FLERSPELARE", "ALTERNATIV", "AVSLUTA"},
+	{"BYGG", "EN SPILLER", "FLERSPILLER", "VALG", "AVSLUTT"},
+	{"BOUWEN", "EEN SPELER", "MULTIPLAYER", "OPTIES", "AFSLUITEN"},
+};
+
+static void SetLatin1Text(MenuTextButton* p_button, GolString* p_string, undefined2* p_buffer, const char* p_text)
+{
+	LegoS32 length = 0;
+	for (; p_text[length] && length < 31; length++) {
+		p_buffer[length] = static_cast<LegoU8>(p_text[length]);
+	}
+	p_buffer[length] = 0;
+	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(length + 1));
+	p_button->SetText(p_string);
+}
+
 static LegoU8 g_menuDriverCosmeticIds[] = {0x13, 0x12, 0x16, 0x15, 0x14, 0x17, 0, 0};
 
 // FUNCTION: LEGORACERS 0x00480b70
@@ -173,6 +200,16 @@ LegoBool32 MainMenuScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 				s_singlePlayerBuffer[length] = 0;
 				s_singlePlayer.CopyFromBufSelection(s_singlePlayerBuffer, static_cast<undefined2>(length + 1));
 				m_circuitRaceButton.SetText(&s_singlePlayer);
+			}
+			LegoU32 language = p_context->m_saveSystem.GetLanguageIndex();
+			if (!english && language > 0 && language < 9) {
+				static GolString s_names[5];
+				static undefined2 s_nameBuffers[5][32];
+				MenuTextButton* named[] =
+					{&m_garageButton, &m_circuitRaceButton, &m_versusRaceButton, &m_optionsButton, &m_exitButton};
+				for (LegoS32 i = 0; i < 5; i++) {
+					SetLatin1Text(named[i], &s_names[i], s_nameBuffers[i], c_mainMenuNames[language][i]);
+				}
 			}
 		}
 		// One SINGLE PLAYER entry (it opens Circuit Race; arrows by that screen's title switch to

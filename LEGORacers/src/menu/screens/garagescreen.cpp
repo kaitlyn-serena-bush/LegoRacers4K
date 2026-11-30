@@ -7,6 +7,32 @@
 #include <miniwin/miniwinapp.h>
 #include <string.h>
 
+// [library:config] LegoRacers4K: short names for the Build menu's five options in every language
+// (NEW RACER, EDIT RACER, COPY RACER, DELETE RACER, TEST DRIVE), short enough to fit the English
+// column at the English text size (Master, 11-30). Latin-1, by save-system language index.
+static const char* const c_buildMenuNames[9][5] = {
+	{NULL, NULL, NULL, NULL, NULL},
+	{"NUEVO", "EDITAR", "COPIAR", "BORRAR", "PRUEBA"},
+	{"NOUVEAU", "MODIFIER", "COPIER", "SUPPRIMER", "ESSAI"},
+	{"NEU", "BEARBEITEN", "KOPIEREN", "L\xd6SCHEN", "TESTFAHRT"},
+	{"NUOVO", "MODIFICA", "COPIA", "CANCELLA", "PROVA"},
+	{"NY", "REDIGER", "KOPIER", "SLET", "PR\xd8VEK\xd8R"},
+	{"NY", "REDIGERA", "KOPIERA", "RADERA", "PROVK\xd6R"},
+	{"NY", "REDIGER", "KOPIER", "SLETT", "PR\xd8VETUR"},
+	{"NIEUW", "BEWERKEN", "KOPI\xcbREN", "WISSEN", "TESTRIT"},
+};
+
+static void SetLatin1Text(MenuTextButton* p_button, GolString* p_string, undefined2* p_buffer, const char* p_text)
+{
+	LegoS32 length = 0;
+	for (; p_text[length] && length < 31; length++) {
+		p_buffer[length] = static_cast<LegoU8>(p_text[length]);
+	}
+	p_buffer[length] = 0;
+	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(length + 1));
+	p_button->SetText(p_string);
+}
+
 DECOMP_SIZE_ASSERT(GarageScreen, 0x6410)
 
 // FUNCTION: LEGORACERS 0x0047e2b0
@@ -123,6 +149,14 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 			&m_licenseButton,
 			&m_editCarButton
 		};
+		LegoU32 language = p_context->m_saveSystem.GetLanguageIndex();
+		if (language > 0 && language < 9) {
+			static GolString s_names[5];
+			static undefined2 s_nameBuffers[5][32];
+			for (LegoS32 i = 0; i < 5; i++) {
+				SetLatin1Text(buttons[i], &s_names[i], s_nameBuffers[i], c_buildMenuNames[language][i]);
+			}
+		}
 		// The option column is centred between the real left screen edge and the preview window.
 		LegoS32 columnLeft = 0x7fffffff;
 		LegoS32 columnRight = -0x7fffffff;
@@ -138,15 +172,19 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 		// longer column is drawn smaller (all options at one size) to end where the English one ends.
 		const LegoS32 c_englishHalfWidth = 126; // half the English option column (DELETE RACER)
 		LegoS32 shift = space - c_englishHalfWidth - columnLeft;
-		LegoFloat scale = 1.0f;
-		for (MenuTextButton* button : buttons) {
-			MoveBy(button, shift);
-			LegoFloat fit = button->FitScaleRight(space + c_englishHalfWidth);
-			scale = fit < scale ? fit : scale;
+		// Each page (the main page's first five options, the edit page's last three) gets its own
+		// size, so a long name on the hidden page never shrinks the shown one.
+		LegoFloat scale[2] = {1.0f, 1.0f};
+		for (LegoS32 i = 0; i < 8; i++) {
+			MoveBy(buttons[i], shift);
+			LegoFloat fit = buttons[i]->FitScaleRight(space + c_englishHalfWidth);
+			LegoS32 page = i < 5 ? 0 : 1;
+			scale[page] = fit < scale[page] ? fit : scale[page];
 		}
-		if (scale < 1.0f) {
-			for (MenuTextButton* button : buttons) {
-				button->SetTextScaleCentered(scale, 1.0f);
+		for (LegoS32 i = 0; i < 8; i++) {
+			LegoFloat pageScale = scale[i < 5 ? 0 : 1];
+			if (pageScale < 1.0f) {
+				buttons[i]->SetTextScaleCentered(pageScale, 1.0f);
 			}
 		}
 		Rect rect = *m_backButton.GetRect();
