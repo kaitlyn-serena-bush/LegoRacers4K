@@ -1313,12 +1313,12 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	sweepDistance += m_slideLift;
 
 	WheelProbe* entry;
-	WheelProbe* probes = m_wheelProbes;
 	m_contactCount = 0;
 	WheelProbe* selectedEntry = NULL;
 	LegoU32 selectedIndex = 0;
-
+	WheelProbe* probes = m_wheelProbes;
 	entry = probes;
+
 	for (axleIndex = 0; axleIndex < sizeOfArray(m_axleMidpoints); axleIndex++) {
 		GolVec3* sweepCenter = &m_axleMidpoints[axleIndex];
 		GolVec3& sweepStart = probes[axleIndex].m_rayStart;
@@ -1400,8 +1400,8 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	entryIndex = 0;
 	entry = m_wheelProbes;
 	rayEnd = &entry->m_rayEnd;
-	rayStart = &entry->m_rayStart;
 	hitPoint2 = &entry->m_hitPoint;
+	rayStart = &entry->m_rayStart;
 	do {
 		if (!(entry->m_flags & WheelProbe::c_flagHit)) {
 			if (!TestCachedPlanes(entry)) {
