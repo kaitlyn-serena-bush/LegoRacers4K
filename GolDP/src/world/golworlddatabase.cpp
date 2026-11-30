@@ -35,14 +35,7 @@ LegoFloat g_fltMax0x100576e4 = FLT_MAX;
 // GLOBAL: GOLDP 0x100576e8
 LegoFloat g_fltMax0x100576e8 = FLT_MAX;
 
-// GLOBAL: GOLDP 0x1005cf0c
-undefined4 g_loadTexturesImmediately = 1;
-
-// FUNCTION: GOLDP 0x1002baf0
-void SetLoadTexturesImmediately(undefined4 p_arg)
-{
-	g_loadTexturesImmediately = p_arg;
-}
+void SetLoadTexturesImmediately(undefined4 p_arg);
 
 // FUNCTION: GOLDP 0x1002c030
 GolWorldDatabase::GolWorldDatabase()

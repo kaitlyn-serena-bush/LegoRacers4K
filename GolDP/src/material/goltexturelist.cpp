@@ -19,7 +19,8 @@ extern GolTgaFile g_textureTgaFile;
 
 extern GolBmpFile g_textureBmpFile;
 
-extern undefined4 g_loadTexturesImmediately;
+// GLOBAL: GOLDP 0x1005cf0c
+undefined4 g_loadTexturesImmediately = 1;
 
 // FUNCTION: GOLDP 0x1002b4d0
 GolTextureList::GolTextureList()
@@ -277,6 +278,12 @@ void GolTextureList::Clear()
 	if (m_nameEntries != NULL) {
 		GolNameTable::Clear();
 	}
+}
+
+// FUNCTION: GOLDP 0x1002baf0
+void SetLoadTexturesImmediately(undefined4 p_arg)
+{
+	g_loadTexturesImmediately = p_arg;
 }
 
 // FUNCTION: GOLDP 0x10029920 FOLDED

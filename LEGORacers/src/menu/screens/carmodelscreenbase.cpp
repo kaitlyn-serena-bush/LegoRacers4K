@@ -223,6 +223,46 @@ LegoBool32 CarModelScreenBase::MovePieceByDrag(
 	return result;
 }
 
+// FUNCTION: LEGORACERS 0x004774e0
+void CarModelScreenBase::HandleViewDrag(LegoS32 p_deltaX, LegoS32 p_deltaY)
+{
+	if (m_mode == c_modeBusy) {
+		return;
+	}
+
+	if (p_deltaX) {
+		m_partPlacement.RotateViewAnalog(-(static_cast<LegoFloat>(p_deltaX) * 0.01f));
+	}
+
+	if (p_deltaY) {
+		m_partPlacement.PitchViewAnalog(static_cast<LegoFloat>(p_deltaY) * 0.01f);
+	}
+}
+
+// FUNCTION: LEGORACERS 0x00477540
+LegoBool32 CarModelScreenBase::UndoPiece()
+{
+	if (m_mode != c_modeBusy) {
+		LegoS32 carSetPartId;
+		LegoS32 pieceType;
+		LegoS32 colorRecordIndex;
+		m_partPlacement.UndoLastPiece(&carSetPartId, &pieceType, &colorRecordIndex);
+
+		if (carSetPartId) {
+			CarPartCarousel* partCarousel = &m_partCarousel;
+			partCarousel->SelectPartByType(carSetPartId);
+			partCarousel->SelectChoice(pieceType, colorRecordIndex);
+
+			m_categoryCarousel.SelectChild(&m_categoryIcons[m_context->m_partSet.GetSelectedEntry()->GetIndex()]);
+			m_partPlacement.SelectPieceChoice(partCarousel->GetChoiceIndex(partCarousel->GetSelectedIndex()));
+			m_nextMode = c_modeResetView;
+			return TRUE;
+		}
+	}
+
+	return FALSE;
+}
+
 // FUNCTION: LEGORACERS 0x00477600
 void CarModelScreenBase::ShowPlacementError()
 {

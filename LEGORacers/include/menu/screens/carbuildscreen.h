@@ -100,8 +100,6 @@ protected:
 		undefined4 p_cursorY
 	);
 	void UpdateHoverRegions();
-	void HandleViewDrag(LegoS32 p_deltaX, LegoS32 p_deltaY);
-	LegoBool32 UndoPiece();
 
 	MenuHotspotButton m_movePad;  // 0x2b20
 	MenuHotspotButton m_viewPad;  // 0x2d48

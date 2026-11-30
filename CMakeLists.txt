@@ -443,7 +443,6 @@ add_executable(legoracers WIN32
   LEGORacers/src/audio/nullstreamingsoundinstance.cpp
   LEGORacers/src/race/racesoundsource.cpp
   LEGORacers/src/race/racer/racersoundsource.cpp
-  LEGORacers/src/race/raceresourcemanager.cpp
   LEGORacers/src/race/surfacetable.cpp
   LEGORacers/src/race/powerups/tetherprojectile.cpp
   LEGORacers/src/race/racer/racercarbody.cpp
