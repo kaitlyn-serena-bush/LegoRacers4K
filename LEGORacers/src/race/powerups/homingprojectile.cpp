@@ -2,15 +2,13 @@
 
 #include "decomp.h"
 #include "golmath.h"
+#include "race/raceconstants.h"
 #include "race/triggerworld.h"
 
 #include <float.h>
 #include <math.h>
 
 DECOMP_SIZE_ASSERT(HomingProjectile, 0xf8)
-
-// GLOBAL: LEGORACERS 0x004b0224
-extern const LegoFloat g_homingProjectileTargetHeightOffset = 5.0f;
 
 // GLOBAL: LEGORACERS 0x004b022c
 extern const LegoFloat g_homingProjectileTargetSnapDistanceSquared = 3600.0f;
@@ -251,7 +249,7 @@ LegoS32 HomingProjectile::Update(LegoU32 p_elapsedMs)
 	Racer* target = m_targetRacer;
 	if (target != NULL) {
 		target->m_visuals.m_carEntity->GetPosition(&m_targetPosition);
-		m_targetPosition.m_z += g_homingProjectileTargetHeightOffset;
+		m_targetPosition.m_z += g_targetHeightOffset;
 		SubtractVectors(m_targetPosition, m_position, &m_direction);
 		targetDistanceSquared = DotVectors(m_direction, m_direction);
 	}

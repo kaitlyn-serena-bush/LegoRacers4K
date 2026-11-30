@@ -1,5 +1,7 @@
 #include "race/racestate.h"
 
+#include "race/raceconstants.h"
+
 // FUNCTION: LEGORACERS 0x0043d150
 RaceRoster::RaceRoster()
 {

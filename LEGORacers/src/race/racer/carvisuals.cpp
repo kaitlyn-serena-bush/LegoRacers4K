@@ -10,6 +10,7 @@
 #include "menu/runtime/cutsceneparticle.h"
 #include "menu/runtime/cutsceneplayer.h"
 #include "race/racecameracontroller.h"
+#include "race/raceconstants.h"
 #include "race/raceeventtable.h"
 #include "race/raceforcefeedback.h"
 #include "race/racehud.h"

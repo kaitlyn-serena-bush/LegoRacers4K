@@ -6,6 +6,7 @@
 #include "golmath.h"
 #include "menu/runtime/cutsceneparticle.h"
 #include "race/hazards/hazardcontext.h"
+#include "race/raceconstants.h"
 #include "race/racer/racer.h"
 #include "types.h"
 

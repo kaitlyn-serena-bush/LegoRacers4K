@@ -11,6 +11,7 @@
 #include "material/materialtable.h"
 #include "menu/runtime/cutsceneparticle.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "race/racesoundsource.h"
 #include "render/golcommondrawstate.h"
 #include "render/gold3drenderdevice.h"
@@ -18,9 +19,6 @@
 
 #include <float.h>
 #include <math.h>
-
-// GLOBAL: LEGORACERS 0x004b1370
-const LegoFloat g_cannonballTargetHeightOffset = 5.0f;
 
 // GLOBAL: LEGORACERS 0x004b1378
 extern const LegoFloat g_unlimitedDrawDistance = FLT_MAX;
@@ -395,7 +393,7 @@ void CannonballAction::AdvanceState()
 			else {
 				target.m_x = position.m_x + direction.m_x * g_cannonballDefaultRange;
 				target.m_y = position.m_y + direction.m_y * g_cannonballDefaultRange;
-				target.m_z = position.m_z + direction.m_z * g_cannonballDefaultRange + g_cannonballTargetHeightOffset;
+				target.m_z = position.m_z + direction.m_z * g_cannonballDefaultRange + g_targetHeightOffset;
 				velocity.m_x = 0.0f;
 				velocity.m_y = 0.0f;
 				velocity.m_z = 0.0f;

@@ -3,6 +3,7 @@
 #include "golfontbase.h"
 #include "golstring.h"
 #include "golstringtable.h"
+#include "race/raceconstants.h"
 #include "race/racestate.h"
 #include "render/gold3drenderdevice.h"
 #include "surface/golrendertarget.h"

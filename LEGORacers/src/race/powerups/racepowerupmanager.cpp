@@ -5,6 +5,7 @@
 #include "decomp.h"
 #include "golbinparser.h"
 #include "golworldentity.h"
+#include "race/raceconstants.h"
 #include "race/racesoundsource.h"
 #include "render/gold3drenderdevice.h"
 #include "world/golworlddatabase.h"

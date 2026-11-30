@@ -24,6 +24,7 @@
 #include "material/goltexturelist.h"
 #include "menu/menuscreenid.h"
 #include "menu/screens/menugamescreen.h"
+#include "race/raceconstants.h"
 #include "race/racemoderunner.h"
 #include "render/golcommondrawstate.h"
 #include "render/goldrawstate.h"

@@ -3,6 +3,7 @@
 #include "core/gol.h"
 #include "decomp.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "render/golcommondrawstate.h"
 #include "render/gold3drenderdevice.h"
 #include "scene/golbillboard.h"

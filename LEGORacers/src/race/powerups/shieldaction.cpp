@@ -7,6 +7,7 @@
 #include "golmodelbase.h"
 #include "menu/runtime/cutsceneparticle.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "race/racesoundsource.h"
 #include "render/gold3drenderdevice.h"
 

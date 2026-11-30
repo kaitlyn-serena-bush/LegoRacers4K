@@ -6,6 +6,7 @@
 #include "race/hazards/hazardcontext.h"
 #include "race/powerups/actiontarget.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "race/racer/racer.h"
 #include "types.h"
 

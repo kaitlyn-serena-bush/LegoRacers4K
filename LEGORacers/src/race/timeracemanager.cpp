@@ -5,6 +5,7 @@
 #include "golerror.h"
 #include "golfileparser.h"
 #include "golstream.h"
+#include "race/raceconstants.h"
 #include "world/golworlddatabase.h"
 
 #include <math.h>

@@ -27,6 +27,7 @@
 #include "menu/menuanimationlist.h"
 #include "menu/runtime/cutscenedefinition.h"
 #include "menu/runtime/cutsceneparticle.h"
+#include "race/raceconstants.h"
 #include "render/gold3drenderdevice.h"
 #include "render/golrenderdevice.h"
 #include "render/rectangle.h"

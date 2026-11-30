@@ -4,6 +4,7 @@
 #include "camera/golcamera.h"
 #include "decomp.h"
 #include "menu/runtime/cutsceneparticle.h"
+#include "race/raceconstants.h"
 #include "race/racer/racer.h"
 #include "render/gold3drenderdevice.h"
 

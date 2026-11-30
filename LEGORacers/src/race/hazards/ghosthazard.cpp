@@ -14,6 +14,7 @@
 #include "menu/runtime/cutsceneanimation.h"
 #include "menu/runtime/cutsceneparticle.h"
 #include "race/hazards/hazardcontext.h"
+#include "race/raceconstants.h"
 #include "race/racer/racer.h"
 #include "race/racer/racersoundsource.h"
 #include "race/racestate.h"

@@ -7,6 +7,7 @@
 #include "race/hazards/hazardcontext.h"
 #include "race/powerups/powerupprojectile.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "race/raceeventtable.h"
 #include "render/gold3drenderdevice.h"
 #include "types.h"

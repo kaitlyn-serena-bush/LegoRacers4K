@@ -6,6 +6,7 @@
 #include "golmodelentity.h"
 #include "golnametable.h"
 #include "race/hazards/hazardcontext.h"
+#include "race/raceconstants.h"
 #include "race/raceeventtable.h"
 #include "race/racer/racer.h"
 #include "types.h"

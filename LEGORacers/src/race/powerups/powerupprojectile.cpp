@@ -2,6 +2,7 @@
 
 #include "decomp.h"
 #include "golconstants.h"
+#include "race/raceconstants.h"
 #include "race/triggerworld.h"
 
 #include <math.h>
@@ -21,9 +22,6 @@ inline LegoFloat DotVectors(const GolVec3& p_left, const GolVec3& p_right)
 
 	return result;
 }
-
-// GLOBAL: LEGORACERS 0x004b076c
-extern const LegoFloat g_projectileTargetHeightOffset = 5.0f;
 
 // GLOBAL: LEGORACERS 0x004b0774
 extern const LegoFloat g_projectileMinSpeed = 0.001f;
@@ -117,7 +115,7 @@ void PowerupProjectile::LaunchAtRacer(
 	GolVec3* startPosition = &m_startPosition;
 	targetRacer->m_visuals.m_carEntity->GetPosition(&m_targetPosition);
 	GolVec3* target = &m_targetPosition;
-	m_targetPosition.m_z += g_projectileTargetHeightOffset;
+	m_targetPosition.m_z += g_targetHeightOffset;
 
 	GolVec3 scaledVelocity;
 	GolVec3 targetVelocity = targetRacer->m_physics.m_velocity;
@@ -339,7 +337,7 @@ void PowerupProjectile::Deflect(Racer* p_racer)
 	m_targetRacer = m_ownerRacer;
 	if (m_targetRacer) {
 		m_targetRacer->m_visuals.m_carEntity->GetPosition(&m_targetPosition);
-		m_targetPosition.m_z += g_projectileTargetHeightOffset;
+		m_targetPosition.m_z += g_targetHeightOffset;
 		velocity = m_targetRacer->m_physics.m_velocity;
 	}
 	else {

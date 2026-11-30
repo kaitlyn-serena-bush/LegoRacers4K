@@ -29,6 +29,7 @@
 #include "material/golimagedefinitionlist.h"
 #include "race/circuitstandings.h"
 #include "race/hazards/hazardcontext.h"
+#include "race/raceconstants.h"
 #include "race/timeracemanager.h"
 #include "render/gold3drenderdevice.h"
 #include "surface/golrendertarget.h"

@@ -5,6 +5,7 @@
 #include "golboundedentity.h"
 #include "golerror.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "race/raceeventtable.h"
 #include "race/racercollisionworlds.h"
 #include "world/golworlddatabase.h"

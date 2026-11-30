@@ -6,6 +6,7 @@
 #include "decomp.h"
 #include "menu/runtime/cutsceneparticle.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "race/racesoundsource.h"
 #include "render/golcommondrawstate.h"
 #include "render/gold3drenderdevice.h"
@@ -13,9 +14,6 @@
 
 #include <float.h>
 #include <math.h>
-
-// GLOBAL: LEGORACERS 0x004b14cc
-const LegoFloat g_unk0x004b14cc = 5.0f;
 
 // GLOBAL: LEGORACERS 0x004b14d4
 const LegoChar g_hookSmokeParticleName[] = "cannsmk";
@@ -421,7 +419,7 @@ void GrapplingHookAction::AdvanceState()
 			scaledDirection.m_y = direction.m_y * 500.0f;
 			scaledDirection.m_z = direction.m_z * 500.0f;
 			GolCameraBase::Add(&position, &scaledDirection, &targetPosition);
-			targetPosition.m_z = g_unk0x004b14cc + targetPosition.m_z;
+			targetPosition.m_z = g_targetHeightOffset + targetPosition.m_z;
 		}
 
 		targetVelocity.m_x = 0.0f;

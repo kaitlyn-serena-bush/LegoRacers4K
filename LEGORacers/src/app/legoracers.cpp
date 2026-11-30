@@ -2,6 +2,7 @@
 
 #include "menu/menumanager.h"
 #include "menu/menuscreenid.h"
+#include "race/raceconstants.h"
 #include "race/racemoderunner.h"
 #include "video/videoplayer.h"
 

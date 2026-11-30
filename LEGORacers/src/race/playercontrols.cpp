@@ -3,6 +3,7 @@
 #include "decomp.h"
 #include "input/directinputdevice.h"
 #include "race/powerups/racepowerupmanager.h"
+#include "race/raceconstants.h"
 #include "race/racer/racer.h"
 
 #include <string.h>

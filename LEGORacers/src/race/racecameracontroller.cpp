@@ -4,6 +4,7 @@
 #include "camera/golcamera.h"
 #include "camera/goltransform.h"
 #include "decomp.h"
+#include "race/raceconstants.h"
 #include "render/gold3drenderdevice.h"
 
 #include <math.h>

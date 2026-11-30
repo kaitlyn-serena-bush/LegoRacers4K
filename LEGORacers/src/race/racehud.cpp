@@ -7,6 +7,7 @@
 #include "image/golimage.h"
 #include "material/golimagedefinitionlist.h"
 #include "race/racecameracontroller.h"
+#include "race/raceconstants.h"
 #include "race/racer/racersoundsource.h"
 #include "race/timeracemanager.h"
 #include "render/gold3drenderdevice.h"

@@ -7,6 +7,7 @@
 #include "menu/runtime/cutsceneparticle.h"
 #include "race/powerups/racepowerupmanager.h"
 #include "race/racecameracontroller.h"
+#include "race/raceconstants.h"
 #include "race/racer/racer.h"
 #include "race/racesoundsource.h"
 #include "render/gold3drenderdevice.h"

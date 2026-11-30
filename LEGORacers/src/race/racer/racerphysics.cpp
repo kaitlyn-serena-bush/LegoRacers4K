@@ -3,6 +3,7 @@
 #include "golcamerabase.h"
 #include "golconstants.h"
 #include "golmath.h"
+#include "race/raceconstants.h"
 #include "race/raceeventtable.h"
 #include "race/raceforcefeedback.h"
 #include "race/racer/racerouterecord.h"
