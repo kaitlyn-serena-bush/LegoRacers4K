@@ -1411,15 +1411,18 @@ LegoBool32 SingleRaceSelectBase::Draw(Rect* p_arg1, Rect* p_arg2)
 		MiniwinStill_Fill(left - t, top, left, bottom, color);
 		MiniwinStill_Fill(right, top, right + t, bottom, color);
 		LegoS32 id = m_gridCache ? m_gridCache->m_ids[i] : 0;
-		if (i == m_liveCell || i == m_capIndex) {
-			continue; // the live scene is there
+		if (i == m_capIndex) {
+			continue; // the scene is being rendered there for its picture
 		}
-		if (id && MiniwinStill_Ready(id)) {
-			MiniwinStill_Draw(id, left, top, right, bottom, false);
+		if (i != m_liveCell) {
+			if (id && MiniwinStill_Ready(id)) {
+				MiniwinStill_Draw(id, left, top, right, bottom, false);
+			}
+			else {
+				MiniwinStill_Fill(left, top, right, bottom, 0xff000000);
+			}
 		}
-		else {
-			MiniwinStill_Fill(left, top, right, bottom, 0xff000000);
-		}
+		DrawGridCellOver(i, r);
 	}
 	return result;
 }

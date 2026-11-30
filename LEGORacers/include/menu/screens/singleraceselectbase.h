@@ -136,8 +136,9 @@ protected:
 	void UpdateGridCapture();
 	void UpdateGridLive();
 	virtual void PickGridCell(LegoS32 p_index) {}
-	virtual void PrepareGridCapture(LegoS32 p_index) {} // render cell p_index's preview in its rect
-	virtual void FinishGridCapture() {}                 // hide the preview scenes again
+	virtual void PrepareGridCapture(LegoS32 p_index) {}                   // render cell p_index's preview in its rect
+	virtual void FinishGridCapture() {}                                   // hide the preview scenes again
+	virtual void DrawGridCellOver(LegoS32 p_index, const Rect* p_rect) {} // over the picture or live scene
 	LegoBool32 m_gridActive = FALSE;
 	LegoBool32 m_gridCircuits = FALSE;
 	LegoBool32 m_gridTimeLines = FALSE;

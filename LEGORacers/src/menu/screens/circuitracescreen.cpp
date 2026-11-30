@@ -229,6 +229,27 @@ void CircuitRaceScreen::PrepareGridCapture(LegoS32 p_index)
 	m_sceneWidget.SetFlags(2);
 }
 
+// The lines between a circuit's four races: always the same dark blue, on the picture and the live
+// scenes alike (the 2 px gaps UpdateRacePreview leaves between the quadrants).
+void CircuitRaceScreen::DrawGridCellOver(LegoS32 p_index, const Rect* p_rect)
+{
+	if (p_index == 6) {
+		return; // Rocket Racer's Rally: one race, one scene
+	}
+	static const LegoU32 c_separatorBlue = 0xff0b1430;
+	const LegoS32 gap = 2;
+	LegoS32 width = p_rect->m_right - p_rect->m_left;
+	LegoS32 height = p_rect->m_bottom - p_rect->m_top;
+	LegoFloat left = static_cast<LegoFloat>(p_rect->m_left);
+	LegoFloat top = static_cast<LegoFloat>(p_rect->m_top);
+	LegoFloat x0 = left + static_cast<LegoFloat>((width - gap) >> 1);
+	LegoFloat x1 = left + static_cast<LegoFloat>((width + gap) >> 1);
+	LegoFloat y0 = top + static_cast<LegoFloat>((height - gap) >> 1);
+	LegoFloat y1 = top + static_cast<LegoFloat>((height + gap) >> 1);
+	MiniwinStill_Fill(x0, top, x1, static_cast<LegoFloat>(p_rect->m_bottom), c_separatorBlue);
+	MiniwinStill_Fill(left, y0, static_cast<LegoFloat>(p_rect->m_right), y1, c_separatorBlue);
+}
+
 void CircuitRaceScreen::FinishGridCapture()
 {
 	m_sceneWidget.ClearFlags(2);
