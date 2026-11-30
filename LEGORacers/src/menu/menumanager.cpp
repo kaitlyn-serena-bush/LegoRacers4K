@@ -50,6 +50,9 @@ DECOMP_SIZE_ASSERT(MenuGameContext, 0x4bc8)
 DECOMP_SIZE_ASSERT(MenuScreenCreateParams, 0x30)
 DECOMP_SIZE_ASSERT(GolCamera, 0x344)
 
+// [library:3d] LegoRacers4K: menu -> race fade to black.
+static const Uint32 c_raceFadeOutMs = 350;
+
 // GLOBAL: LEGORACERS 0x004b05a0
 const LegoFloat g_menuManagerMaxFloat = FLT_MAX;
 
@@ -681,6 +684,10 @@ void MenuManager::Run()
 	rendererState.m_alp = 0;
 	m_renderer->SetClearColor(rendererState);
 	m_running = TRUE;
+	// [library:3d] LegoRacers4K: a screen left dark (a circuit's last race fades out) fades in.
+	if (MiniwinFade_Level() > 0.0f) {
+		MiniwinFade_In(c_raceFadeOutMs);
+	}
 
 	while (m_running) {
 		if (!golApp->Tick(this) || !m_running) {
@@ -702,6 +709,12 @@ void MenuManager::Run()
 			else {
 				if (m_activeScreen->Update(frameDeltaMs)) {
 					m_gameContext.m_context->m_running = FALSE;
+				}
+				// [library:3d] LegoRacers4K: starting a race (the stack is empty, or holds only the save
+				// screen that runs first) fades the current screen to black; no loading screen.
+				if (m_gameContext.m_context->m_running && previousMenu != c_menuSaveAll &&
+					(!stack->GetSize() || (stack->GetSize() == 1 && stack->Peek() == c_menuSaveAll))) {
+					FadeOutToRace();
 				}
 				if (!m_gameContext.m_context->m_running || !m_gameContext.m_menuStack.GetSize()) {
 					break;
@@ -752,6 +765,36 @@ void MenuManager::Run()
 
 	if (m_gameContext.m_context->m_running) {
 		PrepareRaceContext();
+	}
+}
+
+// [library:3d] LegoRacers4K: fades the active screen (still animating and drawing, no input) to
+// black before a race starts. The race fades in from RaceSession::Initialize.
+void MenuManager::FadeOutToRace()
+{
+	Win32GolApp* golApp = m_gameContext.m_context->m_golApp;
+	MiniwinFade_Out(c_raceFadeOutMs);
+	while (MiniwinFade_Level() < 1.0f) {
+		if (!golApp->Tick(this)) {
+			break;
+		}
+		if (golApp->IsDisabled()) {
+			continue;
+		}
+		LegoU32 elapsedMs = golApp->GetFrameDeltaMs();
+		m_gameContext.m_context->GetSoundManager()->Update(elapsedMs);
+		if (m_activeScreen && m_activeScreen->GetRootIcon()) {
+			m_activeScreen->GetRootIcon()->BroadcastEvent(elapsedMs);
+		}
+		m_gameContext.m_menuAnimations.Update(elapsedMs);
+		m_renderer->BeginFrame(TRUE);
+		m_renderer->SelectViewport(6);
+		m_renderer->DisableZBuffer(TRUE);
+		m_inputDispatcher.DrawCursor();
+		m_gameContext.m_menuAnimations.Draw(m_renderer);
+		m_renderer->EnableZBuffer();
+		m_renderer->EndFrame();
+		golApp->PresentFrame();
 	}
 }
 

@@ -10,6 +10,7 @@
 #include "touchoverlay.h"
 
 #include <SDL3/SDL.h>
+#include <miniwin/miniwinapp.h>
 
 // One frame's worth of overlay geometry (a handful of buttons; generously capped).
 static D3DTLVERTEX g_vertices[1024];
@@ -190,19 +191,93 @@ static void PushIcon(const MiniwinTouchOverlayButton& p_button, Uint32 p_color)
 	}
 }
 
+static void PushTouchControls(const MiniwinTouchOverlayState& state);
+
+// [library:3d] Screen fade state (see MiniwinFade_* in miniwinapp.h). A fade runs from
+// g_fadeFrom to g_fadeTo over g_fadeMs, timed from the first frame presented after it was asked
+// for (so a long first frame, e.g. the race's first after loading, does not eat the fade).
+static float g_fadeFrom;
+static float g_fadeTo;
+static Uint32 g_fadeMs;
+static Uint64 g_fadeStartMs; // 0 = not started (starts at the next Present)
+
+static float FadeLevelAt(Uint64 p_nowMs)
+{
+	if (!g_fadeMs) {
+		return g_fadeTo;
+	}
+	if (!g_fadeStartMs) {
+		return g_fadeFrom;
+	}
+	float t = (float) (p_nowMs - g_fadeStartMs) / (float) g_fadeMs;
+	if (t >= 1.0f) {
+		return g_fadeTo;
+	}
+	return g_fadeFrom + (g_fadeTo - g_fadeFrom) * t;
+}
+
+void MiniwinFade_Out(Uint32 p_ms)
+{
+	g_fadeFrom = FadeLevelAt(SDL_GetTicks());
+	g_fadeTo = 1.0f;
+	g_fadeMs = p_ms;
+	g_fadeStartMs = 0;
+}
+
+void MiniwinFade_In(Uint32 p_ms)
+{
+	g_fadeFrom = 1.0f;
+	g_fadeTo = 0.0f;
+	g_fadeMs = p_ms;
+	g_fadeStartMs = 0;
+}
+
+void MiniwinFade_Clear()
+{
+	g_fadeFrom = 0.0f;
+	g_fadeTo = 0.0f;
+	g_fadeMs = 0;
+	g_fadeStartMs = 0;
+}
+
+float MiniwinFade_Level()
+{
+	return FadeLevelAt(SDL_GetTicks());
+}
+
 void MiniwinOverlay_Emit(MiniwinRenderBackend* p_backend)
 {
 	if (!p_backend || p_backend->m_drawableW <= 0 || p_backend->m_drawableH <= 0) {
 		return;
 	}
 
-	MiniwinTouchOverlayState state;
-	if (!MiniwinTouch_GetOverlay(&state, p_backend->m_drawableW, p_backend->m_drawableH)) {
-		return;
+	Uint64 nowMs = SDL_GetTicks();
+	if (g_fadeMs && !g_fadeStartMs) {
+		g_fadeStartMs = nowMs ? nowMs : 1;
 	}
+	float darkness = FadeLevelAt(nowMs);
 
 	g_vertexCount = 0;
 	g_indexCount = 0;
+
+	MiniwinTouchOverlayState state;
+	if (MiniwinTouch_GetOverlay(&state, p_backend->m_drawableW, p_backend->m_drawableH)) {
+		PushTouchControls(state);
+	}
+
+	if (darkness > 0.0f) {
+		float alpha = darkness > 1.0f ? 1.0f : darkness;
+		PushQuad(0.0f, 0.0f, (float) p_backend->m_drawableW, (float) p_backend->m_drawableH, Color(alpha, 0, 0, 0));
+	}
+
+	if (g_vertexCount && g_indexCount) {
+		p_backend->DrawOverlay(g_vertices, g_vertexCount, g_indices, g_indexCount);
+	}
+}
+
+// The touch layer's buttons and steering feedback.
+static void PushTouchControls(const MiniwinTouchOverlayState& state)
+{
 
 	for (int i = 0; i < state.m_buttonCount; i++) {
 		const MiniwinTouchOverlayButton& button = state.m_buttons[i];
@@ -254,9 +329,5 @@ void MiniwinOverlay_Emit(MiniwinRenderBackend* p_backend)
 			0.0f,
 			Color(0.45f, 0xF0, 0xF0, 0xF0)
 		);
-	}
-
-	if (g_vertexCount && g_indexCount) {
-		p_backend->DrawOverlay(g_vertices, g_vertexCount, g_indices, g_indexCount);
 	}
 }

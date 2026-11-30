@@ -518,9 +518,10 @@ void RacerModelScreenBase::PlayRandomNamedAnimation(LegoS32 p_index)
 // FUNCTION: LEGORACERS 0x004869b0
 LegoBool32 RacerModelScreenBase::CanNavigate()
 {
-	// [library:input] LegoRacers4K: going back (Esc / BACK) leaves at once instead of waiting for
-	// the racers' current pick animations to finish.
-	if (m_nextMenuId == 0x3f) {
+	// [library:input] LegoRacers4K: picking a racer (or going back) leaves at once instead of
+	// waiting for the racers' current idle animations to finish (that wait could take seconds,
+	// so a click on the racer seemed to do nothing).
+	if (m_nextMenuId != 0xffff) {
 		return TRUE;
 	}
 

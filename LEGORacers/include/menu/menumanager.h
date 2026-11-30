@@ -90,6 +90,7 @@ private:
 	void ShutdownAudio();
 	void UnloadMenuImages();
 	void PrepareRaceContext();
+	void FadeOutToRace(); // [library:3d]
 	void BuildPlayerCarModel(
 		SaveRecordList::Record* p_record,
 		LegoRacers::Context::PlayerSetupSlot* p_slot,

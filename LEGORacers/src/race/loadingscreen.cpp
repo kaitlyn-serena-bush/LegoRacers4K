@@ -151,10 +151,9 @@ void LoadingScreen::Initialize(
 		delete parser;
 	}
 
-	bmpFile.Open(imageName);
-	bmpFile.LoadSurface(renderTargetInfo, 0, NULL);
-	renderTargetInfo->Present(TRUE);
-	renderTargetInfo->CopyFromDisplay();
+	// [library:config] LegoRacers4K: no loading screen (the race's map picture). The menu fades to
+	// black and the race fades in (MiniwinFade_*).
+	(void) bmpFile;
 
 	m_text.CopyFromBufSelection(p_stringTable->GetStringBuffer(static_cast<LegoU16>(stringIndex)), 0);
 	m_font = p_font;

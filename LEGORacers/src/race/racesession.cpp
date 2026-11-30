@@ -78,6 +78,11 @@ const LegoU16 g_pauseMenuStringIds[16] =
 // [library:config] LegoRacers4K: set once the HUD countdown has started for this race.
 static LegoBool32 g_hudCountdownStarted = FALSE;
 
+// [library:3d] LegoRacers4K: how long a race takes to fade in from black.
+static const Uint32 c_raceFadeInMs = 500;
+// [library:3d] LegoRacers4K: how long a finished circuit race takes to fade out.
+static const Uint32 c_raceFadeOutMs = 350;
+
 // [library:3d] LegoRacers4K: part time where the shortened intro fly-in starts.
 static LegoFloat g_introBlendStart = 0.0f;
 
@@ -437,6 +442,8 @@ void RaceSession::Initialize(
 	InitializeInput();
 	StartIntroCamera();
 	m_renderer->DisableMipmaps();
+	// [library:3d] LegoRacers4K: the race fades in from black from its first frame.
+	MiniwinFade_In(c_raceFadeInMs);
 }
 
 // FUNCTION: LEGORACERS 0x00432520
@@ -528,6 +535,19 @@ void RaceSession::Run()
 			}
 
 			m_frameCount++;
+		}
+	}
+
+	// [library:3d] LegoRacers4K: between circuit races the finished race fades to black (the next
+	// one fades in from RaceSession::Initialize); no loading screen.
+	if (m_context->m_running && m_context->m_raceMode == LegoRacers::Context::c_raceModeCircuit &&
+		!(m_context->m_flags & LegoRacers::Context::c_flagAbortRace)) {
+		MiniwinFade_Out(c_raceFadeOutMs);
+		while (MiniwinFade_Level() < 1.0f && m_golApp->Tick(this)) {
+			if (!m_golApp->IsDisabled()) {
+				Draw();
+				m_golApp->PresentFrame();
+			}
 		}
 	}
 

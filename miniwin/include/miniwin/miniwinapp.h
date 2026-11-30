@@ -169,5 +169,15 @@ bool MiniwinApp_ConsumeVideoFullscreenChoice(bool* p_fullscreen);
 // windowed mode positions the cursor from the absolute mouse instead. Safe on the game thread.
 bool MiniwinApp_IsWindowFullscreen();
 
+// [library:3d] Screen fade (LegoRacers4K: menu -> race goes fade to black, then fade in, with no
+// loading screen). Drawn by every backend over the finished frame, letterbox bars included.
+// MiniwinFade_Out darkens to black over p_ms (MiniwinFade_Level reports progress, 1 = black);
+// MiniwinFade_In holds black until the next presented frame, then brightens over p_ms;
+// MiniwinFade_Clear drops any fade at once. Game thread.
+void MiniwinFade_Out(Uint32 p_ms);
+void MiniwinFade_In(Uint32 p_ms);
+void MiniwinFade_Clear();
+float MiniwinFade_Level();
+
 // Destroys the shared render backend. Call at application shutdown.
 void MiniwinBackend_Shutdown();

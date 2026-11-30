@@ -723,7 +723,8 @@ void MiniwinBackend_PresentVideoFrame(SDL_Window* p_window, const void* p_rgba, 
 
 void MiniwinBackend_HandleFrameDump(MiniwinRenderBackend* p_backend, Uint64 p_frameCounter)
 {
-	// RACERS_DUMP_EVERY="ms:prefix" writes prefix-<seconds>.bmp every ms milliseconds.
+	// RACERS_DUMP_EVERY="ms:prefix" writes prefix-<seconds>.bmp every ms milliseconds
+	// (prefix-<milliseconds>.bmp when ms is under 1000).
 	static const char* periodicSpec = getenv("RACERS_DUMP_EVERY");
 	if (periodicSpec && periodicSpec[0]) {
 		const char* colon = SDL_strchr(periodicSpec, ':');
@@ -734,7 +735,12 @@ void MiniwinBackend_HandleFrameDump(MiniwinRenderBackend* p_backend, Uint64 p_fr
 			if (intervalMs && nowMs - lastDumpMs >= intervalMs) {
 				lastDumpMs = nowMs;
 				char path[512];
-				SDL_snprintf(path, sizeof(path), "%s-%03llu.bmp", colon + 1, (unsigned long long) (nowMs / 1000));
+				if (intervalMs < 1000) { // sub-second dumps are named by milliseconds
+					SDL_snprintf(path, sizeof(path), "%s-%07llu.bmp", colon + 1, (unsigned long long) nowMs);
+				}
+				else {
+					SDL_snprintf(path, sizeof(path), "%s-%03llu.bmp", colon + 1, (unsigned long long) (nowMs / 1000));
+				}
 				SDL_Surface* shot = p_backend->ReadBackbuffer();
 				if (shot) {
 					SDL_SaveBMP(shot, path);
