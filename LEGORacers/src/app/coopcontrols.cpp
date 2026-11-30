@@ -22,6 +22,7 @@ const char* const c_actionNames[9] =
 	{"left", "right", "accelerate", "brake", "powerup", "camera", "hud", "slide", "lookback"};
 
 const char* const c_defaultIni =
+	"; controls.ini version 2\n"
 	"; LEGO Racers - race controls (single player and 2 to 4 player split screen)\n"
 	";\n"
 	"; Gamepads are numbered in the order they are plugged in: the first pad is gamepad 1\n"
@@ -64,50 +65,62 @@ const char* const c_defaultIni =
 	";   A-Z, 0-9, Up Down Left Right, Space, Return, Tab, Backspace,\n"
 	";   Left Shift, Right Shift, Left Ctrl, Right Ctrl, Left Alt, Right Alt,\n"
 	";   Keypad 0-9, Keypad Enter, Keypad +, Keypad -, Keypad *, Keypad /\n"
-	"; Esc pauses the race.\n"
+	"; Esc pauses the race. Players 3 and 4 have no keys by default (they use gamepads).\n"
 	"[keyboard1]\n"
 	"left = Left\n"
 	"right = Right\n"
 	"accelerate = Up\n"
 	"brake = Down\n"
-	"powerup = Return\n"
-	"camera = Right Ctrl\n"
-	"hud = M\n"
-	"slide = Space\n"
-	"lookback = Right Alt\n"
+	"powerup = Space\n"
+	"camera = Tab\n"
+	"hud = Left Alt\n"
+	"slide = Left Shift\n"
+	"lookback = Left Ctrl\n"
 	"\n"
 	"[keyboard2]\n"
-	"left = A\n"
-	"right = D\n"
-	"accelerate = W\n"
-	"brake = S\n"
-	"powerup = Left Alt\n"
-	"camera = Q\n"
-	"hud = E\n"
-	"slide = Left Shift\n"
-	"lookback = Z\n"
-	"\n"
-	"[keyboard3]\n"
-	"left = J\n"
-	"right = L\n"
-	"accelerate = I\n"
-	"brake = K\n"
-	"powerup = O\n"
-	"camera = 9\n"
-	"hud = 0\n"
-	"slide = U\n"
-	"lookback = P\n"
-	"\n"
-	"[keyboard4]\n"
 	"left = Keypad 4\n"
 	"right = Keypad 6\n"
 	"accelerate = Keypad 8\n"
 	"brake = Keypad 5\n"
-	"powerup = Keypad 0\n"
-	"camera = Keypad /\n"
-	"hud = Keypad *\n"
-	"slide = Keypad Enter\n"
-	"lookback = Keypad 7\n";
+	"powerup = Keypad Enter\n"
+	"camera = Keypad 7\n"
+	"hud = Keypad 9\n"
+	"slide = Keypad 0\n"
+	"lookback = Keypad +\n"
+	"\n"
+	"[keyboard3]\n"
+	"left = none\n"
+	"right = none\n"
+	"accelerate = none\n"
+	"brake = none\n"
+	"powerup = none\n"
+	"camera = none\n"
+	"hud = none\n"
+	"slide = none\n"
+	"lookback = none\n"
+	"\n"
+	"[keyboard4]\n"
+	"left = none\n"
+	"right = none\n"
+	"accelerate = none\n"
+	"brake = none\n"
+	"powerup = none\n"
+	"camera = none\n"
+	"hud = none\n"
+	"slide = none\n"
+	"lookback = none\n";
+
+// Keyboard sets 1-4 as written before 2026-11-30 (c_actionNames order). MigrateOldDefaults
+// moves every key still on one of these to the new default once.
+const char* const c_oldKeyboardDefaults[4][9] = {
+	{"Left", "Right", "Up", "Down", "Return", "Right Ctrl", "M", "Space", "Right Alt"},
+	{"A", "D", "W", "S", "Left Alt", "Q", "E", "Left Shift", "Z"},
+	{"J", "L", "I", "K", "O", "9", "0", "U", "P"},
+	{"Keypad 4", "Keypad 6", "Keypad 8", "Keypad 5", "Keypad 0", "Keypad /", "Keypad *", "Keypad Enter", "Keypad 7"},
+};
+
+// Line every controls.ini with the 2026-11-30 keyboard defaults carries (written first).
+const char* const c_keyboardV2Marker = "; controls.ini version 2\n";
 
 char g_path[1024];
 
@@ -283,15 +296,162 @@ LegoBool32 ReplaceOnce(char** p_text, const char* p_old, const char* p_new)
 	return TRUE;
 }
 
-LegoBool32 MigrateOldDefaults(char** p_text)
+// Sets one "key = value" line of a [section] in *p_text (reallocating): rewrites the line, or
+// adds it under the section header, or adds the section at the end. Everything else (comments
+// included) stays as it was.
+void SetIniText(char** p_text, const char* p_sectionName, const char* p_key, const char* p_value)
 {
-	if (!ReplaceOnce(p_text, c_oldPadBlock, c_newPadBlock)) {
+	const char* text = *p_text;
+	size_t size = SDL_strlen(text);
+	char section[24];
+	SDL_snprintf(section, sizeof(section), "[%s]", p_sectionName);
+	char line[96];
+	SDL_snprintf(line, sizeof(line), "%s = %s", p_key, p_value);
+
+	size_t replaceStart = size;
+	size_t replaceEnd = size;
+	size_t insertAt = size;
+	LegoBool32 inSection = FALSE;
+	LegoBool32 sawSection = FALSE;
+	LegoBool32 found = FALSE;
+	size_t pos = 0;
+	while (pos < size && !found) {
+		size_t end = pos;
+		while (end < size && text[end] != '\n') {
+			end++;
+		}
+		size_t start = pos;
+		while (start < end && (text[start] == ' ' || text[start] == '\t')) {
+			start++;
+		}
+		if (start < end && text[start] == '[') {
+			if (inSection) {
+				break;
+			}
+			inSection = SDL_strncasecmp(text + start, section, SDL_strlen(section)) == 0;
+			if (inSection) {
+				sawSection = TRUE;
+				insertAt = end < size ? end + 1 : size;
+			}
+		}
+		else if (inSection) {
+			size_t length = SDL_strlen(p_key);
+			size_t after = start + length;
+			if (end - start >= length && SDL_strncasecmp(text + start, p_key, length) == 0 && after <= end) {
+				while (after < end && (text[after] == ' ' || text[after] == '\t')) {
+					after++;
+				}
+				if (after < end && text[after] == '=') {
+					replaceStart = pos;
+					replaceEnd = end;
+					found = TRUE;
+				}
+			}
+		}
+		pos = end < size ? end + 1 : size;
+	}
+
+	size_t lineLength = SDL_strlen(line);
+	char* out = static_cast<char*>(SDL_malloc(size + lineLength + SDL_strlen(section) + 8));
+	size_t n = 0;
+	if (found) {
+		SDL_memcpy(out, text, replaceStart);
+		n = replaceStart;
+		SDL_memcpy(out + n, line, lineLength);
+		n += lineLength;
+		SDL_memcpy(out + n, text + replaceEnd, size - replaceEnd);
+		n += size - replaceEnd;
+	}
+	else if (sawSection) {
+		SDL_memcpy(out, text, insertAt);
+		n = insertAt;
+		if (n && out[n - 1] != '\n') {
+			out[n++] = '\n';
+		}
+		SDL_memcpy(out + n, line, lineLength);
+		n += lineLength;
+		out[n++] = '\n';
+		SDL_memcpy(out + n, text + insertAt, size - insertAt);
+		n += size - insertAt;
+	}
+	else {
+		SDL_memcpy(out, text, size);
+		n = size;
+		if (n && out[n - 1] != '\n') {
+			out[n++] = '\n';
+		}
+		out[n++] = '\n';
+		SDL_memcpy(out + n, section, SDL_strlen(section));
+		n += SDL_strlen(section);
+		out[n++] = '\n';
+		SDL_memcpy(out + n, line, lineLength);
+		n += lineLength;
+		out[n++] = '\n';
+	}
+	out[n] = '\0';
+	SDL_free(*p_text);
+	*p_text = out;
+}
+
+// Keyboard defaults of 2026-11-30 (Master): set 1 arrows + Space/Tab/Left Alt/Left Shift/Left
+// Ctrl, set 2 the numpad, sets 3 and 4 no keys. A controls.ini from before then (no version 2
+// line) is updated once: in sets 1 and 2 every key still on its old default moves to the new
+// default and keys the player changed stay; sets 3 and 4 lose all their keys. Afterwards the
+// file carries the version line, so later changes are left alone.
+LegoBool32 MigrateKeyboardDefaults(char** p_text)
+{
+	if (SDL_strstr(*p_text, c_keyboardV2Marker)) {
 		return FALSE;
 	}
-	for (size_t i = 0; i < sizeof(c_oldComments) / sizeof(c_oldComments[0]); i++) {
-		ReplaceOnce(p_text, c_oldComments[i][0], c_oldComments[i][1]);
+	Ini current;
+	SDL_memset(&current, 0, sizeof(current));
+	Parse(*p_text, &current);
+	Ini defaults;
+	SDL_memset(&defaults, 0, sizeof(defaults));
+	Parse(c_defaultIni, &defaults);
+
+	for (LegoS32 set = 0; set < 4; set++) {
+		char section[16];
+		SDL_snprintf(section, sizeof(section), "keyboard%d", set + 1);
+		for (LegoS32 action = 0; action < 9; action++) {
+			const char* value = current.m_values[2 + set][action];
+			// Sets 3 and 4 are emptied outright: players 3 and 4 use gamepads (Master).
+			if (value[0] && (set >= 2 ? SDL_strcasecmp(value, "none") != 0
+									  : SDL_strcasecmp(value, c_oldKeyboardDefaults[set][action]) == 0)) {
+				SetIniText(p_text, section, c_actionNames[action], defaults.m_values[2 + set][action]);
+			}
+		}
 	}
+
+	size_t markerLength = SDL_strlen(c_keyboardV2Marker);
+	size_t length = SDL_strlen(*p_text);
+	char* out = static_cast<char*>(SDL_malloc(markerLength + length + 1));
+	SDL_memcpy(out, c_keyboardV2Marker, markerLength);
+	SDL_memcpy(out + markerLength, *p_text, length + 1);
+	SDL_free(*p_text);
+	*p_text = out;
+	// The old header said nothing about players 3 and 4.
+	ReplaceOnce(
+		p_text,
+		"; Esc pauses the race.\n",
+		"; Esc pauses the race. Players 3 and 4 have no keys by default (they use gamepads).\n"
+	);
 	return TRUE;
+}
+
+LegoBool32 MigrateOldDefaults(char** p_text)
+{
+	LegoBool32 changed = FALSE;
+	if (ReplaceOnce(p_text, c_oldPadBlock, c_newPadBlock)) {
+		for (size_t i = 0; i < sizeof(c_oldComments) / sizeof(c_oldComments[0]); i++) {
+			ReplaceOnce(p_text, c_oldComments[i][0], c_oldComments[i][1]);
+		}
+		changed = TRUE;
+	}
+	if (MigrateKeyboardDefaults(p_text)) {
+		changed = TRUE;
+	}
+	return changed;
 }
 
 void LoadIni(Ini* p_ini)
@@ -311,12 +471,23 @@ void LoadIni(Ini* p_ini)
 
 	size_t size = 0;
 	char* text = static_cast<char*>(SDL_LoadFile(g_path, &size));
+	if (text) {
+		// Windows line ends (a file saved by an older build or by Notepad) become plain ones, so
+		// the default blocks below can be recognised.
+		char* to = text;
+		for (const char* from = text; *from; from++) {
+			if (*from != '\r') {
+				*to++ = *from;
+			}
+		}
+		*to = '\0';
+	}
 	if (text && MigrateOldDefaults(&text)) {
 		SDL_IOStream* stream = SDL_IOFromFile(g_path, "wb");
 		if (stream) {
 			SDL_WriteIO(stream, text, SDL_strlen(text));
 			SDL_CloseIO(stream);
-			SDL_Log("Controls: updated %s to the new gamepad defaults", g_path);
+			SDL_Log("Controls: updated %s to the new default controls", g_path);
 		}
 	}
 	if (text) {
@@ -505,87 +676,16 @@ void WriteIniValue(const char* p_sectionName, const char* p_key, const char* p_v
 {
 	Ini ini;
 	LoadIni(&ini); // makes sure the file exists and g_path is set
-	const char* name = p_value;
 
 	size_t size = 0;
 	char* text = static_cast<char*>(SDL_LoadFile(g_path, &size));
 	if (!text) {
 		return;
 	}
-
-	// Rewrite the action's line in [keyboardN], or add one under the section header (or add
-	// the section), keeping everything else (comments included) as it was.
-	char section[24];
-	SDL_snprintf(section, sizeof(section), "[%s]", p_sectionName);
-	const char* action = p_key;
-	char line[96];
-	SDL_snprintf(line, sizeof(line), "%s = %s", action, name);
-
-	size_t replaceStart = size;
-	size_t replaceEnd = size;
-	size_t insertAt = size;
-	LegoBool32 inSection = FALSE;
-	LegoBool32 found = FALSE;
-	size_t pos = 0;
-	while (pos < size && !found) {
-		size_t end = pos;
-		while (end < size && text[end] != '\n') {
-			end++;
-		}
-		size_t start = pos;
-		while (start < end && (text[start] == ' ' || text[start] == '\t')) {
-			start++;
-		}
-		if (start < end && text[start] == '[') {
-			if (inSection) {
-				break;
-			}
-			inSection = SDL_strncasecmp(text + start, section, SDL_strlen(section)) == 0;
-			if (inSection) {
-				insertAt = end < size ? end + 1 : size;
-			}
-		}
-		else if (inSection) {
-			size_t length = SDL_strlen(action);
-			size_t after = start + length;
-			if (end - start >= length && SDL_strncasecmp(text + start, action, length) == 0 && after <= end) {
-				while (after < end && (text[after] == ' ' || text[after] == '\t')) {
-					after++;
-				}
-				if (after < end && text[after] == '=') {
-					replaceStart = pos;
-					replaceEnd = end;
-					found = TRUE;
-				}
-			}
-		}
-		pos = end < size ? end + 1 : size;
-	}
-
+	SetIniText(&text, p_sectionName, p_key, p_value);
 	SDL_IOStream* stream = SDL_IOFromFile(g_path, "wb");
 	if (stream) {
-		if (found) {
-			SDL_WriteIO(stream, text, replaceStart);
-			SDL_WriteIO(stream, line, SDL_strlen(line));
-			SDL_WriteIO(stream, text + replaceEnd, size - replaceEnd);
-		}
-		else if (insertAt < size || inSection) {
-			SDL_WriteIO(stream, text, insertAt);
-			SDL_WriteIO(stream, line, SDL_strlen(line));
-			SDL_WriteIO(stream, "\n", 1);
-			SDL_WriteIO(stream, text + insertAt, size - insertAt);
-		}
-		else {
-			SDL_WriteIO(stream, text, size);
-			if (size && text[size - 1] != '\n') {
-				SDL_WriteIO(stream, "\n", 1);
-			}
-			SDL_WriteIO(stream, "\n", 1);
-			SDL_WriteIO(stream, section, SDL_strlen(section));
-			SDL_WriteIO(stream, "\n", 1);
-			SDL_WriteIO(stream, line, SDL_strlen(line));
-			SDL_WriteIO(stream, "\n", 1);
-		}
+		SDL_WriteIO(stream, text, SDL_strlen(text));
 		SDL_CloseIO(stream);
 	}
 	SDL_free(text);

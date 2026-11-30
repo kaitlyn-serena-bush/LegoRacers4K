@@ -33,6 +33,29 @@ static LegoU32 g_controlConfigBlockedEvents[] = {
 static const char* const c_rowNames[9] =
 	{"left", "right", "accelerate", "brake", "powerup", "camera", "hud", "slide", "lookback"};
 
+// [library:input] LegoRacers4K: the action shown on each row, top to bottom (Master's order,
+// 2026-11-30): turn left, turn right, accelerate, brake, power slide, use power-up, look
+// backwards, change camera view, toggle display. Row i is button 0x108 + i; the action numbers
+// are the controls.ini / InputBindingState order (c_coopAction*).
+static const LegoS32 c_rowActions[9] = {
+	c_coopActionLeft,
+	c_coopActionRight,
+	c_coopActionAccelerate,
+	c_coopActionBrake,
+	c_coopActionSlide,
+	c_coopActionPowerup,
+	c_coopActionLookback,
+	c_coopActionCamera,
+	c_coopActionHud,
+};
+
+// The action of a row button, or -1 for any other widget.
+static LegoS32 RowAction(const MenuIcon* p_button, const MenuIcon* p_firstRow)
+{
+	LegoS32 row = p_button->GetId() - p_firstRow->GetId();
+	return row >= 0 && row < 9 ? c_rowActions[row] : -1;
+}
+
 // FUNCTION: LEGORACERS 0x0047a550
 ControlConfigScreen::ControlConfigScreen()
 {
@@ -111,7 +134,7 @@ void ControlConfigScreen::CreateWidgets()
 
 	for (LegoU32 i = 0; i < 9; i++) {
 		CreateTextButton(&m_eventButtons[i], i + 0x108, 0x42, 0x69);
-		CreateTextLabel(&m_eventLabels[i], i + 0x116, 0x37, i + 0x69);
+		CreateTextLabel(&m_eventLabels[i], i + 0x116, 0x37, c_rowActions[i] + 0x69); // [library:input]
 	}
 
 	CreateTextButton(&m_backButton, 0x3f, 0x46, 0x1e);
@@ -297,7 +320,7 @@ void ControlConfigScreen::OnWidgetValueChanged(MenuWidget* p_source)
 // FUNCTION: LEGORACERS 0x0047abd0
 void ControlConfigScreen::OnIconFocused(MenuIcon* p_source)
 {
-	LegoS32 eventIndex = p_source->GetId() - m_eventButtons[0].GetId();
+	LegoS32 eventIndex = RowAction(p_source, &m_eventButtons[0]); // [library:input]
 
 	if (eventIndex >= 0 && static_cast<LegoU32>(eventIndex) <= 8) {
 		EndAwaiting(); // [library:input] another row may still be waiting
@@ -351,11 +374,8 @@ LegoBool32 ControlConfigScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Even
 		}
 		if (keyCode == (InputDevice::c_sourceKeyboard | 0x01)) {
 			if (m_playerIndex < 2) {
-				state.SetInputEvent(
-					entryIndex,
-					m_awaitingButton->GetId() - m_eventButtons[0].GetId(),
-					m_keyEvents[m_playerIndex][m_awaitingButton->GetId() - m_eventButtons[0].GetId()]
-				);
+				LegoS32 action = RowAction(m_awaitingButton, &m_eventButtons[0]);
+				state.SetInputEvent(entryIndex, action, m_keyEvents[m_playerIndex][action]);
 			}
 			EndAwaiting();
 			return TRUE;
@@ -372,7 +392,7 @@ LegoBool32 ControlConfigScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Even
 				}
 			}
 
-			LegoS32 eventIndex = m_awaitingButton->GetId() - m_eventButtons[0].GetId();
+			LegoS32 eventIndex = RowAction(m_awaitingButton, &m_eventButtons[0]); // [library:input]
 			if (source == InputDevice::c_sourceKeyboard) {
 				if (m_playerIndex < 2) {
 					state.SetInputEvent(entryIndex, eventIndex, keyCode);
@@ -463,8 +483,9 @@ void ControlConfigScreen::RefreshEventTexts()
 		if (!(m_eventButtons[i].GetStateFlags() & MenuIcon::c_flagFocused) && m_playerIndex < 4) {
 			// [library:input] LegoRacers4K: "KEY / PAD BUTTON" from the player's sets in controls.ini.
 			char text[64] = "";
-			LegoU32 key = m_keyEvents[m_playerIndex][i];
-			LegoU32 pad = m_shownPads[m_playerIndex] >= 0 ? m_padEvents[m_playerIndex][i] : 0;
+			LegoS32 action = c_rowActions[i];
+			LegoU32 key = m_keyEvents[m_playerIndex][action];
+			LegoU32 pad = m_shownPads[m_playerIndex] >= 0 ? m_padEvents[m_playerIndex][action] : 0;
 			if ((key & InputDevice::c_sourceMask) == InputDevice::c_sourceKeyboard && key) {
 				// Short forms keep "KEY / PAD" inside the row: R CTRL, L SHIFT, KP 8.
 				const char* name = MiniwinInput_KeyNameFromDik(static_cast<int>(key & 0xff));

@@ -137,10 +137,31 @@ static void TestDefaultsWritten()
 
 	CHECK_EQ(events[c_coopActionLeft], KeyEvent("Left"));
 	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Up"));
-	CHECK_EQ(events[c_coopActionCamera], KeyEvent("Right Ctrl"));
+	CHECK_EQ(events[c_coopActionBrake], KeyEvent("Down"));
+	CHECK_EQ(events[c_coopActionPowerup], KeyEvent("Space"));
+	CHECK_EQ(events[c_coopActionCamera], KeyEvent("Tab"));
+	CHECK_EQ(events[c_coopActionHud], KeyEvent("Left Alt"));
+	CHECK_EQ(events[c_coopActionSlide], KeyEvent("Left Shift"));
+	CHECK_EQ(events[c_coopActionLookback], KeyEvent("Left Ctrl"));
 
 	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + 1, events);
-	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("W"));
+	CHECK_EQ(events[c_coopActionLeft], KeyEvent("Keypad 4"));
+	CHECK_EQ(events[c_coopActionRight], KeyEvent("Keypad 6"));
+	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Keypad 8"));
+	CHECK_EQ(events[c_coopActionBrake], KeyEvent("Keypad 5"));
+	CHECK_EQ(events[c_coopActionPowerup], KeyEvent("Keypad Enter"));
+	CHECK_EQ(events[c_coopActionCamera], KeyEvent("Keypad 7"));
+	CHECK_EQ(events[c_coopActionHud], KeyEvent("Keypad 9"));
+	CHECK_EQ(events[c_coopActionSlide], KeyEvent("Keypad 0"));
+	CHECK_EQ(events[c_coopActionLookback], KeyEvent("Keypad +"));
+
+	// Players 3 and 4 have no keys by default (they use gamepads).
+	for (LegoS32 set = 2; set < 4; set++) {
+		CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + set, events);
+		for (LegoS32 i = 0; i < c_coopActionCount; i++) {
+			CHECK_EQ(events[i], 0);
+		}
+	}
 
 	// Default pad: RT accelerates, LT power slides, A uses the power-up, B brakes;
 	// steering falls back to the left stick as buttons.
@@ -264,7 +285,7 @@ static void TestKeyboardEvents()
 	LegoU32 events[c_coopActionCount];
 	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + 2, events);
 	CHECK_EQ(events[c_coopActionLeft], KeyEvent("F"));
-	CHECK_EQ(events[c_coopActionRight], KeyEvent("L")); // untouched rows keep their keys
+	CHECK_EQ(events[c_coopActionRight], 0); // untouched rows keep their (no) keys
 
 	char* text = ReadIni();
 	char lines[512];
@@ -286,7 +307,7 @@ static void TestMissingSectionAppended()
 	CoopControls_SetKeyboardEvent(3, c_coopActionSlide, KeyEvent("B"));
 	CoopControls_AssignPad(1, 0);
 	char* text = ReadIni();
-	CHECK(SDL_strncmp(text, "; my own file\n", 14) == 0);
+	CHECK(SDL_strstr(text, "; my own file\n[players]\n") != NULL);
 	char lines[256];
 	SectionLines(text, "keyboard4", lines, sizeof(lines));
 	CHECK_STR(lines, "slide = B\n");
@@ -488,7 +509,7 @@ static void TestRaceBinding()
 	// No pads plugged in (this test attaches none): player 2 falls back to keyboard set 2.
 	CoopControls_GetBinding(manager, 1, &entry);
 	CHECK_EQ(entry.m_deviceType, DIDEVTYPE_KEYBOARD);
-	CHECK_EQ(entry.m_events[c_coopActionAccelerate], KeyEvent("W"));
+	CHECK_EQ(entry.m_events[c_coopActionAccelerate], KeyEvent("Keypad 8"));
 
 	// Joined with pad 1 on the pick screen: the pad, with its own [gamepad1] bindings.
 	CoopControls_SetSessionPreset(1, c_coopPresetGamepad1);
@@ -520,7 +541,7 @@ static void TestLegends()
 	CoopControls_GetActionName(c_coopPresetGamepad1, c_coopActionSlide, text, sizeof(text));
 	CHECK_STR(text, "LT");
 	CoopControls_GetActionName(c_coopPresetKeyboard1, c_coopActionCamera, text, sizeof(text));
-	CHECK_STR(text, "RIGHT CTRL");
+	CHECK_STR(text, "TAB");
 	CoopControls_DescribePreset(c_coopPresetGamepad1 + 1, text, sizeof(text));
 	CHECK(SDL_strstr(text, "GO RT") != NULL);
 }
@@ -593,6 +614,80 @@ static void TestOldDefaultsMigrated()
 	CHECK_EQ(events[c_coopActionSlide], c_button | 8);
 }
 
+// controls.ini files from before the 2026-11-30 keyboard defaults: keys still on an old default
+// move to the new default once and keys the player changed stay (sets 3 and 4 are emptied
+// outright); later edits are never undone.
+static void TestOldKeyboardDefaultsMigrated()
+{
+	g_test = "old keyboard defaults migrated";
+	ResetIni(
+		"; LEGO Racers - race controls\n"
+		"; Esc pauses the race.\n"
+		"[keyboard1]\n"
+		"left = Left\nright = Right\naccelerate = Up\nbrake = Down\npowerup = Return\n"
+		"camera = Right Ctrl\nhud = M\nslide = Space\nlookback = Right Alt\n"
+		"\n"
+		"[keyboard2]\n"
+		"left = A\nright = D\naccelerate = W\nbrake = S\npowerup = Left Alt\n"
+		"camera = Q\nhud = E\nslide = Left Shift\nlookback = F\n" // F: the player's own key
+		"\n"
+		"[keyboard3]\n"
+		"left = 9\nright = L\naccelerate = 0\nbrake = K\npowerup = O\n"
+		"camera = 9\nhud = 0\nslide = U\nlookback = P\n"
+		"\n"
+		"[keyboard4]\n"
+		"left = Keypad 4\nright = Keypad 6\naccelerate = Keypad 8\nbrake = Keypad 5\npowerup = Keypad 0\n"
+		"camera = Keypad /\nhud = Keypad *\nslide = Keypad Enter\nlookback = Keypad 7\n"
+	);
+	LegoU32 events[c_coopActionCount];
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1, events);
+	CHECK_EQ(events[c_coopActionPowerup], KeyEvent("Space"));
+	CHECK_EQ(events[c_coopActionCamera], KeyEvent("Tab"));
+	CHECK_EQ(events[c_coopActionHud], KeyEvent("Left Alt"));
+	CHECK_EQ(events[c_coopActionSlide], KeyEvent("Left Shift"));
+	CHECK_EQ(events[c_coopActionLookback], KeyEvent("Left Ctrl"));
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + 1, events);
+	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Keypad 8"));
+	CHECK_EQ(events[c_coopActionPowerup], KeyEvent("Keypad Enter"));
+	CHECK_EQ(events[c_coopActionLookback], KeyEvent("F"));
+	for (LegoS32 set = 2; set < 4; set++) {
+		CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + set, events);
+		for (LegoS32 i = 0; i < c_coopActionCount; i++) {
+			CHECK_EQ(events[i], 0);
+		}
+	}
+	char* text = ReadIni();
+	CHECK(SDL_strncmp(text, "; controls.ini version 2\n", 25) == 0);
+	CHECK(SDL_strstr(text, "Players 3 and 4 have no keys") != NULL);
+	char lines[512];
+	SectionLines(text, "keyboard3", lines, sizeof(lines));
+	CHECK_EQ(CountOccurrences(lines, "= none"), 9);
+	SDL_free(text);
+
+	// Once updated, a key the player sets back to an old default stays.
+	CoopControls_SetKeyboardEvent(0, c_coopActionPowerup, KeyEvent("Return"));
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1, events);
+	CHECK_EQ(events[c_coopActionPowerup], KeyEvent("Return"));
+	text = ReadIni();
+	CHECK_EQ(CountOccurrences(text, "; controls.ini version 2"), 1);
+	SDL_free(text);
+
+	// A file with Windows line ends (Master's own, 2026-11-30) is updated too, pads included.
+	ResetIni(
+		"[gamepad]\r\nleft = none\r\nright = none\r\naccelerate = A\r\nbrake = B\r\npowerup = X\r\n"
+		"camera = Y\r\nhud = Back\r\nslide = RB\r\nlookback = LB\r\n\r\n"
+		"[keyboard2]\r\nleft = A\r\nright = D\r\naccelerate = W\r\n"
+	);
+	CoopControls_GetPresetEvents(c_coopPresetGamepad1, events);
+	CHECK_EQ(events[c_coopActionAccelerate], c_axis | 4);
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + 1, events);
+	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Keypad 8"));
+	text = ReadIni();
+	CHECK(SDL_strchr(text, '\r') == NULL);
+	CHECK(SDL_strstr(text, "accelerate = RT\n") != NULL);
+	SDL_free(text);
+}
+
 // One-player races: the first plugged-in pad drives player 1, keyboard set 1 otherwise.
 static void TestSoloPad()
 {
@@ -635,7 +730,7 @@ static void TestKeyboardAssist()
 	CHECK(CoopControls_GetKeyboardAssist(0, entries, 1, events));
 	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Up"));
 	CHECK_EQ(events[c_coopActionLeft], KeyEvent("Left"));
-	CHECK_EQ(events[c_coopActionSlide], KeyEvent("Space"));
+	CHECK_EQ(events[c_coopActionSlide], KeyEvent("Left Shift"));
 
 	// Only player 1, and only on a pad.
 	CHECK(!CoopControls_GetKeyboardAssist(1, entries, 2, events));
@@ -681,6 +776,7 @@ int main(int, char**)
 	TestRaceBinding();
 	TestLegends();
 	TestOldDefaultsMigrated();
+	TestOldKeyboardDefaultsMigrated();
 	TestSoloPad();
 	TestKeyboardAssist();
 

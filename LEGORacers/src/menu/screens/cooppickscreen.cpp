@@ -222,12 +222,18 @@ void CoopPickScreen::RefreshPanel(LegoS32 p_panel)
 	}
 
 	if (preset == c_coopPresetNone) {
-		char keys[4][48];
+		// [library:input] The keyboard sets' go keys, leaving out sets with none (by default
+		// only sets 1 and 2 have keys: "OR UP OR KEYPAD 8").
+		text[0] = '\0';
 		for (LegoS32 i = 0; i < 4; i++) {
-			CoopControls_GetActionName(c_coopPresetKeyboard1 + i, c_coopActionAccelerate, keys[i], sizeof(keys[i]));
+			char key[48];
+			CoopControls_GetActionName(c_coopPresetKeyboard1 + i, c_coopActionAccelerate, key, sizeof(key));
+			if (key[0] && SDL_strcmp(key, "NONE") != 0) {
+				SDL_strlcat(text, text[0] ? " OR " : "OR ", sizeof(text));
+				SDL_strlcat(text, key, sizeof(text));
+			}
 		}
 		SetLine(p_panel, 2, "TO JOIN PRESS A ON A GAMEPAD");
-		SDL_snprintf(text, sizeof(text), "OR %s, %s, %s OR %s", keys[0], keys[1], keys[2], keys[3]);
 		SetLine(p_panel, 3, text);
 		SetLine(p_panel, 4, "");
 		return;
@@ -350,7 +356,7 @@ LegoS32 CoopPickScreen::PresetForEvent(InputEventQueue::Event* p_event, LegoS32*
 		if (p_event->m_device != inputManager->FindJoystickByDeviceId(slot)) {
 			continue;
 		}
-		// Up on the stick or D-pad joins and readies too, like the keyboard sets' Up/W/I/8.
+		// Up on the stick or D-pad joins and readies too, like the keyboard sets' go keys.
 		if (code == c_padA || code == c_padStart || code == (InputDevice::c_sourceJoystickAxisButton | 3)) {
 			*p_action = c_coopActionAccelerate;
 		}

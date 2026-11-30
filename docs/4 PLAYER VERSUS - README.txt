@@ -7,7 +7,7 @@ STARTING A VERSUS RACE
 3. Pick the track (single race) or the circuit (Grand Prix), then OK.
 4. The screen splits into one panel per player. Everyone picks at once:
      JOIN     press A or up on your gamepad, or the "go" key of a keyboard set
-              (Up, W, I or numpad 8). Your panel then lists your keys.
+              (Up or numpad 8). Your panel then lists your keys.
               Whoever joins first is player 1, the next player 2, and so on.
      RACER    your own left/right
      READY    your go key / A again (or RT)
@@ -43,11 +43,14 @@ Default gamepad buttons:
   Menus        A selects, B goes back, left stick or D-pad moves
 
 Default keyboard sets (for players without a pad):
-  Set 1: arrows steer/drive, Enter power-up, Space slide, Right Ctrl camera, Right Alt look back, M HUD
-  Set 2: W A S D, Left Alt power-up, Left Shift slide, Q camera, Z look back, E HUD
-  Set 3: I J K L, O power-up, U slide, 9 camera, P look back, 0 HUD
-  Set 4: numpad 8 4 5 6, numpad 0 power-up, numpad Enter slide, numpad / camera, numpad 7 look back, numpad * HUD
+  Player 1: arrows steer/drive, Left Shift power slide, Space power-up, Left Ctrl look back,
+            Tab camera, Left Alt HUD
+  Player 2: numpad 8 accelerate, 5 brake, 4 left, 6 right, numpad 0 power slide,
+            numpad Enter power-up, numpad + look back, numpad 7 camera, numpad 9 HUD
+  Players 3 and 4: no keys (they use gamepads; keys can be set on the Player Controls screen).
   Esc pauses.
+An older controls.ini moves to these defaults once: keys still on the old defaults change,
+keys you changed in players 1 and 2 stay, and players 3 and 4 lose their keys.
 
 CHANGING CONTROLS
 Use OPTIONS > PLAYER CONTROLS in the game, or edit controls.ini in

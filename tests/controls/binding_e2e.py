@@ -93,15 +93,15 @@ def case_trigger_released_is_not_held(args):
     its repeats bound LT to every row opened afterwards.) The right stick, pulled and let go
     in the main menu, must not bind either."""
     k1, t = row_keys(OPEN_AT, 3)  # brake
-    keys = TO_CONTROLS + k1 + [(t + 1400, DOWN), (t + 1600, RETURN)]  # then powerup
+    keys = TO_CONTROLS + k1 + [(t + 1400, DOWN), (t + 1600, RETURN)]  # then slide
     pad = [(4500, 1, 100 + AXIS_RIGHTX, 300), (t + 400, 1, 100 + AXIS_LT, 400)]
     run, work = run_game(args, "lt-stuck", keys, pad=pad, ms=t + 6000)
     bound = run.lines(r"Controls: player \d (\w+) = (.*)")
     return [
         (run.get("gamepad1", "brake") == "LT", "brake = LT (got %r)" % run.get("gamepad1", "brake")),
-        (bool(run.lines(r"Controls: waiting for player 1 powerup")), "row 'powerup' opened"),
+        (bool(run.lines(r"Controls: waiting for player 1 slide")), "row 'slide' opened"),
         (bound == [("brake", "Ctrl 1 - LT")], "only brake was bound (got %s)" % bound),
-        (run.get("gamepad1", "powerup") is None, "powerup untouched (got %r)" % run.get("gamepad1", "powerup")),
+        (run.get("gamepad1", "slide") is None, "slide untouched (got %r)" % run.get("gamepad1", "slide")),
         (bool(run.lines(r"Controls: released Ctrl 1 - LT")), "the game saw LT let go"),
     ], work
 
@@ -125,13 +125,14 @@ def case_triggers_bind_as_triggers(args):
 def case_each_pad_is_its_own(args):
     """Two pads: a press on pad 2 binds for pad 2 only and gives pad 2 to that player; player 2
     then binds on pad 1. No pad ends up with two players."""
-    k1, t = row_keys(OPEN_AT, 4)  # powerup, player 1
+    k1, t = row_keys(OPEN_AT, 5)  # powerup, player 1
     keys = TO_CONTROLS + k1
     pad = [(t + 400, 2, PAD_Y, 200)]
-    # Player 2: title arrows (Up to the title, Right), then row 4 again.
+    # Player 2: title arrows (Up to the title, Right), then row 5 again.
     t2 = t + 1500
-    keys += [(t2, UP), (t2 + 200, UP), (t2 + 400, UP), (t2 + 600, UP), (t2 + 800, UP), (t2 + 1000, 79)]
-    k2, t3 = row_keys(t2 + 1400, 4)
+    keys += [(t2, UP), (t2 + 200, UP), (t2 + 400, UP), (t2 + 600, UP), (t2 + 800, UP), (t2 + 1000, UP),
+             (t2 + 1200, 79)]
+    k2, t3 = row_keys(t2 + 1600, 5)
     keys += k2
     pad += [(t3 + 400, 1, PAD_X, 200)]
     run, work = run_game(args, "two-pads", keys, pad=pad, ms=t3 + 4000)
@@ -149,7 +150,7 @@ def case_each_pad_is_its_own(args):
 def case_held_button_does_not_bind(args):
     """A pad button held down while the row opens (and long after) never binds by itself:
     only a fresh press counts."""
-    keys, t = row_keys(OPEN_AT, 7)  # slide
+    keys, t = row_keys(OPEN_AT, 4)  # slide
     pad = [(t - 1500, 1, PAD_LB, 4000)]  # held from before the row opens until well after
     run, work = run_game(args, "held", TO_CONTROLS + keys, pad=pad, ms=t + 4000)
     return [
@@ -160,7 +161,7 @@ def case_held_button_does_not_bind(args):
 
 def case_one_press_one_binding(args):
     """One press binds once: the release of that press must not open the row again."""
-    keys, t = row_keys(OPEN_AT, 5)  # camera
+    keys, t = row_keys(OPEN_AT, 7)  # camera
     pad = [(t + 400, 1, PAD_RB, 300)]
     run, work = run_game(args, "once", TO_CONTROLS + keys, pad=pad, ms=t + 4000)
     waits = run.lines(r"Controls: waiting for player 1 camera")
@@ -172,17 +173,17 @@ def case_one_press_one_binding(args):
 
 def case_keyboard_and_escape(args):
     """A key binds to the player's keyboard set; Esc cancels and keeps the old key."""
-    k1, t = row_keys(OPEN_AT, 6)  # hud
+    k1, t = row_keys(OPEN_AT, 8)  # hud (the last row)
     keys = TO_CONTROLS + k1 + [(t + 400, KEY_G)]
-    # The next row (slide): open it and press Esc.
-    keys += [(t + 1200, DOWN), (t + 1400, RETURN), (t + 1900, ESC)]
+    # The row above (camera): open it and press Esc.
+    keys += [(t + 1200, UP), (t + 1400, RETURN), (t + 1900, ESC)]
     run, work = run_game(args, "keys", keys, ms=t + 4500)
     return [
         (run.get("keyboard1", "hud") == "G", "keyboard1 hud = G (got %r)" % run.get("keyboard1", "hud")),
         (bool(run.lines(r"Controls: player 1 hud = key G")), "log: player 1 hud = key G"),
-        (bool(run.lines(r"Controls: waiting for player 1 slide")), "row 'slide' opened"),
-        (run.get("keyboard1", "slide") == "Space", "Esc kept slide = Space (got %r)" % run.get("keyboard1", "slide")),
-        (not run.lines(r"Controls: player 1 slide = "), "Esc bound nothing"),
+        (bool(run.lines(r"Controls: waiting for player 1 camera")), "row 'camera' opened"),
+        (run.get("keyboard1", "camera") == "Tab", "Esc kept camera = Tab (got %r)" % run.get("keyboard1", "camera")),
+        (not run.lines(r"Controls: player 1 camera = "), "Esc bound nothing"),
     ], work
 
 
