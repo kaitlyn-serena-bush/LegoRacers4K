@@ -7,6 +7,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 
+#include <SDL3/SDL_stdinc.h>
 #include <miniwin/hdtexture.h>
 #include <miniwin/miniwinapp.h>
 #include <string.h>
@@ -114,7 +115,13 @@ LegoBool32 MainMenuScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 	DriverCosmetics cosmetics;
 	p_context->m_cosmeticTable.CopyCosmetics(g_menuDriverCosmeticIds[index], &cosmetics);
 	m_modelSlot.SetCosmetics(&cosmetics);
-	m_modelSlot.GetBodyModelPart()->Load("legoman", p_context->m_context->m_useBinaryFiles);
+	// [port] LegoRacers4K: the racer rebuilt from real LEGO parts when its files are installed (HD runs).
+	// Testing aid: RACERS_TITLE_FIGURE=0..6 picks the racer (circuit order, 6 = Rocket Racer).
+	const char* figureOverride = SDL_getenv("RACERS_TITLE_FIGURE");
+	LegoU32 figure = figureOverride ? static_cast<LegoU32>(SDL_atoi(figureOverride)) : index;
+	if (!m_modelSlot.UseLegoFigure(figure, p_context->m_context->m_useBinaryFiles)) {
+		m_modelSlot.GetBodyModelPart()->Load("legoman", p_context->m_context->m_useBinaryFiles);
+	}
 	m_driverEntity->PlayPart(0);
 	m_driverEntity->SetFlags(m_driverEntity->GetFlags() | 0x10000);
 	m_driverEntity->SetFlags(m_driverEntity->GetFlags() & ~0x40000);

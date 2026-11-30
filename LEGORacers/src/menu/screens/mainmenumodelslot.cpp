@@ -10,6 +10,15 @@
 #include <float.h>
 #include <string.h>
 
+// [port] LegoRacers4K: LEGO-parts title figure
+#include "golhashtable.h"
+#include "world/golworlddatabase.h"
+
+#include <SDL3/SDL_log.h>
+#include <miniwin/hdtexture.h>
+#include <miniwin/windows.h>
+#include <stdio.h>
+
 DECOMP_SIZE_ASSERT(MainMenuModelSlot, 0x15c)
 DECOMP_SIZE_ASSERT(MainMenuModelSlot::CreateParams, 0x1c)
 
@@ -83,6 +92,76 @@ LegoBool32 MainMenuModelSlot::Create(CreateParams* p_createParams)
 	return m_created;
 }
 
+// [port] LegoRacers4K: the title screen's racer rebuilt from real LEGO parts (LegoRacersArt
+// titlescreen_figures/ingame/export_legofig.py writes MENUDATA/LEGOFIG: legofig.wdb with one model per
+// racer, a skeleton with the joints a real minifigure has and the title clip retargeted to them).
+// Kept outside the class so its size matches the original; there is one title slot.
+static GolWorldDatabase* g_legoFigureWorld = NULL;
+static GolSceneNode* g_legoFigureNode = NULL;
+
+static void ReleaseLegoFigure(GolExport* p_golExport)
+{
+	if (g_legoFigureNode) {
+		p_golExport->DestroySceneNode(g_legoFigureNode);
+		g_legoFigureNode = NULL;
+	}
+	if (g_legoFigureWorld) {
+		g_legoFigureWorld->Destroy();
+		p_golExport->DestroyWorldDatabase(g_legoFigureWorld);
+		g_legoFigureWorld = NULL;
+	}
+}
+
+LegoBool32 MainMenuModelSlot::UseLegoFigure(LegoU32 p_index, LegoBool32 p_binary)
+{
+	// HD runs only: "Play original textures" keeps the game's own figure.
+	if (!MiniwinHdHasReplacement("MENUDATA/PARTDB/RR_CHST")) {
+		return FALSE;
+	}
+	char resolved[512];
+	MiniwinResolvePath("MENUDATA/LEGOFIG/legofig.wdb", resolved, sizeof(resolved));
+	FILE* file = fopen(resolved, "rb");
+	if (file == NULL || p_index > 6) {
+		if (file) {
+			fclose(file);
+		}
+		return FALSE;
+	}
+	fclose(file);
+
+	ReleaseLegoFigure(m_golExport);
+	if (g_hashTable) {
+		g_hashTable->SetCurrentEntryFromString("MENUDATA\\LEGOFIG");
+	}
+	g_legoFigureWorld = m_golExport->CreateWorldDatabase();
+	g_legoFigureWorld->Load(m_renderer, "legofig", p_binary, 1.0f);
+	m_bodyModelPart.Load("legofig", p_binary);
+	if (g_hashTable) {
+		g_hashTable->SetCurrentEntryFromString("MENUDATA");
+	}
+
+	static const LegoChar* c_entityNames[] = {"lf_cr", "lf_kk", "lf_bb", "lf_jt", "lf_bvb", "lf_gm", "lf_rr"};
+	GolAnimatedEntity* entity = g_legoFigureWorld->FindAnimatedEntity(c_entityNames[p_index]);
+	GolModelBase* model = entity ? entity->GetModel(0) : NULL;
+	g_legoFigureNode = m_golExport->CreateSceneNode();
+	if (model == NULL || g_legoFigureNode == NULL || entity->GetSceneNode(0) == NULL) {
+		ReleaseLegoFigure(m_golExport);
+		return FALSE;
+	}
+	g_legoFigureNode->CopyFrom(entity->GetSceneNode(0));
+	// SetModel resets the entity (ResetModelState: flags, position, orientation); keep what Create and
+	// MainMenuScreen::CreateDriverScene set.
+	LegoU32 flags = m_driverEntity.GetFlags();
+	GolVec3 position = m_driverEntity.GetPosition();
+	GolMatrix3 orientation = m_driverEntity.GetOrientation();
+	m_driverEntity.SetModel(model, g_legoFigureNode, &m_bodyModelPart, g_unlimitedModelDistance);
+	m_driverEntity.SetFlags(m_driverEntity.GetFlags() | flags);
+	m_driverEntity.SetOrientationMatrix(orientation);
+	m_driverEntity.SetPosition(position);
+	SDL_Log("Title figure: LEGO parts model %u", (unsigned) p_index);
+	return TRUE;
+}
+
 // FUNCTION: LEGORACERS 0x0047e0e0
 LegoBool32 MainMenuModelSlot::Destroy()
 {
@@ -91,6 +170,7 @@ LegoBool32 MainMenuModelSlot::Destroy()
 	}
 
 	m_driverEntity.ResetModelState();
+	ReleaseLegoFigure(m_golExport); // [port]
 
 	if (m_driverModel) {
 		m_golExport->DestroyModel(m_driverModel);
