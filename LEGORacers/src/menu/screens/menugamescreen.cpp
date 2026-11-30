@@ -157,7 +157,9 @@ undefined4 MenuGameScreen::CreateTextButton(
 	// most languages' title fonts have no round brackets.
 	if (MenuStyleTable::TextStyle* title = static_cast<MenuStyleTable::TextStyle*>(GetStyleEntry(0x3a))) {
 		GolFont* english = MenuManager_EnglishFont(title->m_font);
-		MenuTextButton::SetBackFont(english ? english : title->m_font);
+		// Sized like the usual back button style (0x43), so BACK (ESC) is the same size everywhere.
+		MenuStyleTable::TextButtonStyle* backStyle = GetTextButtonStyle(0x43);
+		MenuTextButton::SetBackFont(english ? english : title->m_font, backStyle ? backStyle->m_stateFonts[0] : NULL);
 	}
 	undefined4 result = p_source->Create(&createParams, styleEntry);
 	// [library:input] LegoRacers4K: every back button (binding 0x3f: BACK, CANCEL, FINISH) answers

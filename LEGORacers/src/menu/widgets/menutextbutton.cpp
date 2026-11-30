@@ -4,6 +4,7 @@
 #include "golstringtable.h"
 #include "image/golimage.h"
 #include "input/inputdevice.h"
+#include "menu/portlayout.h"
 
 #include <string.h>
 
@@ -228,6 +229,7 @@ void MenuTextButton::SetTextScaleCentered(LegoFloat p_scale, LegoFloat p_baseSca
 
 // [library:config] See the header.
 static GolFont* s_backFont = NULL;
+static GolFont* s_backSizeFont = NULL;
 
 // Buttons that answer Esc (every back, cancel and finish button) all read BACK (ESC).
 void MenuTextButton::UseBackText()
@@ -259,9 +261,10 @@ void MenuTextButton::UseTextOnly()
 	m_label.SetRect(&label);
 }
 
-void MenuTextButton::SetBackFont(GolFont* p_font)
+void MenuTextButton::SetBackFont(GolFont* p_font, GolFont* p_sizeFont)
 {
 	s_backFont = p_font;
+	s_backSizeFont = p_sizeFont;
 }
 
 void MenuTextButton::ApplyBackFont()
@@ -287,7 +290,9 @@ void MenuTextButton::ApplyBackFont()
 	LegoS32 width;
 	LegoS32 originalHeight;
 	LegoS32 backHeight;
-	original->MeasureString("B", &width, &originalHeight);
+	// Every BACK (ESC) has the same size: measured against one button font (the usual back
+	// button style's) when the screen has it, else this button's own.
+	(s_backSizeFont ? s_backSizeFont : original)->MeasureString("B", &width, &originalHeight);
 	s_backFont->MeasureString("B", &width, &backHeight);
 	if (originalHeight <= 0 || backHeight <= 0) {
 		return;
@@ -312,8 +317,30 @@ void MenuTextButton::SetRect(Rect* p_rect)
 	if (flags & 1) {
 		rect.m_right = m_label.GetRect()->m_right + rect.m_left;
 		rect.m_bottom = m_stateImages[0]->GetHeight() + rect.m_top;
+		PlaceInBackCorner(&rect); // [library:config]
 		MenuIcon::SetRect(&rect);
 	}
+}
+
+// [library:config] LegoRacers4K: a BACK (ESC) button (Esc hotkey) always sits in the shared
+// bottom-left spot (PortLayout::c_backMargin), whatever rectangle its screen gives it, so it is in
+// the same place on every menu screen. The letters, not the button box, are measured: their left
+// edge is the label's left, their bottom the label's bottom less the font's space under the
+// letters (c_backTextBelow game pixels, measured on 1280x720 shots; BACK (ESC) has one size).
+void MenuTextButton::PlaceInBackCorner(Rect* p_rect)
+{
+	if (m_unk0x1a4 != (InputDevice::c_sourceKeyboard | 0x01)) {
+		return;
+	}
+	const LegoS32 c_backTextBelow = 3;
+	const Rect* label = m_label.GetRect();
+	LegoS32 textBottom = label->m_bottom - c_backTextBelow;
+	LegoS32 left = PortLayout::ScreenLeft() + PortLayout::c_backMargin - label->m_left;
+	LegoS32 top = 480 - PortLayout::c_backMargin - textBottom;
+	p_rect->m_right += left - p_rect->m_left;
+	p_rect->m_bottom += top - p_rect->m_top;
+	p_rect->m_left = left;
+	p_rect->m_top = top;
 }
 
 // FUNCTION: LEGORACERS 0x004828f0

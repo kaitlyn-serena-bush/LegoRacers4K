@@ -45,10 +45,16 @@ inline LegoS32 ScreenLeft()
 	return -MiniwinGetWideExtra();
 }
 
-// BACK (ESC) in the real bottom-left corner, as on every screen.
+// BACK (ESC) is in one place on every menu screen (Master, 2026-11-30): its letters sit in the
+// real bottom-left corner, c_backMargin game pixels (of 480) from the left edge and from the
+// bottom edge. Every BACK (ESC) button (a MenuTextButton with the Esc hotkey) puts itself there
+// whenever its rectangle is set (MenuTextButton::SetRect), so screens need not place it.
+const LegoS32 c_backMargin = 12;
+
+// Kept for screens that move BACK themselves: it lands in the shared corner spot.
 inline void PlaceBack(MenuWidget* p_back)
 {
-	MoveTo(p_back, 3 + ScreenLeft(), 446);
+	MoveTo(p_back, ScreenLeft() + c_backMargin, 480 - c_backMargin);
 }
 
 // Draws a label's text at p_scale of its size, centred on p_centerX and on its old vertical centre.

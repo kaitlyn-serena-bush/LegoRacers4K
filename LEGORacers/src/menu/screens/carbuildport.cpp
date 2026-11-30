@@ -323,10 +323,13 @@ void CarBuildScreen::PortLayoutColumn()
 	m_portNameRect = R(360, 436, 190, 32);
 	m_portBottomRects[0] = R(560, 436, 120, 32);
 	m_portBottomRects[1] = R(690, 436, 140, 32);
-	m_portBottomRects[2].m_left = -extra + 3;
+	// The shared BACK (ESC) spot (PortLayout::c_backMargin, as MenuTextButton places it on every
+	// other screen): letters c_backMargin from the real left edge and from the bottom; the
+	// letters are about 17 px tall, so their middle is 9 above that bottom line.
+	m_portBottomRects[2].m_left = -extra + PortLayout::c_backMargin;
 	m_portBottomRects[2].m_right = m_portBottomRects[2].m_left + 160;
-	m_portBottomRects[2].m_top = 446;
-	m_portBottomRects[2].m_bottom = 476;
+	m_portBottomRects[2].m_top = 480 - PortLayout::c_backMargin - 9 - 15;
+	m_portBottomRects[2].m_bottom = m_portBottomRects[2].m_top + 30;
 
 	// HELP, right-aligned with the build window, level with the tabs.
 	m_portHelpRect = R(830 - 120, 10, 120, 32);
@@ -1251,7 +1254,8 @@ void CarBuildScreen::PortDrawHost(GolFont* p_font)
 	LegoS32 backMiddle = (back.m_top + back.m_bottom) >> 1;
 	GolFont* menuFont = m_renderer->FindFontByName("fontmenu");
 	if (menuFont) {
-		LegoS32 w = DrawWord(m_renderer, menuFont, "BACK (ESC)", back.m_left, FALSE, backMiddle, 22.0f, backColor, TRUE);
+		// 24: the same letter size as BACK (ESC) on the other screens.
+		LegoS32 w = DrawWord(m_renderer, menuFont, "BACK (ESC)", back.m_left, FALSE, backMiddle, 24.0f, backColor, TRUE);
 		back.m_right = back.m_left + w;
 	}
 	else {

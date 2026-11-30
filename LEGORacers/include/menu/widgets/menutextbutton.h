@@ -49,13 +49,15 @@ public:
 	// [library:config] The scale at which the text ends at or before screen x p_right (1 if it fits).
 	LegoFloat FitScaleRight(LegoS32 p_right);
 	// [library:config] LegoRacers4K: BACK (ESC) needs round brackets, which only the title font
-	// has: back buttons draw their text in that font, scaled to their own font's size.
-	static void SetBackFont(GolFont* p_font);
+	// has: back buttons draw their text in that font, scaled to p_sizeFont's size (all the same
+	// size; their own font's when p_sizeFont is NULL).
+	static void SetBackFont(GolFont* p_font, GolFont* p_sizeFont = NULL);
 	void ApplyBackFont();
 	void UseBackText();
 	LegoS32 GetImageWidth() { return m_image.GetRect()->m_right - m_image.GetRect()->m_left; } // [library:config]
 	void HideImage() { m_image.ClearFlags(2); }              // [library:config] text and icon gone: a bare click area
 	void UseTextOnly();                                      // [library:config] no icon; the text starts at the left
+	void PlaceInBackCorner(Rect* p_rect);                    // [library:config] BACK (ESC): the shared corner spot
 	const Rect* GetLabelRect() { return m_label.GetRect(); } // [library:config] relative to the button
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::TextButtonStyle* p_styleEntry);
 
