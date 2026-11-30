@@ -175,9 +175,6 @@ public:
 			LegoU32 Parse(CutsceneDefinition* p_parent, GolFileParser* p_parser);
 			GolCamera* GetCamera() const { return m_camera; }
 
-			// SYNTHETIC: LEGORACERS 0x00406290 FOLDED
-			// CutsceneDefinition::Frame::CameraEvent::~CameraEvent
-
 			// SYNTHETIC: LEGORACERS 0x00405cb0
 			// CutsceneDefinition::Frame::CameraEvent::`vector deleting destructor'
 
@@ -228,6 +225,11 @@ public:
 
 			// SYNTHETIC: LEGORACERS 0x00406290 FOLDED
 			// CutsceneDefinition::Frame::DirectionalLightEvent::~DirectionalLightEvent
+
+			// The three destructors fold into one function. reccmp names it after the last annotation for the
+			// address, and the PDB names the folded copy ~CameraEvent, so that one comes last.
+			// SYNTHETIC: LEGORACERS 0x00406290 FOLDED
+			// CutsceneDefinition::Frame::CameraEvent::~CameraEvent
 
 			// SYNTHETIC: LEGORACERS 0x004061e0
 			// CutsceneDefinition::Frame::DirectionalLightEvent::`vector deleting destructor'

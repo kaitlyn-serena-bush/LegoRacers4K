@@ -333,6 +333,7 @@ add_executable(legoracers WIN32
   common/src/golboundedentity.cpp
   common/src/golboundingvolume.cpp
   common/src/golcamerabase.cpp
+  LEGORacers/src/menu/runtime/cutscenemodelevent.cpp
   LEGORacers/src/menu/runtime/cutscenedefinition.cpp
   common/src/golsurfaceformat.cpp
   LEGORacers/src/model/gdbpartdefinition.cpp
