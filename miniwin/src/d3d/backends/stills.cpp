@@ -443,6 +443,71 @@ void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned 
 	Draw(backend, state, vertices);
 }
 
+void MiniwinStill_FillRounded(float p_x0, float p_y0, float p_x1, float p_y1, float p_radius, unsigned int p_argb)
+{
+	MiniwinRenderBackend* backend = Backend();
+	if (!backend || p_x1 <= p_x0 || p_y1 <= p_y0) {
+		return;
+	}
+	float radius = p_radius;
+	if (radius > (p_x1 - p_x0) * 0.5f) {
+		radius = (p_x1 - p_x0) * 0.5f;
+	}
+	if (radius > (p_y1 - p_y0) * 0.5f) {
+		radius = (p_y1 - p_y0) * 0.5f;
+	}
+	if (radius <= 0.f) {
+		MiniwinStill_Fill(p_x0, p_y0, p_x1, p_y1, p_argb);
+		return;
+	}
+
+	// One convex outline (four quarter circles), drawn as a fan from the centre: no overlaps, so
+	// a see-through colour stays even.
+	const int c_segments = 12; // per quarter
+	const int c_outline = 4 * (c_segments + 1);
+	D3DTLVERTEX vertices[1 + c_outline];
+	Uint16 indices[3 * c_outline];
+	float extra = (float) MiniwinGetWideExtra();
+	const float cx[4] = {p_x1 - radius, p_x0 + radius, p_x0 + radius, p_x1 - radius};
+	const float cy[4] = {p_y0 + radius, p_y0 + radius, p_y1 - radius, p_y1 - radius};
+	for (int i = 0; i <= c_outline; i++) {
+		D3DTLVERTEX& v = vertices[i];
+		if (i == 0) {
+			v.sx = (p_x0 + p_x1) * 0.5f;
+			v.sy = (p_y0 + p_y1) * 0.5f;
+		}
+		else {
+			int corner = (i - 1) / (c_segments + 1);
+			int step = (i - 1) % (c_segments + 1);
+			float angle = (corner + step / (float) c_segments) * (SDL_PI_F * 0.5f);
+			v.sx = cx[corner] + SDL_cosf(angle) * radius;
+			v.sy = cy[corner] - SDL_sinf(angle) * radius;
+		}
+		v.sx += extra;
+		v.sz = 0.f;
+		v.rhw = 1.f;
+		v.color = p_argb;
+		v.specular = 0;
+		v.tu = 0.f;
+		v.tv = 0.f;
+	}
+	for (int i = 0; i < c_outline; i++) {
+		indices[3 * i] = 0;
+		indices[3 * i + 1] = (Uint16) (1 + i);
+		indices[3 * i + 2] = (Uint16) (1 + (i + 1) % c_outline);
+	}
+
+	MiniwinRasterState state;
+	state.zEnable = false;
+	state.zWrite = false;
+	state.zFunc = D3DCMP_ALWAYS;
+	state.alphaBlend = (p_argb >> 24) != 0xff;
+	state.textured = false;
+	state.colorOp = MiniwinTextureOp::Diffuse;
+	state.alphaOp = MiniwinTextureOp::Diffuse;
+	backend->DrawTriangles(state, vertices, 1 + c_outline, indices, 3 * c_outline);
+}
+
 // Reads back the area of every capture asked for during the frame (only that area: a whole 4K
 // frame takes far longer to come back from the GPU).
 void MiniwinStill_Service(MiniwinRenderBackend* p_backend)

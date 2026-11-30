@@ -90,6 +90,37 @@ protected:
 	GolString m_rowTitleStrings[5]; // [library:config] short English titles
 	undefined2 m_rowTitleBuffers[5][64];
 	void ReloadForLanguage();
+
+	// [library:config] LegoRacers4K: volume sliders (a bar with a fill, a round knob and a 0-100
+	// value). The OptionsRow widgets stay for focus and hover; the screen draws the bars and takes
+	// their mouse, key and pad input.
+
+public:
+	LegoBool32 Draw(Rect* p_arg1, Rect* p_arg2) override;
+	LegoBool32 HandleKeyDown(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override;
+	LegoBool32 HandleKeyUp(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4) override;
+
+protected:
+	void PlaceVolumeRow(LegoS32 p_index, LegoS32 p_rowCenter);
+	void SetVolume(LegoS32 p_index, LegoS32 p_value, LegoBool32 p_click);
+	void UpdateVolumeValueLabel(LegoS32 p_index);
+	void UpdateVolumeSliders(undefined4 p_elapsed);
+	LegoS32 VolumeAt(LegoS32 p_index, LegoS32 p_x) const;
+	LegoBool32 HitVolume(LegoS32 p_index, LegoS32 p_x, LegoS32 p_y) const;
+	OptionsRow* VolumeRow(LegoS32 p_index) { return p_index ? &m_soundVolumeSlider : &m_musicVolumeSlider; }
+	LegoS32 m_volume[2]; // 0-100
+	LegoS32 m_volumeRowCenter[2];
+	LegoS32 m_volumeTrackLeft;  // game x
+	LegoS32 m_volumeTrackRight; // game x
+	LegoS32 m_volumeDrag;       // slider being dragged, -1 none
+	LegoS32 m_volumeHeldKey;    // left/right key held on a slider, 0 none
+	LegoS32 m_volumeHeldDir;
+	LegoS32 m_volumeHeldMs;
+	LegoS32 m_volumeClickMs;     // time since the last preview click
+	LegoBool32 m_volumeClickDue; // a sound preview click waits for the throttle
+	MenuTextLabel m_volumeValueLabels[2];
+	GolString m_volumeValueStrings[2];
+	undefined2 m_volumeValueBuffers[2][8];
 };
 
 #endif // OPTIONSSCREENBASE_H

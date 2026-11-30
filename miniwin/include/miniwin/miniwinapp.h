@@ -89,6 +89,9 @@ int MiniwinStill_Load(const char* p_name, float p_w, float p_h);
 bool MiniwinStill_Ready(int p_id);
 void MiniwinStill_Draw(int p_id, float p_x0, float p_y0, float p_x1, float p_y1, bool p_mirror);
 void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned int p_argb);
+// As MiniwinStill_Fill with rounded corners (radius in game units; a square with radius = half its
+// side is a circle).
+void MiniwinStill_FillRounded(float p_x0, float p_y0, float p_x1, float p_y1, float p_radius, unsigned int p_argb);
 void MiniwinStill_Release(int p_id);
 
 void MiniwinSetSceneTextHidden(bool p_hidden);

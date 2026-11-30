@@ -2,7 +2,9 @@
 
 #include "app/coopcontrols.h"
 #include "audio/musicinstance.h"
+#include "audio/soundgroupbinding.h"
 #include "audio/soundmanager.h"
+#include "input/inputdevice.h"
 #include "input/inputmanager.h"
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
@@ -31,6 +33,16 @@ void OptionsScreenBase::Reset()
 	m_nextPage = FALSE;
 	m_unk0x36c = 0;
 	m_gameState = NULL;
+	// [library:config] volume sliders
+	m_volume[0] = m_volume[1] = 0;
+	m_volumeRowCenter[0] = m_volumeRowCenter[1] = 0;
+	m_volumeTrackLeft = m_volumeTrackRight = 0;
+	m_volumeDrag = -1;
+	m_volumeHeldKey = 0;
+	m_volumeHeldDir = 0;
+	m_volumeHeldMs = 0;
+	m_volumeClickMs = 0;
+	m_volumeClickDue = FALSE;
 	MenuGameScreen::Reset();
 }
 
@@ -136,8 +148,6 @@ void OptionsScreenBase::CreateWidgets()
 
 // [library:config] LegoRacers4K: lays every option out on the main options page. Widgets are
 // created in navigation order (top to bottom), then moved into rows.
-// [library:config] LegoRacers4K: move a volume bar, shrink its minifig-head buttons to
-// 70% (the track keeps its height), widen the bar a little, then lay it out again so
 // [library:config] LegoRacers4K options layout (settings-row rules: short label first,
 // left-aligned in one column; its control right-aligned in a second column; equal row
 // heights with label and control centred on each other; spacing groups the rows).
@@ -225,34 +235,24 @@ static LegoBool32 IsEnglish(undefined2* p_languageName)
 	return p_languageName[i] == 0 || p_languageName[i] == ' ' || p_languageName[i] == '\n';
 }
 
-// the thumb and the mouse-drag bounds (the track's screen rect) follow.
-static void ScaleButton(MenuButton* p_button, LegoS32 p_height)
-{
-	Rect rect = *p_button->GetRect();
-	LegoS32 width = ((rect.m_right - rect.m_left) * 7) / 10;
-	rect.m_right = rect.m_left + width;
-	rect.m_bottom = rect.m_top + p_height;
-	p_button->SetRect(&rect);
-}
-
-static void PlaceVolumeBar(OptionsRowBase* p_row, LegoS32 p_rowCenter)
-{
-	Rect rect = *p_row->GetRect();
-	LegoS32 width = rect.m_right - rect.m_left;
-	LegoS32 height = rect.m_bottom - rect.m_top;
-	LegoS32 newHeight = (height * 7) / 10;
-	// Right-aligned in the control column, centred on the row.
-	rect.m_right = ControlRight();
-	rect.m_left = ControlRight() - (12 + width + 6);
-	rect.m_top = p_rowCenter - (newHeight >> 1);
-	rect.m_bottom = rect.m_top + newHeight;
-	p_row->SetRect(&rect);
-	ScaleButton(&p_row->GetPrevButton(), newHeight);
-	ScaleButton(&p_row->GetNextButton(), newHeight);
-	p_row->LayoutButtons();
-	p_row->LayoutTrack();
-	p_row->LayoutThumb();
-}
+// [library:config] LegoRacers4K volume slider, from the approved mock-up (game units): a 196 wide,
+// 6 tall bar ending 72 before the control column's right edge, a 20 wide round knob (a 1x1 round
+// plate from above), the value right-aligned in the column after it. Grey until the row is
+// selected, then white (menu text standard).
+static const LegoS32 c_volumeValueWidth = 54;
+static const LegoS32 c_volumeValueGap = 18;
+static const LegoS32 c_volumeTrackWidth = 196;
+static const LegoFloat c_volumeTrackHeight = 6.0f;
+static const LegoFloat c_volumeKnobRadius = 10.0f;
+static const LegoS32 c_volumeRowHalfHeight = 18;
+static const LegoS32 c_volumeKeyStep = 5;
+static const LegoS32 c_volumeRepeatDelayMs = 300;
+static const LegoS32 c_volumeRepeatMs = 70;
+static const LegoS32 c_volumeClickMs = 120; // shortest gap between sound preview clicks while dragging
+static const LegoU32 c_volumeGrey = 0xff9a9a9a;
+static const LegoU32 c_volumeWhite = 0xffffffff;
+static const LegoU32 c_volumeTrackColor = 0x73000000;
+static const LegoU32 c_volumeTrackEdge = 0x2effffff;
 
 // [library:config] LegoRacers4K: "MUSIC VOLUME" / "SOUND VOLUME" on one line: the
 // localized title with line breaks turned into spaces and a leading "ADJUST" dropped.
@@ -305,6 +305,8 @@ static void SetOneLineVolumeTitle(
 	p_label->SetString(p_string, 0);
 }
 
+static LegoBool32 g_volumeEnglish = FALSE; // [library:config] "OFF" at 0
+
 static LegoBool32 g_focusLanguageAfterReload = FALSE;
 
 static LegoBool32 g_languageReloadPending = FALSE;
@@ -320,6 +322,7 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 	LegoBool32 english = IsEnglish(
 		m_menuTextStrings->GetStringBuffer(static_cast<LegoU16>(0x9d + m_context->m_saveSystem.GetLanguageIndex()))
 	);
+	g_volumeEnglish = english;
 
 	CreateCarousel(&m_racerCountCarousel, 0x3d, 0x3b);
 	CreateSelector(&m_racerCountSelector, &m_racerCountCarousel, 0xf3, 0x4c);
@@ -338,14 +341,19 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 
 	CreateOptionsRow(&m_musicVolumeSlider, 0xf9, 0xec);
 	CreateOptionsRow(&m_soundVolumeSlider, 0xfa, 0xec);
-	// Place the bars before laying them out again, so the thumb and the
-	// mouse-drag bounds (the track's screen rect) follow the new position.
-	PlaceVolumeBar(&m_musicVolumeSlider, c_rowMusic);
-	PlaceVolumeBar(&m_soundVolumeSlider, c_rowSound);
-	LegoFloat musicVolume = m_gameState->GetMusicVolume() * 0.003921569f;
-	m_musicVolumeSlider.SetValue(static_cast<LegoS32>(musicVolume * 20.0f + 0.5f));
-	LegoFloat soundVolume = m_gameState->GetSoundVolume() * 0.003921569f;
-	m_soundVolumeSlider.SetValue(static_cast<LegoS32>(soundVolume * 20.0f + 0.5f));
+	// 0-100 from the saved 0-255.
+	m_volume[0] = (m_gameState->GetMusicVolume() * 100 + 127) / 255;
+	m_volume[1] = (m_gameState->GetSoundVolume() * 100 + 127) / 255;
+	for (i = 0; i < 2; i++) {
+		CreateTextLabel(
+			&m_volumeValueLabels[i],
+			static_cast<undefined2>(i + 0x104),
+			0x37,
+			static_cast<undefined2>(i + 0x5d)
+		);
+	}
+	PlaceVolumeRow(0, c_rowMusic);
+	PlaceVolumeRow(1, c_rowSound);
 	OnWidgetValueChanged(&m_musicVolumeSlider);
 	OnWidgetValueChanged(&m_soundVolumeSlider);
 	for (i = 0; i < 2; i++) {
@@ -487,8 +495,8 @@ void OptionsScreenBase::OnIconUnfocused(MenuWidget* p_widget)
 void OptionsScreenBase::OnWidgetValueChanged(MenuWidget* p_widget)
 {
 	if (p_widget == &m_musicVolumeSlider) {
-		LegoFloat volume = m_musicVolumeSlider.GetValue() * 0.05f;
-		m_gameState->SetMusicVolume(static_cast<LegoU8>(volume * 255.0f));
+		LegoFloat volume = m_volume[0] * 0.01f; // [library:config] 0-100 slider
+		m_gameState->SetMusicVolume(static_cast<LegoU8>(volume * 255.0f + 0.5f));
 
 		if (m_context->m_context->m_soundManager) {
 			m_context->m_context->m_soundManager->SetMusicVolumeScale(1.0f);
@@ -502,8 +510,8 @@ void OptionsScreenBase::OnWidgetValueChanged(MenuWidget* p_widget)
 		}
 	}
 	else if (p_widget == &m_soundVolumeSlider) {
-		LegoFloat volume = m_soundVolumeSlider.GetValue() * 0.05f;
-		m_gameState->SetSoundVolume(static_cast<LegoU8>(volume * 255.0f));
+		LegoFloat volume = m_volume[1] * 0.01f; // [library:config] 0-100 slider
+		m_gameState->SetSoundVolume(static_cast<LegoU8>(volume * 255.0f + 0.5f));
 
 		SoundManager* soundManager = m_context->m_context->m_soundManager;
 		if (soundManager) {
@@ -571,6 +579,8 @@ void OptionsScreenBase::ShowMainButtons()
 	m_soundVolumeSlider.SetFlags(2);
 	m_audioLabels[0].SetFlags(2);
 	m_audioLabels[1].SetFlags(2);
+	m_volumeValueLabels[0].SetFlags(2);
+	m_volumeValueLabels[1].SetFlags(2);
 	m_languageSelector.SetFlags(2);
 	m_languageTitle.SetFlags(2);
 
@@ -715,12 +725,20 @@ void OptionsScreenBase::UpdateRowLabelColors()
 		LegoS32 state = (controls[i]->GetStateFlags() & MenuIcon::c_flagSelected) ? MenuIcon::c_stateFocused
 																				  : MenuIcon::c_stateNormal;
 		GolFont* font = params.m_stateFonts[state] ? params.m_stateFonts[state] : style->m_stateFonts[state];
+		// [library:config] The volume rows' values look like their titles.
+		MenuTextLabel* value = (i == 1 || i == 2) ? &m_volumeValueLabels[i - 1] : NULL;
 		if (font) {
 			labels[i]->SetFont(font);
+			if (value) {
+				value->SetFont(font);
+			}
 		}
 		// [library:config] Menu text standard: grey, white while the row is selected.
 		VisualStateColor color = MenuIcon::StandardTextColor(state);
 		labels[i]->SetColor(&color);
+		if (value) {
+			value->SetColor(&color);
+		}
 	}
 }
 
@@ -763,8 +781,9 @@ void OptionsScreenBase::HoverRowLabels()
 // FUNCTION: LEGORACERS 0x004838e0
 LegoBool32 OptionsScreenBase::Update(undefined4 p_elapsed)
 {
-	UpdateRowLabelColors(); // [library:config]
-	HoverRowLabels();       // [library:input]
+	UpdateRowLabelColors();         // [library:config]
+	HoverRowLabels();               // [library:input]
+	UpdateVolumeSliders(p_elapsed); // [library:config]
 
 	if (m_nextPage != m_page && !(m_clickedWidget->GetAnimFlags() & 1)) {
 		ApplyPageChange();
@@ -783,4 +802,268 @@ LegoBool32 OptionsScreenBase::Update(undefined4 p_elapsed)
 	}
 
 	return MenuGameScreen::Update(p_elapsed);
+}
+
+// [library:config] LegoRacers4K volume sliders (see c_volume* above). The OptionsRow widgets
+// keep focus, hover and up/down navigation; their buttons, track and thumb are hidden and the
+// screen draws the bar, takes left/right (keys, d-pad, stick, held = repeat) and the mouse
+// (click to jump, drag), and plays the new level at once (music live, a menu click for sound).
+
+void OptionsScreenBase::PlaceVolumeRow(LegoS32 p_index, LegoS32 p_rowCenter)
+{
+	OptionsRow* row = VolumeRow(p_index);
+	m_volumeRowCenter[p_index] = p_rowCenter;
+	m_volumeTrackRight = ControlRight() - c_volumeValueWidth - c_volumeValueGap;
+	m_volumeTrackLeft = m_volumeTrackRight - c_volumeTrackWidth;
+
+	// The row widget covers the bar and the value, so hovering any of it selects the row.
+	Rect rect;
+	rect.m_left = m_volumeTrackLeft - static_cast<LegoS32>(c_volumeKnobRadius) - 2;
+	rect.m_right = ControlRight();
+	rect.m_top = p_rowCenter - c_volumeRowHalfHeight;
+	rect.m_bottom = p_rowCenter + c_volumeRowHalfHeight;
+	row->SetRect(&rect);
+	row->HideParts();
+	UpdateVolumeValueLabel(p_index);
+}
+
+void OptionsScreenBase::UpdateVolumeValueLabel(LegoS32 p_index)
+{
+	undefined2* buffer = m_volumeValueBuffers[p_index];
+	LegoS32 value = m_volume[p_index];
+	LegoS32 length = 0;
+	if (value == 0 && g_volumeEnglish) {
+		buffer[length++] = 'O';
+		buffer[length++] = 'F';
+		buffer[length++] = 'F';
+	}
+	else {
+		char digits[4];
+		LegoS32 count = 0;
+		do {
+			digits[count++] = static_cast<char>('0' + value % 10);
+			value /= 10;
+		} while (value && count < 3);
+		while (count) {
+			buffer[length++] = static_cast<undefined2>(digits[--count]);
+		}
+	}
+	buffer[length] = 0;
+	m_volumeValueStrings[p_index].CopyFromBufSelection(buffer, static_cast<undefined2>(length + 1));
+	MenuTextLabel* label = &m_volumeValueLabels[p_index];
+	label->SetString(&m_volumeValueStrings[p_index], TRUE);
+	PlaceRowControl(label, m_volumeRowCenter[p_index]);
+}
+
+LegoS32 OptionsScreenBase::VolumeAt(LegoS32 p_index, LegoS32 p_x) const
+{
+	LegoS32 span = m_volumeTrackRight - m_volumeTrackLeft;
+	LegoS32 value = ((p_x - m_volumeTrackLeft) * 100 + span / 2) / span;
+	return value < 0 ? 0 : value > 100 ? 100 : value;
+}
+
+LegoBool32 OptionsScreenBase::HitVolume(LegoS32 p_index, LegoS32 p_x, LegoS32 p_y) const
+{
+	LegoS32 reach = static_cast<LegoS32>(c_volumeKnobRadius) + 4;
+	LegoS32 dy = p_y - m_volumeRowCenter[p_index];
+	return p_x >= m_volumeTrackLeft - reach && p_x <= m_volumeTrackRight + reach && dy >= -c_volumeRowHalfHeight &&
+		   dy < c_volumeRowHalfHeight;
+}
+
+void OptionsScreenBase::SetVolume(LegoS32 p_index, LegoS32 p_value, LegoBool32 p_click)
+{
+	if (p_value < 0) {
+		p_value = 0;
+	}
+	if (p_value > 100) {
+		p_value = 100;
+	}
+	OptionsRow* row = VolumeRow(p_index);
+	if (p_value == m_volume[p_index]) {
+		if (p_click && m_soundGroupBinding) {
+			// At an end already: the original "can't go further" sound.
+			m_soundGroupBinding->PlaySoundByIndex(row->GetStepSoundId());
+		}
+		return;
+	}
+	m_volume[p_index] = p_value;
+	OnWidgetValueChanged(row);
+	SDL_Log(
+		"Options: %s volume %d (saved %d)",
+		p_index ? "sound" : "music",
+		p_value,
+		p_index ? m_gameState->GetSoundVolume() : m_gameState->GetMusicVolume()
+	);
+	UpdateVolumeValueLabel(p_index);
+	if (p_click) {
+		// Played after the change, so a sound slider plays at its new level.
+		if (m_soundGroupBinding) {
+			m_soundGroupBinding->PlaySoundByIndex(row->GetStepSoundId());
+		}
+		m_volumeClickMs = 0;
+		m_volumeClickDue = FALSE;
+	}
+	else if (p_index == 1) {
+		m_volumeClickDue = TRUE; // dragging the sound bar: clicks at most every c_volumeClickMs
+	}
+}
+
+void OptionsScreenBase::UpdateVolumeSliders(undefined4 p_elapsed)
+{
+	LegoS32 elapsed = static_cast<LegoS32>(p_elapsed);
+	m_volumeClickMs += elapsed;
+	LegoS32 i;
+	if (m_volumeDrag >= 0 && m_cursor) {
+		LegoS32 x = m_cursor->m_originX + m_cursor->m_cursorX;
+		SetVolume(m_volumeDrag, VolumeAt(m_volumeDrag, x), FALSE);
+	}
+	if (m_volumeClickDue && m_volumeClickMs >= c_volumeClickMs) {
+		if (m_soundGroupBinding) {
+			m_soundGroupBinding->PlaySoundByIndex(VolumeRow(1)->GetStepSoundId());
+		}
+		m_volumeClickMs = 0;
+		m_volumeClickDue = FALSE;
+	}
+
+	if (m_volumeHeldKey) {
+		LegoS32 held = -1;
+		for (i = 0; i < 2; i++) {
+			if (VolumeRow(i)->GetStateFlags() & MenuIcon::c_flagSelected) {
+				held = i;
+			}
+		}
+		if (held < 0) {
+			m_volumeHeldKey = 0;
+			return;
+		}
+		m_volumeHeldMs += elapsed;
+		if (m_volumeHeldMs >= c_volumeRepeatDelayMs) {
+			m_volumeHeldMs = c_volumeRepeatDelayMs - c_volumeRepeatMs;
+			LegoS32 value = m_volume[held] + m_volumeHeldDir * c_volumeKeyStep;
+			if (value >= 0 && value <= 100) {
+				SetVolume(held, value, TRUE);
+			}
+			else {
+				SetVolume(held, value, FALSE); // clamp to the end without the bump sound on every repeat
+			}
+		}
+	}
+}
+
+LegoBool32 OptionsScreenBase::HandleKeyDown(
+	MenuWidget* p_root,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
+{
+	LegoU32 key = p_event->m_keyCode;
+	if (m_page == 0 && !m_navPending) {
+		if (key == InputDevice::c_sourceMouse) {
+			LegoS32 x = static_cast<LegoS32>(p_x);
+			LegoS32 y = static_cast<LegoS32>(p_y);
+			for (LegoS32 i = 0; i < 2; i++) {
+				if (HitVolume(i, x, y)) {
+					if (!(VolumeRow(i)->GetStateFlags() & MenuIcon::c_flagSelected)) {
+						VolumeRow(i)->Select(0);
+					}
+					m_volumeDrag = i;
+					SetVolume(i, VolumeAt(i, x), FALSE);
+					return TRUE;
+				}
+			}
+		}
+		else if ((key & InputDevice::c_sourceMask) != InputDevice::c_sourceMouse) {
+			for (LegoS32 i = 0; i < 2; i++) {
+				OptionsRow* row = VolumeRow(i);
+				if (!(row->GetStateFlags() & MenuIcon::c_flagSelected)) {
+					continue;
+				}
+				undefined4 nav = row->TranslateNavigationEvent(key);
+				LegoS32 dir = nav == (InputDevice::c_sourceJoystickButton | 0xa)   ? 1
+							  : nav == (InputDevice::c_sourceJoystickButton | 0xb) ? -1
+																				   : 0;
+				if (!dir) {
+					break;
+				}
+				if (!p_event->m_isRepeat) {
+					SetVolume(i, m_volume[i] + dir * c_volumeKeyStep, TRUE);
+					m_volumeHeldKey = static_cast<LegoS32>(key);
+					m_volumeHeldDir = dir;
+					m_volumeHeldMs = 0;
+				}
+				return TRUE;
+			}
+		}
+	}
+	return MenuGameScreen::HandleKeyDown(p_root, p_event, p_x, p_y);
+}
+
+LegoBool32 OptionsScreenBase::HandleKeyUp(
+	MenuWidget* p_root,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
+{
+	LegoU32 key = p_event->m_keyCode;
+	if (m_volumeDrag >= 0 && key == InputDevice::c_sourceMouse) {
+		LegoS32 index = m_volumeDrag;
+		m_volumeDrag = -1;
+		SetVolume(index, VolumeAt(index, static_cast<LegoS32>(p_x)), FALSE);
+		if (m_soundGroupBinding) {
+			m_soundGroupBinding->PlaySoundByIndex(VolumeRow(index)->GetStepSoundId());
+		}
+		m_volumeClickDue = FALSE;
+		return TRUE;
+	}
+	if (m_volumeHeldKey && static_cast<LegoS32>(key) == m_volumeHeldKey) {
+		m_volumeHeldKey = 0;
+		return TRUE;
+	}
+	return MenuGameScreen::HandleKeyUp(p_root, p_event, p_x, p_y);
+}
+
+LegoBool32 OptionsScreenBase::Draw(Rect* p_arg1, Rect* p_arg2)
+{
+	LegoBool32 result = MenuGameScreen::Draw(p_arg1, p_arg2);
+	if (m_page != 0) {
+		return result;
+	}
+	for (LegoS32 i = 0; i < 2; i++) {
+		LegoBool32 selected = (VolumeRow(i)->GetStateFlags() & MenuIcon::c_flagSelected) != 0;
+		LegoU32 color = selected ? c_volumeWhite : c_volumeGrey;
+		LegoFloat cy = static_cast<LegoFloat>(m_volumeRowCenter[i]);
+		LegoFloat left = static_cast<LegoFloat>(m_volumeTrackLeft);
+		LegoFloat right = static_cast<LegoFloat>(m_volumeTrackRight);
+		LegoFloat half = c_volumeTrackHeight * 0.5f;
+		LegoFloat edge = 0.5f;
+		// Track: a thin light edge, then the dark see-through groove.
+		MiniwinStill_FillRounded(
+			left - edge,
+			cy - half - edge,
+			right + edge,
+			cy + half + edge,
+			half + edge,
+			c_volumeTrackEdge
+		);
+		MiniwinStill_FillRounded(left, cy - half, right, cy + half, half, c_volumeTrackColor);
+		LegoFloat knobX = left + (right - left) * (m_volume[i] * 0.01f);
+		if (knobX > left) {
+			MiniwinStill_FillRounded(left, cy - half, knobX, cy + half, half, color);
+		}
+		// Knob: a 1x1 round plate seen from above (shadow, plate, stud ring).
+		LegoFloat r = c_volumeKnobRadius * (m_volumeDrag == i ? 1.25f : selected ? 1.15f : 1.0f);
+		MiniwinStill_FillRounded(knobX - r, cy - r + 2.0f, knobX + r, cy + r + 2.0f, r, 0x73000000);
+		MiniwinStill_FillRounded(knobX - r, cy - r, knobX + r, cy + r, r, color);
+		LegoFloat stud = r * 0.5f;
+		LegoU32 ring = 0xff000000;
+		for (LegoS32 shift = 0; shift < 24; shift += 8) {
+			ring |= ((((color >> shift) & 0xff) * 84) / 100) << shift; // the stud's edge, 16% darker
+		}
+		MiniwinStill_FillRounded(knobX - stud, cy - stud, knobX + stud, cy + stud, stud, ring);
+		LegoFloat inner = stud - r * 0.1f;
+		MiniwinStill_FillRounded(knobX - inner, cy - inner, knobX + inner, cy + inner, inner, color);
+	}
+	return result;
 }

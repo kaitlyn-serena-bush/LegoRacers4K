@@ -29,6 +29,17 @@ public:
 
 	LegoS32 GetValue() const { return m_value; }
 
+	// [library:config] LegoRacers4K: the options screen draws its own volume bar over the row;
+	// the row stays for focus and hover only.
+	void HideParts()
+	{
+		m_prevButton.ClearFlags(2);
+		m_nextButton.ClearFlags(2);
+		m_track.ClearFlags(2);
+		m_thumb.ClearFlags(2);
+	}
+	LegoU16 GetStepSoundId() const { return m_soundIds.m_first; }
+
 	// SYNTHETIC: LEGORACERS 0x0046ded0
 	// OptionsRowBase::`scalar deleting destructor'
 
