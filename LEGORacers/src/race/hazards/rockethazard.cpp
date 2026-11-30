@@ -16,6 +16,15 @@ DECOMP_SIZE_ASSERT(RocketHazard, 0x5c)
 // GLOBAL: LEGORACERS 0x004b4548
 extern const LegoFloat g_rocketInactiveModelDistance = -1.0f;
 
+// GLOBAL: LEGORACERS 0x004b454c
+const LegoChar g_mmrocofName[] = "mmrocof";
+
+// GLOBAL: LEGORACERS 0x004b4554
+const LegoChar g_mmroconName[] = "mmrocon";
+
+// GLOBAL: LEGORACERS 0x004b455c
+const LegoChar g_mmroccName[] = "mmrocc";
+
 // GLOBAL: LEGORACERS 0x004b4568
 extern const LegoFloat g_rocketTriggerRadius = 350.0f;
 
@@ -59,7 +68,7 @@ void RocketHazard::Load(HazardContext* p_context, GolFileParser*)
 
 	GolNameTable* nameTable = p_context->GetColliderTable();
 	m_collider =
-		nameTable->GetNameEntries() == NULL ? NULL : static_cast<ColliderRecord*>(nameTable->GetName("mmrocc"));
+		nameTable->GetNameEntries() == NULL ? NULL : static_cast<ColliderRecord*>(nameTable->GetName(g_mmroccName));
 
 	GolWorldDatabase* worldDatabase = p_context->GetTrackDatabase();
 	GolModelEntity* modelEntity;
@@ -67,7 +76,7 @@ void RocketHazard::Load(HazardContext* p_context, GolFileParser*)
 		modelEntity = NULL;
 	}
 	else {
-		modelEntity = worldDatabase->GetModelEntityByName("mmrocof");
+		modelEntity = worldDatabase->GetModelEntityByName(g_mmrocofName);
 	}
 	m_offModel = modelEntity;
 
@@ -76,7 +85,7 @@ void RocketHazard::Load(HazardContext* p_context, GolFileParser*)
 		modelEntity = NULL;
 	}
 	else {
-		modelEntity = worldDatabase->GetModelEntityByName("mmrocon");
+		modelEntity = worldDatabase->GetModelEntityByName(g_mmroconName);
 	}
 	m_onModel = modelEntity;
 

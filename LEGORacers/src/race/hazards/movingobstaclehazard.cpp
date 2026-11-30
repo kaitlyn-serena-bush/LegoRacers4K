@@ -25,6 +25,12 @@ const LegoFloat g_obstacleMaxRouteDistance = 300.0f;
 // GLOBAL: LEGORACERS 0x004b4700
 const LegoFloat g_obstacleTriggerRadius = 3.0f;
 
+// GLOBAL: LEGORACERS 0x004b4704
+const LegoChar g_craneName[] = "crane";
+
+// GLOBAL: LEGORACERS 0x004b470c
+const LegoChar g_crneshdName[] = "crneshd";
+
 // GLOBAL: LEGORACERS 0x004b4714
 const LegoFloat g_obstacleFrame150 = 150.0f;
 
@@ -79,7 +85,7 @@ void MovingObstacleHazard::Load(HazardContext* p_context, GolFileParser*)
 	m_eventQueue = p_context->GetEventQueue();
 	m_trackCollidable = p_context->GetTrackCollidable();
 	m_soundSource = p_context->GetSoundSource();
-	m_entity = p_context->GetTrackDatabase()->FindAnimatedEntity("crane");
+	m_entity = p_context->GetTrackDatabase()->FindAnimatedEntity(g_craneName);
 
 	GolVec3 position;
 	position.m_x = 0.0f;
@@ -90,7 +96,7 @@ void MovingObstacleHazard::Load(HazardContext* p_context, GolFileParser*)
 	m_trigger.SetBoundsRadius(g_obstacleTriggerRadius);
 
 	m_shadowMaterialTable.Initialize(p_context->GetRenderer(), 1);
-	m_shadowMaterialTable.AssignEntryByName(0, "crneshd");
+	m_shadowMaterialTable.AssignEntryByName(0, g_crneshdName);
 	m_shadowDecal.Initialize(p_context->GetGolExport(), p_context->GetRenderer(), 0x20);
 	m_state = c_stateLoaded;
 }

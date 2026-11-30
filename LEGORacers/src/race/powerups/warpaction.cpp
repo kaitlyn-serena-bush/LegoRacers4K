@@ -15,7 +15,6 @@
 #include <float.h>
 #include <math.h>
 
-extern const LegoFloat g_warpFovBoost;
 
 extern LegoFloat g_cosineTable[1024];
 
@@ -30,11 +29,20 @@ const LegoFloat g_warpSoundMaxDistance = 600.0f;
 // GLOBAL: LEGORACERS 0x004b1a68
 const LegoFloat g_warpFovRange = 45.0f;
 
+// GLOBAL: LEGORACERS 0x004b1a6c
+extern const LegoFloat g_warpFovBoost = 30.0f;
+
 // GLOBAL: LEGORACERS 0x004b1a70
 const LegoFloat g_warpPathSpeed = 0.6f;
 
 // GLOBAL: LEGORACERS 0x004b1a74
 const LegoFloat g_warpLaunchSpeed = 700.0f;
+
+// GLOBAL: LEGORACERS 0x004b1a78
+const LegoChar g_dbricksName[] = "dbricks";
+
+// GLOBAL: LEGORACERS 0x004b1a80
+const LegoChar g_dtubeName[] = "dtube";
 
 // GLOBAL: LEGORACERS 0x004b1aa8
 const LegoFloat g_warpLerpScale = 0.00066666666f;
@@ -261,13 +269,13 @@ void WarpAction::Draw(GolD3DRenderDevice* p_renderer)
 	p_renderer->ApplyCamera();
 	racerField->ShowModels();
 
-	GolAnimatedEntity* dbricks = m_manager->m_turbo3Database->FindAnimatedEntity("dbricks");
+	GolAnimatedEntity* dbricks = m_manager->m_turbo3Database->FindAnimatedEntity(g_dbricksName);
 	dbricks->ResetPartIndices();
 	dbricks->SetActiveValue(0.0f);
 	dbricks->SetTextureScrollU(0.0f);
 	dbricks->SetTextureScrollV(0.0f);
 
-	GolAnimatedEntity* dtube = m_manager->m_turbo3Database->FindAnimatedEntity("dtube");
+	GolAnimatedEntity* dtube = m_manager->m_turbo3Database->FindAnimatedEntity(g_dtubeName);
 	dtube->ResetPartIndices();
 	dtube->SetActiveValue(0.0f);
 	dtube->SetTextureScrollU(0.0f);

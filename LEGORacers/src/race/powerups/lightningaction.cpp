@@ -37,6 +37,9 @@ const LegoFloat g_lightningBeamThickness = 0.85f;
 // GLOBAL: LEGORACERS 0x004b155c
 const LegoFloat g_lightningBoltAmplitude = 9.0f;
 
+// GLOBAL: LEGORACERS 0x004b1560
+const LegoChar g_lightngName[] = "lightng";
+
 // GLOBAL: LEGORACERS 0x004b1568
 const ColorRGBA g_lightningBaseColor = {0x19, 0x41, 0xf5, 0xff};
 
@@ -66,6 +69,12 @@ const LegoFloat g_lightningImpulseScale = 80.0f;
 
 // GLOBAL: LEGORACERS 0x004b158c
 const LegoFloat g_lightningLaunchImpulse = 200.0f;
+
+// GLOBAL: LEGORACERS 0x004b1590
+const LegoChar g_lghthitName[] = "lghthit";
+
+// GLOBAL: LEGORACERS 0x004b1598
+const LegoChar g_ltflashName[] = "ltflash";
 
 // GLOBAL: LEGORACERS 0x004b15a0
 const LegoFloat g_lightningFlashWidth = 8.0f;
@@ -123,7 +132,7 @@ void LightningAction::Initialize(GolExport* p_export, RacePowerupManager* p_mana
 	GolD3DRenderDevice* renderer = p_export->GetDrawState()->m_currentRenderer;
 
 	BeamMesh::SetupParams params;
-	params.m_material = renderer->FindMaterialByName("lightng");
+	params.m_material = renderer->FindMaterialByName(g_lightngName);
 	LegoFloat halfThickness = g_lightningBeamThickness * 0.5f;
 	params.m_ringVertices[1].m_z = halfThickness;
 	params.m_ringVertices[2].m_y = -g_lightningBeamThickness;
@@ -149,7 +158,7 @@ void LightningAction::Initialize(GolExport* p_export, RacePowerupManager* p_mana
 	m_beam.SetColors(&g_lightningBaseColor, &g_lightningSecondaryColor, &g_lightningTertiaryColor);
 
 	m_flashBillboard = static_cast<GolBillboard*>(p_export->CreateBillboard());
-	GolMaterial* material = renderer->FindMaterialByName("ltflash");
+	GolMaterial* material = renderer->FindMaterialByName(g_ltflashName);
 	m_flashBillboard->Configure(material, g_lightningFlashWidth, g_lightningFlashHeight, g_lightningFlashDrawDistance);
 
 	m_state = c_stateReady;
@@ -636,7 +645,7 @@ void LightningAction::OnHitRacer(Racer* p_racer)
 				cutsceneAnimation->FinishRef(m_hitParticle);
 			}
 
-			m_hitParticle = cutsceneAnimation->SpawnParticle("lghthit", NULL, NULL, NULL);
+			m_hitParticle = cutsceneAnimation->SpawnParticle(g_lghthitName, NULL, NULL, NULL);
 
 			SoundVector position;
 			racerCarVisuals->m_carEntity->GetPosition(&position);

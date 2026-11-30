@@ -21,6 +21,15 @@
 
 DECOMP_SIZE_ASSERT(AwardCinematicScreen, 0x7b0)
 
+// GLOBAL: LEGORACERS 0x004b2c44
+const LegoChar g_swapName[] = "swap";
+
+// GLOBAL: LEGORACERS 0x004b2c4c
+const LegoChar g_plegName[] = "pleg";
+
+// GLOBAL: LEGORACERS 0x004b2c54
+const LegoChar g_carbodyName[] = "carbody";
+
 // FUNCTION: LEGORACERS 0x00475c30
 AwardCinematicScreen::AwardCinematicScreen() : m_driverModel(NULL)
 {
@@ -195,18 +204,18 @@ void AwardCinematicScreen::CreateWidgets()
 		}
 
 		if (!carBodyEntity) {
-			carBodyEntity = worldDatabase->FindModelEntity("carbody");
+			carBodyEntity = worldDatabase->FindModelEntity(g_carbodyName);
 			if (!carBodyEntity) {
-				carBodyEntity = worldDatabase->FindAnimatedEntity("carbody");
+				carBodyEntity = worldDatabase->FindAnimatedEntity(g_carbodyName);
 			}
 		}
 
 		if (!swapEntity) {
-			swapEntity = worldDatabase->FindAnimatedEntity("swap");
+			swapEntity = worldDatabase->FindAnimatedEntity(g_swapName);
 		}
 
 		if (!pLegEntity) {
-			pLegEntity = worldDatabase->FindAnimatedEntity("pleg");
+			pLegEntity = worldDatabase->FindAnimatedEntity(g_plegName);
 		}
 	}
 

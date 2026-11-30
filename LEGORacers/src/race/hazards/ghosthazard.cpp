@@ -27,6 +27,15 @@ extern LegoFloat g_cosineTable[1024];
 extern LegoU16 g_randomTable[1024];
 extern LegoU32 g_randomTableIndex;
 
+// GLOBAL: LEGORACERS 0x004b43a4
+const LegoChar g_ghostlyName[] = "ghostly";
+
+// GLOBAL: LEGORACERS 0x004b43ac
+const LegoChar g_gtrailName[] = "gtrail";
+
+// GLOBAL: LEGORACERS 0x004b43b8
+const LegoChar g_ghsttrlName[] = "ghsttrl";
+
 // GLOBAL: LEGORACERS 0x004b43c0
 extern const LegoFloat g_ghostLoopSoundMinDistance = 30.0f;
 
@@ -94,8 +103,8 @@ void GhostHazard::Load(HazardContext* p_context, GolFileParser*)
 	m_soundSource = context->GetSoundSource();
 	m_raceState = context->GetRaceState();
 
-	m_ghostEntity = context->GetTrackDatabase()->FindAnimatedEntity("ghostly");
-	m_trailModel = context->GetTrackDatabase()->FindModelEntity("gtrail");
+	m_ghostEntity = context->GetTrackDatabase()->FindAnimatedEntity(g_ghostlyName);
+	m_trailModel = context->GetTrackDatabase()->FindModelEntity(g_gtrailName);
 
 	{
 		GolModelEntity* modelEntity = m_trailModels;
@@ -211,7 +220,7 @@ void GhostHazard::Update(undefined4 p_elapsedMs)
 		m_trigger.SetBoundsCenter(worldPosition);
 
 		if (m_trailParticle == NULL) {
-			m_trailParticle = m_particleAnimation->SpawnParticle("ghsttrl", NULL, NULL, NULL);
+			m_trailParticle = m_particleAnimation->SpawnParticle(g_ghsttrlName, NULL, NULL, NULL);
 		}
 
 		if (m_trailParticle != NULL) {

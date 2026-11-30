@@ -657,7 +657,6 @@ add_executable(legoracers WIN32
   LEGORacers/src/save/memorycardfile.cpp
   LEGORacers/src/app/guids.cpp
   util/decomp.cpp
-  LEGORacers/src/race/powerups/racepowerupmanagerglobals.cpp
   LEGORacers/racers.rc
 )
 if(MSVC)

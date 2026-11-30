@@ -25,6 +25,9 @@ inline GolVec3 CrossVectors(const GolVec3& p_left, const GolVec3& p_right)
 	return result;
 }
 
+// GLOBAL: LEGORACERS 0x004b4610
+const LegoChar g_snowName[] = "snow";
+
 // GLOBAL: LEGORACERS 0x004b461c
 extern const LegoFloat g_snowfallCameraForwardScale = 100.0f;
 
@@ -108,7 +111,7 @@ void SnowfallHazard::Update(undefined4 p_elapsedMs)
 	}
 
 	if (m_snowEnabled && !m_snowParticle) {
-		m_snowParticle = m_particleAnimation->SpawnParticle("snow", NULL, NULL, NULL);
+		m_snowParticle = m_particleAnimation->SpawnParticle(g_snowName, NULL, NULL, NULL);
 		if (m_snowParticle) {
 			m_resetMs = 0;
 		}

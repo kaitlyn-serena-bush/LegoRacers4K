@@ -93,6 +93,9 @@ extern const LegoFloat g_shieldHitSoundMinDistance = 200.0f;
 // GLOBAL: LEGORACERS 0x004b0964
 extern const LegoFloat g_shieldHitSoundMaxDistance = 600.0f;
 
+// GLOBAL: LEGORACERS 0x004b0968
+const LegoChar g_carsprkName[] = "carsprk";
+
 // GLOBAL: LEGORACERS 0x004b0970
 extern const LegoFloat g_collisionRestitution = 0.75f;
 
@@ -1457,7 +1460,7 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 			secondRacer->m_scrapeSoundCooldownMs = 250;
 		}
 
-		m_visuals.m_particleAnimation->SpawnParticle("carsprk", &collision->m_contactPoint, NULL, NULL);
+		m_visuals.m_particleAnimation->SpawnParticle(g_carsprkName, &collision->m_contactPoint, NULL, NULL);
 
 		secondRacer->PlayReaction(FALSE);
 	}

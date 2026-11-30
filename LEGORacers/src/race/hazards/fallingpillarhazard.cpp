@@ -12,6 +12,12 @@
 
 DECOMP_SIZE_ASSERT(FallingPillarHazard, 0x20)
 
+// GLOBAL: LEGORACERS 0x004b42a4
+const LegoChar g_piltopName[] = "piltop";
+
+// GLOBAL: LEGORACERS 0x004b42ac
+const LegoChar g_pilcolName[] = "pilcol";
+
 // FUNCTION: LEGORACERS 0x0048b890
 FallingPillarHazard::FallingPillarHazard()
 {
@@ -37,11 +43,11 @@ void FallingPillarHazard::Load(HazardContext* p_context, GolFileParser*)
 	m_triggerId = 0x0a;
 	m_eventTable = p_context->GetEventTable();
 	m_particleAnimation = p_context->GetParticleAnimation();
-	m_entity = p_context->GetTrackDatabase()->FindAnimatedEntity("piltop");
+	m_entity = p_context->GetTrackDatabase()->FindAnimatedEntity(g_piltopName);
 
 	GolNameTable* nameTable = p_context->GetColliderTable();
 	m_collider =
-		nameTable->GetNameEntries() == NULL ? NULL : static_cast<ColliderRecord*>(nameTable->GetName("pilcol"));
+		nameTable->GetNameEntries() == NULL ? NULL : static_cast<ColliderRecord*>(nameTable->GetName(g_pilcolName));
 
 	m_entity->SetFlags(m_entity->GetFlags() & ~GolAnimatedEntity::c_flagPartAnimation);
 	m_state = c_stateLoaded;

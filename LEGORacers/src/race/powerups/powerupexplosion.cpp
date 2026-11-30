@@ -9,6 +9,9 @@
 
 DECOMP_SIZE_ASSERT(PowerupExplosion, 0x270)
 
+// GLOBAL: LEGORACERS 0x004b012c
+const LegoChar g_explodeName[] = "explode";
+
 // GLOBAL: LEGORACERS 0x004b0134
 static const LegoFloat g_explosionMaxDistanceSq = 250000.0f;
 
@@ -255,7 +258,7 @@ void PowerupExplosion::Spawn(const GolVec3* p_position, undefined4 p_leavesScar,
 
 	if (m_particleAnimation != NULL) {
 		position.m_z -= 5.0f;
-		m_particleAnimation->SpawnParticle("explode", &position, NULL, NULL);
+		m_particleAnimation->SpawnParticle(g_explodeName, &position, NULL, NULL);
 	}
 }
 

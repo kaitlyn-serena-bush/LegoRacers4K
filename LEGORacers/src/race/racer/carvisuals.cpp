@@ -27,6 +27,15 @@ extern LegoFloat g_cosineTable[1024];
 // GLOBAL: LEGORACERS 0x004b0ac0
 extern const LegoFloat g_hiddenModelDistance = -1.0f;
 
+// GLOBAL: LEGORACERS 0x004b0ac4
+const LegoChar g_tiresmkName[] = "tiresmk";
+
+// GLOBAL: LEGORACERS 0x004b0acc
+const LegoChar g_dustName[] = "dust";
+
+// GLOBAL: LEGORACERS 0x004b0ad4
+const LegoChar g_carsmkeName[] = "carsmke";
+
 // GLOBAL: LEGORACERS 0x004b0ae8
 extern const LegoFloat g_landingSoundMinDistance = 30.0f;
 
@@ -38,6 +47,12 @@ extern const LegoFloat g_unk0x004b0af0 = 15.0f;
 
 // GLOBAL: LEGORACERS 0x004b0af4
 extern const LegoFloat g_shadowProbeHeight = 6.0f;
+
+// GLOBAL: LEGORACERS 0x004b0af8
+const LegoChar g_skidName[] = "skid";
+
+// GLOBAL: LEGORACERS 0x004b0b00
+const LegoChar g_trbskidName[] = "trbskid";
 
 // GLOBAL: LEGORACERS 0x004b0b08
 extern const LegoFloat g_wheelParticleVelocityScale = 0.60000002f;
@@ -214,7 +229,7 @@ void CarVisuals::Initialize(InitParams* p_params, RacerContext* p_context)
 	m_shadowMaterialTable.Initialize(p_context->m_renderer, 1);
 	m_shadowMaterialTable.AssignEntryByName(0, m_shadowTextureName);
 	m_skidMaterialTable.Initialize(p_context->m_renderer, 1);
-	m_skidMaterialTable.AssignEntryByName(0, "skid");
+	m_skidMaterialTable.AssignEntryByName(0, g_skidName);
 
 	g_randomTableIndex = (g_randomTableIndex + 1) & c_randomTableMask;
 	m_lookCooldownMs = g_randomTable[g_randomTableIndex] % 2000;
@@ -269,13 +284,13 @@ void CarVisuals::RefreshCarMaterial()
 // FUNCTION: LEGORACERS 0x0043da10
 void CarVisuals::UseTurboSkidMaterial()
 {
-	m_skidMaterialTable.AssignEntryByName(0, "trbskid");
+	m_skidMaterialTable.AssignEntryByName(0, g_trbskidName);
 }
 
 // FUNCTION: LEGORACERS 0x0043da30
 void CarVisuals::UseNormalSkidMaterial()
 {
-	m_skidMaterialTable.AssignEntryByName(0, "skid");
+	m_skidMaterialTable.AssignEntryByName(0, g_skidName);
 }
 
 // FUNCTION: LEGORACERS 0x0043da50
@@ -369,7 +384,7 @@ void CarVisuals::StartSkidEffects()
 		}
 
 		if (!m_tireSmokeParticle) {
-			m_tireSmokeParticle = m_particleAnimation->SpawnParticle("tiresmk", NULL, NULL, NULL);
+			m_tireSmokeParticle = m_particleAnimation->SpawnParticle(g_tiresmkName, NULL, NULL, NULL);
 
 			if (m_tireSmokeParticle) {
 				GolVec3 position = m_racerPhysics->m_wheelProbes[3].m_wheelPosition;
@@ -488,7 +503,7 @@ void CarVisuals::StartDust()
 		return;
 	}
 
-	ref = m_particleAnimation->SpawnParticle("dust", NULL, NULL, NULL);
+	ref = m_particleAnimation->SpawnParticle(g_dustName, NULL, NULL, NULL);
 	m_dustParticle = ref;
 	if (!ref) {
 		return;
@@ -516,7 +531,7 @@ void CarVisuals::StartCarSmoke()
 		return;
 	}
 
-	ref = m_particleAnimation->SpawnParticle("carsmke", NULL, NULL, NULL);
+	ref = m_particleAnimation->SpawnParticle(g_carsmkeName, NULL, NULL, NULL);
 	m_carSmokeParticle = ref;
 	if (!ref) {
 		return;

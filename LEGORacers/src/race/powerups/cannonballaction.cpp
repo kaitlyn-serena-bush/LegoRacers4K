@@ -19,10 +19,14 @@
 #include <float.h>
 #include <math.h>
 
-extern const LegoFloat g_unlimitedDrawDistance;
-
 // GLOBAL: LEGORACERS 0x004b1370
 const LegoFloat g_cannonballTargetHeightOffset = 5.0f;
+
+// GLOBAL: LEGORACERS 0x004b1378
+extern const LegoFloat g_unlimitedDrawDistance = FLT_MAX;
+
+// GLOBAL: LEGORACERS 0x004b137c
+const LegoChar g_cannonballSmokeParticleName[] = "cannsmk";
 
 // GLOBAL: LEGORACERS 0x004b1384
 const LegoFloat g_powerupSoundMinDistance = 30.0f;
@@ -50,6 +54,9 @@ const LegoFloat g_cannonballBillboardSize = 5.0f;
 
 // GLOBAL: LEGORACERS 0x004b13a4
 const LegoFloat g_cannonballTrailSize = 3.0f;
+
+// GLOBAL: LEGORACERS 0x004b13a8
+const LegoChar g_cannonballMaterialName[] = "cannon";
 
 // GLOBAL: LEGORACERS 0x004b13b0
 const LegoFloat g_cannonballSmokeHeightOffset = 4.0f;
@@ -125,7 +132,7 @@ void CannonballAction::Activate(ActionSetup* p_setup)
 		material = renderDevice->FindMaterialByName(materialName);
 	}
 	else {
-		material = renderDevice->FindMaterialByName("cannon");
+		material = renderDevice->FindMaterialByName(g_cannonballMaterialName);
 	}
 
 	m_billboard->Configure(material, g_cannonballBillboardSize, g_cannonballBillboardSize, g_unlimitedDrawDistance);
@@ -400,7 +407,7 @@ void CannonballAction::AdvanceState()
 		m_projectile.LaunchAtRacer(&projectileParams, m_ownerRacer, m_targetRacer, TRUE, FALSE);
 	}
 
-	m_smokeParticle = m_owner->m_cutsceneAnimation->SpawnParticle("cannsmk", NULL, NULL, NULL);
+	m_smokeParticle = m_owner->m_cutsceneAnimation->SpawnParticle(g_cannonballSmokeParticleName, NULL, NULL, NULL);
 	if (m_smokeParticle != NULL) {
 		if (m_emplacement == NULL) {
 			m_ownerRacer->m_physics.m_carEntity->GetAxes(&right, &forward);

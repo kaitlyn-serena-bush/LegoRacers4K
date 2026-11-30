@@ -17,9 +17,11 @@ extern const LegoFloat g_shieldSoundMinDistance;
 
 extern const LegoFloat g_shieldSoundMaxDistance;
 
-extern const LegoFloat g_shieldExpireSoundMinDistance;
+// GLOBAL: LEGORACERS 0x004b1930
+extern const LegoFloat g_shieldExpireSoundMinDistance = 30.0f;
 
-extern const LegoFloat g_shieldExpireSoundMaxDistance;
+// GLOBAL: LEGORACERS 0x004b1934
+extern const LegoFloat g_shieldExpireSoundMaxDistance = 300.0f;
 
 // FUNCTION: LEGORACERS 0x0045bc50
 ShieldAction::ShieldAction()
