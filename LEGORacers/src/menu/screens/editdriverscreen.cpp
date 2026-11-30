@@ -762,6 +762,26 @@ void EditDriverScreen::PortLayoutGrids()
 		m_sceneView.RefreshViewport();
 		(void) oldAspect; // same shape, smaller: the camera keeps its aspect (matches the game's own 4:3 look)
 	}
+	// The tabs, the grid and RANDOMIZE are centred between the real left screen edge and the preview.
+	LegoS32 contentLeft = m_portTabRects[0].m_left;
+	LegoS32 contentRight = m_portTabRects[c_portTabs - 1].m_right;
+	if (m_portCellRects[c_portColumns - 1].m_right > contentRight) {
+		contentRight = m_portCellRects[c_portColumns - 1].m_right;
+	}
+	LegoS32 previewLeft = frame->GetGlobalRect()->m_left + 14; // 14: the frame art's margin
+	LegoS32 dx = (PortLayout::ScreenLeft() + previewLeft) / 2 - (contentLeft + contentRight) / 2;
+	for (LegoS32 i = 0; i < c_portTabs; i++) {
+		m_portTabRects[i].m_left += dx;
+		m_portTabRects[i].m_right += dx;
+	}
+	for (LegoS32 i = 0; i < c_portCells; i++) {
+		m_portCellRects[i].m_left += dx;
+		m_portCellRects[i].m_right += dx;
+	}
+	for (LegoS32 i = 0; i < 2; i++) {
+		m_portPageRects[i].m_left += dx;
+		m_portPageRects[i].m_right += dx;
+	}
 	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
 	const Rect* title = m_infoLabel.GetRect();
 	PortLayout::MoveBy(&m_infoLabel, 0, Y(30) - ((title->m_top + title->m_bottom) >> 1));
@@ -772,7 +792,7 @@ void EditDriverScreen::PortLayoutGrids()
 		m_randomButton.SetText(&s_randomText);
 	}
 	const Rect* mix = m_randomButton.GetRect();
-	PortLayout::MoveTo(&m_randomButton, X(c_gridLeft) - m_randomButton.GetImageWidth(), Y(gridBottom + 24) - ((mix->m_bottom - mix->m_top) >> 1));
+	PortLayout::MoveTo(&m_randomButton, m_portCellRects[0].m_left - m_randomButton.GetImageWidth(), Y(gridBottom + 24) - ((mix->m_bottom - mix->m_top) >> 1));
 	const Rect* done = m_doneButton.GetRect();
 	LegoS32 doneRight = done->m_left + m_doneButton.GetLabelRect()->m_right;
 	PortLayout::MoveBy(&m_doneButton, X(830) - doneRight, m_backButton.GetRect()->m_bottom - done->m_bottom);
