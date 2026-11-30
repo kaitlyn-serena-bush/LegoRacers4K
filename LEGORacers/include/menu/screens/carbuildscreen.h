@@ -11,14 +11,17 @@
 #include "menu/widgets/menuhotspotbutton.h"
 #include "model/legopiecelibrary.h"
 
-// [library:config] LegoRacers4K: a save record by its list, save and id (pointers to records do
+// [library:config] LegoRacers4K: the racer a TEST DRIVE from Build Car drove (pointers to records do
 // not survive a race).
 struct PortRecordId {
 	LegoBool32 m_pending;
 	LegoU32 m_source;
 	LegoU32 m_saveIndex;
 	LegoU32 m_id;
+	LegoChar m_name[24]; // the racer's name and car find it again (a new racer's slot moves when saved)
+	LegoU32 m_carHash;
 };
+LegoU32 PortRecordCarHash(SaveRecordList::Record* p_record);
 extern PortRecordId g_portTestDriveRecord;
 
 // VTABLE: LEGORACERS 0x004b2a38

@@ -9,6 +9,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
+#include "camera/golcamera.h"
 #include "menu/portlayout.h"
 #include "audio/soundgroupbinding.h"
 #include "font/golfont.h"
@@ -712,6 +713,7 @@ void EditDriverScreen::PortLayoutGrids()
 	MenuWidget* frame = m_sceneView.GetFrame();
 	Rect frameRect = *frame->GetGlobalRect();
 	Rect viewRect = *m_sceneView.GetGlobalRect();
+	LegoFloat oldAspect = m_sceneView.GetCamera() ? m_sceneView.GetCamera()->m_aspectRatio : 1.0f;
 	LegoS32 borderW = (frameRect.m_right - frameRect.m_left) - (viewRect.m_right - viewRect.m_left);
 	LegoS32 borderH = (frameRect.m_bottom - frameRect.m_top) - (viewRect.m_bottom - viewRect.m_top);
 	LegoFloat aspect = static_cast<LegoFloat>(viewRect.m_right - viewRect.m_left) /
@@ -728,6 +730,12 @@ void EditDriverScreen::PortLayoutGrids()
 	sceneRect.m_bottom = sceneRect.m_top + viewH;
 	m_sceneView.SetRect(&sceneRect);
 	m_sceneView.RefreshViewport();
+	PortLayout::KeepCameraShape(
+		&m_sceneView,
+		viewRect.m_right - viewRect.m_left,
+		viewRect.m_bottom - viewRect.m_top,
+		oldAspect
+	);
 	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
 	const Rect* title = m_infoLabel.GetRect();
 	PortLayout::MoveBy(&m_infoLabel, 0, Y(30) - ((title->m_top + title->m_bottom) >> 1));

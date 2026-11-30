@@ -20,7 +20,19 @@
 // The racer a TEST DRIVE from here drove (its save list, save and id: the records are loaded again
 // after the race): the Build Menu opens Build Car for it again when the drive ends
 // (GarageScreen::Initialize).
-PortRecordId g_portTestDriveRecord = {FALSE, 0, 0, 0};
+PortRecordId g_portTestDriveRecord = {FALSE, 0, 0, 0, {0}, 0};
+
+LegoU32 PortRecordCarHash(SaveRecordList::Record* p_record)
+{
+	LegoU8 car[0x202];
+	::memset(car, 0, sizeof(car));
+	p_record->CopyCarData(car);
+	LegoU32 hash = 2166136261u;
+	for (LegoU32 i = 0; i < sizeof(car); i++) {
+		hash = (hash ^ car[i]) * 16777619u;
+	}
+	return hash;
+}
 
 // The builder's pictures (EditCarScreen keeps them in its own list).
 void PortLoadBuilderImages(MenuGameContext* p_context, MenuScreenCreateParams* p_createParams);
@@ -271,6 +283,7 @@ void CarBuildScreen::PortLoadName()
 		m_portName[m_portNameLength++] = static_cast<LegoChar>(buffer[i]);
 	}
 	m_portName[m_portNameLength] = '\0';
+	SDL_Log("Build car: racer '%s'", m_portName);
 }
 
 // The typed name goes to the record (and may be a cheat code, as on the licence); FALSE if empty.
@@ -456,6 +469,9 @@ void CarBuildScreen::Navigate()
 			g_portTestDriveRecord.m_source = record->m_recordSource;
 			g_portTestDriveRecord.m_saveIndex = record->m_saveIndex;
 			g_portTestDriveRecord.m_id = record->m_recordId;
+			::memset(g_portTestDriveRecord.m_name, 0, sizeof(g_portTestDriveRecord.m_name));
+			record->GetName(g_portTestDriveRecord.m_name);
+			g_portTestDriveRecord.m_carHash = PortRecordCarHash(record);
 			SDL_Log("Build car: test drive");
 			context->m_menuStack.ResetSize();
 			context->m_menuStack.Push(c_menuSaveAll); // saves, then the race starts

@@ -5,6 +5,7 @@
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreenid.h"
+#include "camera/golcamera.h"
 #include "menu/portlayout.h"
 #include "audio/soundgroupbinding.h"
 #include "font/golfont.h"
@@ -162,13 +163,31 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 		return FALSE;
 	}
 
-	// [library:config] LegoRacers4K: a TEST DRIVE from Build Car comes back to Build Car. The racer
-	// driven is player one's racer, which this screen selects again (the save moves records, so
-	// they are not looked up by list and id).
+	// [library:config] LegoRacers4K: a TEST DRIVE from Build Car comes back to Build Car for the
+	// racer that drove, found by its name and car (its save slot can move when it is saved).
 	if (g_portTestDriveRecord.m_pending) {
 		g_portTestDriveRecord.m_pending = FALSE;
-		if (m_recordCursors[0].GetSelectedRecord()) {
-			SDL_Log("Build menu: back to Build Car after the test drive");
+		SaveRecordCursor* cursor = &m_recordCursors[0];
+		LegoU32 count = cursor->CountRecords(cursor->GetSourceMask());
+		SaveRecordList::Record* found = NULL;
+		SaveRecordList::Record* sameName = NULL;
+		SaveRecordList::Record* record = count ? cursor->Begin(cursor->GetSourceMask()) : NULL;
+		for (LegoU32 i = 0; record && i < count; i++) {
+			LegoChar name[24];
+			::memset(name, 0, sizeof(name));
+			record->GetName(name);
+			if (::strcmp(name, g_portTestDriveRecord.m_name) == 0) {
+				sameName = sameName ? sameName : record;
+				if (PortRecordCarHash(record) == g_portTestDriveRecord.m_carHash) {
+					found = record;
+				}
+			}
+			record = cursor->SelectNext();
+		}
+		found = found ? found : sameName;
+		if (found) {
+			cursor->SeekTo(found);
+			SDL_Log("Build menu: back to Build Car for '%s' after the test drive", g_portTestDriveRecord.m_name);
 			m_nextMenuId = c_menuCarBuild;
 			m_navPending = TRUE;
 		}
@@ -694,6 +713,7 @@ void GarageScreen::PortArrange()
 	MenuWidget* frame = view->GetFrame();
 	Rect frameRect = *frame->GetGlobalRect();
 	Rect viewRect = *view->GetGlobalRect();
+	LegoFloat oldAspect = view->GetCamera() ? view->GetCamera()->m_aspectRatio : 1.0f;
 	LegoS32 borderW = (frameRect.m_right - frameRect.m_left) - (viewRect.m_right - viewRect.m_left);
 	LegoS32 borderH = (frameRect.m_bottom - frameRect.m_top) - (viewRect.m_bottom - viewRect.m_top);
 	LegoS32 viewW = X(806) - X(474) - borderW;
@@ -708,6 +728,7 @@ void GarageScreen::PortArrange()
 	sceneRect.m_bottom = sceneRect.m_top + viewH;
 	view->SetRect(&sceneRect);
 	view->RefreshViewport();
+	PortLayout::KeepCameraShape(view, viewRect.m_right - viewRect.m_left, viewRect.m_bottom - viewRect.m_top, oldAspect);
 
 	// The words: the picked racer's actions under the preview; NEW RACER inside the first card.
 	static GolString s_texts[3];
@@ -910,7 +931,7 @@ void GarageScreen::PortStillName(LegoS32 p_index, LegoChar* p_out, LegoS32 p_siz
 	mix(car, sizeof(car));
 	mix(&cosmetics, sizeof(cosmetics));
 	mix(chassis, sizeof(chassis));
-	SDL_snprintf(p_out, p_size, "racer%08x", static_cast<unsigned int>(hash));
+	SDL_snprintf(p_out, p_size, "racerb%08x", static_cast<unsigned int>(hash));
 }
 
 // One racer's picture at a time: it is put in the preview, the preview is read back after a few

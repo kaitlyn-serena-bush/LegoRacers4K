@@ -7,6 +7,7 @@
 #include "menu/widgets/menuwidget.h"
 #include "render/rectangle.h"
 
+#include <SDL3/SDL_log.h>
 #include <miniwin/miniwinapp.h>
 
 namespace PortLayout
@@ -70,6 +71,26 @@ inline void ScaleTitle(MenuWidget* p_title, LegoFloat p_scale, LegoS32 p_centerX
 	rect.m_top = middle - (height >> 1);
 	rect.m_bottom = rect.m_top + height;
 	p_title->SetRect(&rect);
+}
+
+// After a scene view is resized (its widget rects already set): its camera's aspect follows the
+// view's new width (measured: keeping the old aspect, or taking the new width / height, squashed
+// the Build Driver figure sideways). p_oldW: the view's width before, p_oldAspect: its camera's
+// aspect then.
+template <class T_View>
+inline void KeepCameraShape(T_View* p_view, LegoS32 p_oldW, LegoS32 p_oldH, LegoFloat p_oldAspect)
+{
+	auto* camera = p_view->GetCamera();
+	if (!camera || p_oldW <= 0 || p_oldH <= 0) {
+		return;
+	}
+	const Rect* rect = p_view->GetGlobalRect();
+	LegoFloat w = static_cast<LegoFloat>(rect->m_right - rect->m_left);
+	auto flags = camera->m_flags;
+	camera->m_flags |= 1 << 3; // c_flagFixedAspectRatio: SetViewport keeps this aspect
+	camera->m_aspectRatio = p_oldAspect * w / static_cast<LegoFloat>(p_oldW);
+	p_view->RefreshViewport();
+	camera->m_flags = flags | (1 << 3);
 }
 
 } // namespace PortLayout
