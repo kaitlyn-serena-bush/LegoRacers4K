@@ -158,6 +158,19 @@ void CreditStyle(CreditKind p_kind, LegoU32* p_color, float* p_scale, float* p_b
 		break;
 	}
 }
+
+// Where the list starts (y of its top at time 0). The first line (HIGH VOLTAGE SOFTWARE) starts
+// on screen, its line just above the bottom edge, so it moves up the moment the credits open
+// (Master, 2026-11-30); it used to start below the screen and took 1.6 s to come into view.
+float CreditsStartY()
+{
+	LegoU32 color;
+	float scale;
+	float before;
+	float step;
+	CreditStyle(g_credits[0].m_kind, &color, &scale, &before, &step);
+	return 480.0f - before - step;
+}
 } // namespace
 
 // FUNCTION: LEGORACERS 0x00488380
@@ -300,9 +313,11 @@ LegoBool32 SplashCinematicScreen::Update(undefined4 p_elapsedMs)
 	}
 
 	if (m_menuId == c_menuCredits) {
-		g_creditsTime += static_cast<float>(p_elapsedMs) / 1000.0f;
+		// At most 0.1 s a frame: the frame that opens the screen (loading) must not jump the list.
+		LegoU32 elapsedMs = p_elapsedMs < 100 ? p_elapsedMs : 100;
+		g_creditsTime += static_cast<float>(elapsedMs) / 1000.0f;
 		// A skip finishes the scene early; otherwise the scroll decides when the credits end.
-		if (g_creditsHeight > 0.0f && g_creditsTime * c_creditSpeed > g_creditsHeight + 480.0f) {
+		if (g_creditsHeight > 0.0f && g_creditsTime * c_creditSpeed > g_creditsHeight + CreditsStartY()) {
 			m_sceneWidget.m_finished = TRUE;
 		}
 	}
@@ -327,7 +342,7 @@ LegoBool32 SplashCinematicScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 		return result;
 	}
 
-	float y = 480.0f - g_creditsTime * c_creditSpeed;
+	float y = CreditsStartY() - g_creditsTime * c_creditSpeed;
 	float cursor = 0.0f;
 	for (LegoS32 i = 0; i < c_creditCount; i++) {
 		LegoU32 color;
