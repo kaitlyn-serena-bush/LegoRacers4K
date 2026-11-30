@@ -1189,6 +1189,11 @@ void MenuManager::ApplySettings()
 	LegoFloat musicVolume;
 	GameState& state = m_gameContext.m_saveSystem.GetGameState();
 
+	// [library:config] LegoRacers4K: no CPU opponents option, so races always use the game's
+	// default of five CPUs (a full six-car grid), whatever an older save holds.
+	if (state.GetRacerCount() != 5) {
+		state.SetRacerCount(5);
+	}
 	m_gameContext.m_context->m_racerCount = state.GetRacerCount();
 	m_gameContext.m_context->m_lapCount = state.GetLapCount();
 

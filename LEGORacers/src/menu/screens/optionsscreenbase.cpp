@@ -312,29 +312,14 @@ static LegoBool32 g_languageReloadPending = FALSE;
 void OptionsScreenBase::CreateSinglePageWidgets()
 {
 	LegoS32 i;
-	// Row centres.
-	const LegoS32 c_rowOpponents = c_rowFirst;
-	const LegoS32 c_rowMusic = c_rowFirst + c_rowStep;
-	const LegoS32 c_rowSound = c_rowFirst + 2 * c_rowStep;
-	const LegoS32 c_rowLanguage = c_rowFirst + 3 * c_rowStep;
+	// Row centres. [library:config] No CPU opponents row (Master, 11-30): races always fill the
+	// six-car grid (MenuManager::ApplySettings).
+	const LegoS32 c_rowMusic = c_rowFirst;
+	const LegoS32 c_rowSound = c_rowFirst + c_rowStep;
+	const LegoS32 c_rowLanguage = c_rowFirst + 2 * c_rowStep;
 	LegoBool32 english = IsEnglish(
 		m_menuTextStrings->GetStringBuffer(static_cast<LegoU16>(0x9d + m_context->m_saveSystem.GetLanguageIndex()))
 	);
-
-	CreateCarousel(&m_racerCountCarousel, 0x3d, 0x3b);
-	CreateSelector(&m_racerCountSelector, &m_racerCountCarousel, 0xf3, 0x4c);
-	CreateTextLabel(&m_gameOptionLabels[0], 0x100, 0x37, 0x59);
-	for (i = 0; i < 6; i++) {
-		CreateTextLabel(&m_racerCountLabels[i], 0x96, 0x37, static_cast<undefined2>(i + 0x60));
-		m_racerCountCarousel.AddItem(&m_racerCountLabels[i]);
-	}
-	m_racerCountCarousel.SetSelection(m_gameState->GetRacerCount());
-	OnWidgetValueChanged(&m_racerCountSelector);
-	if (english) {
-		SetShortTitle(&m_gameOptionLabels[0], &m_rowTitleStrings[0], m_rowTitleBuffers[0], "CPU OPPONENTS");
-	}
-	PlaceRowControl(&m_racerCountSelector, c_rowOpponents - c_selectorRaise);
-	PlaceRowLabel(&m_gameOptionLabels[0], c_rowOpponents);
 
 	CreateOptionsRow(&m_musicVolumeSlider, 0xf9, 0xec);
 	CreateOptionsRow(&m_soundVolumeSlider, 0xfa, 0xec);
@@ -404,7 +389,7 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 		PlaceAt(
 			links[i],
 			LabelLeft() - c_buttonTextInset,
-			c_rowFirst + (4 + i) * c_rowStep - ((rect->m_bottom - rect->m_top) >> 1)
+			c_rowFirst + (3 + i) * c_rowStep - ((rect->m_bottom - rect->m_top) >> 1)
 		);
 	}
 	PlaceAt(&m_backButton, LabelLeft() - c_buttonTextInset - c_backArrowShift, c_backTop);
@@ -570,8 +555,6 @@ void OptionsScreenBase::ShowMainButtons()
 	m_controls1Button.SetFlags(2);
 	m_controls2Button.ClearFlags(2);
 	m_creditsButton.SetFlags(2);
-	m_racerCountSelector.SetFlags(2);
-	m_gameOptionLabels[0].SetFlags(2);
 	m_musicVolumeSlider.SetFlags(2);
 	m_soundVolumeSlider.SetFlags(2);
 	m_audioLabels[0].SetFlags(2);
@@ -587,7 +570,7 @@ void OptionsScreenBase::ShowMainButtons()
 		m_languageSelector.Select(4);
 	}
 	else {
-		m_racerCountSelector.Select(4);
+		m_musicVolumeSlider.Select(4);
 	}
 	m_infoLabel.SetStringByIndex(0x10, TRUE);
 	CenterInfoLabel(&m_infoLabel); // [library:config]
@@ -716,14 +699,14 @@ void OptionsScreenBase::UpdateRowLabelColors()
 	}
 	MenuTextButton::CreateParams params;
 	::memcpy(&params, binding, sizeof(params));
-	MenuTextLabel* labels[4] = {&m_gameOptionLabels[0], &m_audioLabels[0], &m_audioLabels[1], &m_languageTitle};
-	MenuIcon* controls[4] = {&m_racerCountSelector, &m_musicVolumeSlider, &m_soundVolumeSlider, &m_languageSelector};
-	for (LegoS32 i = 0; i < 4; i++) {
+	MenuTextLabel* labels[3] = {&m_audioLabels[0], &m_audioLabels[1], &m_languageTitle};
+	MenuIcon* controls[3] = {&m_musicVolumeSlider, &m_soundVolumeSlider, &m_languageSelector};
+	for (LegoS32 i = 0; i < 3; i++) {
 		LegoS32 state = (controls[i]->GetStateFlags() & MenuIcon::c_flagSelected) ? MenuIcon::c_stateFocused
 																				  : MenuIcon::c_stateNormal;
 		GolFont* font = params.m_stateFonts[state] ? params.m_stateFonts[state] : style->m_stateFonts[state];
 		// [library:config] The volume rows' values look like their titles.
-		MenuTextLabel* value = (i == 1 || i == 2) ? &m_volumeValueLabels[i - 1] : NULL;
+		MenuTextLabel* value = (i == 0 || i == 1) ? &m_volumeValueLabels[i] : NULL;
 		if (font) {
 			labels[i]->SetFont(font);
 			if (value) {
@@ -760,9 +743,9 @@ void OptionsScreenBase::HoverRowLabels()
 		return;
 	}
 
-	MenuTextLabel* labels[4] = {&m_gameOptionLabels[0], &m_audioLabels[0], &m_audioLabels[1], &m_languageTitle};
-	MenuIcon* controls[4] = {&m_racerCountSelector, &m_musicVolumeSlider, &m_soundVolumeSlider, &m_languageSelector};
-	for (LegoS32 i = 0; i < 4; i++) {
+	MenuTextLabel* labels[3] = {&m_audioLabels[0], &m_audioLabels[1], &m_languageTitle};
+	MenuIcon* controls[3] = {&m_musicVolumeSlider, &m_soundVolumeSlider, &m_languageSelector};
+	for (LegoS32 i = 0; i < 3; i++) {
 		const Rect* label = labels[i]->GetRect();
 		const Rect* control = controls[i]->GetRect();
 		LegoS32 center = (label->m_top + label->m_bottom) >> 1;

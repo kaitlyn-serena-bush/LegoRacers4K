@@ -470,15 +470,10 @@ void CoopPickScreen::Navigate()
 			m_context->m_menuStack.ResetSize();
 		}
 		else {
-			// LegoRacers4K: a versus race fills the grid like single player: the Options CPU
-			// OPPONENTS count, with each human taking a CPU's place so the total never passes the
-			// six start slots (2 players = 4 CPUs, 3 = 3, 4 = 2).
+			// LegoRacers4K: a versus race fills the six-car grid like a circuit, each human taking
+			// a CPU's place (2 players = 4 CPUs, 3 = 3, 4 = 2).
 			context->m_raceMode = LegoRacers::Context::c_raceModeSingle;
-			LegoU32 racerCount = m_modelSlotCount + m_context->m_saveSystem.GetGameState().GetRacerCount();
-			if (racerCount > c_gridSlotCount) {
-				racerCount = c_gridSlotCount;
-			}
-			context->m_racerCount = racerCount;
+			context->m_racerCount = c_gridSlotCount;
 			m_context->m_menuStack.ResetSize();
 		}
 
