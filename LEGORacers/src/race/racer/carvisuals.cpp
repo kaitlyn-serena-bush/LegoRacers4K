@@ -99,9 +99,6 @@ extern const LegoFloat g_lookAtDotBehind = -0.60000002f;
 // GLOBAL: LEGORACERS 0x004b0b44
 extern const LegoFloat g_lookAtDotBeside = -0.2f;
 
-// GLOBAL: LEGORACERS 0x004b0b50
-extern const LegoFloat g_carShadowScale = 1.15f;
-
 extern LegoU16 g_randomTable[1024];
 extern LegoU32 g_randomTableIndex;
 
@@ -1638,9 +1635,9 @@ void CarVisuals::RenderShadowSilhouette(GolD3DRenderDevice* p_renderer)
 	g_carShadowRenderState.SetSilhouetteColor(&color);
 
 	LegoFloat width = m_shadowWidth;
-	width *= g_carShadowScale;
+	width *= 1.15f;
 	LegoFloat length = m_shadowLength;
-	length *= g_carShadowScale;
+	length *= 1.15f;
 	g_carShadowRenderState.BeginCapture(origin, length, width, g_silhouetteClearMask | g_silhouetteFlattenMask);
 	g_carShadowRenderState.RenderEntity(m_carEntity, 0);
 	g_carShadowRenderState.RenderEntity(m_bodyModelEntity, 0);
