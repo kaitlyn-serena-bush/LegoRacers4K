@@ -725,13 +725,13 @@ void GolRenderDevice::DrawModelEntityEnvironmentMapped(GolWorldEntity* p_model)
 		uv.m_y = localRight.m_y;
 		GolMath::NormalizeVector2(uv, &uv);
 
-		u = g_arccosTable[static_cast<LegoS32>((uv.m_x + 1.0f) * 511.5f)] * 0.31830987f;
+		u = g_arcCosineTable[static_cast<LegoS32>((uv.m_x + 1.0f) * 511.5f)] * 0.31830987f;
 		u *= 0.5f;
 		if (uv.m_y < 0.0f) {
 			u = 1.0f - u;
 		}
 
-		v = g_arccosTable[static_cast<LegoS32>((localForward.m_z + 1.0f) * 511.5f)] * 0.31830987f;
+		v = g_arcCosineTable[static_cast<LegoS32>((localForward.m_z + 1.0f) * 511.5f)] * 0.31830987f;
 	}
 
 	DrawModelEntityWithUvOffset(p_model, u, v);
@@ -776,7 +776,7 @@ void GolRenderDevice::DrawModelEntityWithUvAxes(
 	else {
 		GolMath::NormalizeVector3(projectedRight, &projectedRight);
 		LegoFloat uDot = DotVectors(*p_uAxis, projectedRight);
-		u = g_arccosTable[static_cast<LegoS32>((uDot + 1.0f) * 511.5f)] * 0.31830987f;
+		u = g_arcCosineTable[static_cast<LegoS32>((uDot + 1.0f) * 511.5f)] * 0.31830987f;
 		u *= 0.5f;
 
 		LegoFloat vAxisDot = DotVectors(*p_vAxis, projectedRight);
@@ -785,7 +785,7 @@ void GolRenderDevice::DrawModelEntityWithUvAxes(
 		}
 
 		LegoFloat normalDotForward = DotVectors(*p_normal, localForward);
-		v = g_arccosTable[static_cast<LegoS32>((normalDotForward + 1.0f) * 511.5f)] * 0.31830987f;
+		v = g_arcCosineTable[static_cast<LegoS32>((normalDotForward + 1.0f) * 511.5f)] * 0.31830987f;
 	}
 
 	DrawModelEntityWithUvOffset(p_model, u, v);

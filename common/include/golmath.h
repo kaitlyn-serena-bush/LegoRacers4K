@@ -143,7 +143,8 @@ struct GolMatrix4 {
 	LegoFloat m_m[4][4]; // 0x00
 };
 
-extern LegoFloat g_arccosTable[1024];
+extern LegoFloat g_cosineTable[1024];
+extern LegoFloat g_arcCosineTable[1024];
 
 class GolMath {
 public:
