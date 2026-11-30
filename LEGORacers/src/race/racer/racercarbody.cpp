@@ -1321,9 +1321,10 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	entry = probes;
 	for (axleIndex = 0; axleIndex < sizeOfArray(m_axleMidpoints); axleIndex++) {
 		GolVec3* sweepCenter = &m_axleMidpoints[axleIndex];
-		probes[axleIndex].m_rayStart.m_x = sweepCenter->m_x;
-		probes[axleIndex].m_rayStart.m_z = sweepCenter->m_z + sweepHeight;
-		probes[axleIndex].m_rayStart.m_y = sweepCenter->m_y;
+		GolVec3& sweepStart = probes[axleIndex].m_rayStart;
+		sweepStart.m_x = sweepCenter->m_x;
+		sweepStart.m_y = sweepCenter->m_y;
+		sweepStart.m_z = sweepCenter->m_z + sweepHeight;
 		probes[axleIndex].m_rayEnd.m_x = sweepCenter->m_x;
 		probes[axleIndex].m_rayEnd.m_y = sweepCenter->m_y;
 		probes[axleIndex].m_rayEnd.m_z = sweepCenter->m_z - sweepDistance;
