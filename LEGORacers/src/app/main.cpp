@@ -91,28 +91,61 @@ bool MacBundleDataDir(char* p_out, size_t p_size);
 #endif
 
 #if !defined(__APPLE__) && !defined(__EMSCRIPTEN__)
+static bool HasGameData(const char* p_folder)
+{
+	char jam[1200];
+	SDL_snprintf(jam, sizeof(jam), "%soriginal/LEGO.JAM", p_folder);
+	SDL_PathInfo info;
+	return SDL_GetPathInfo(jam, &info) && info.type == SDL_PATHTYPE_FILE;
+}
+
 // [library:filesystem] LegoRacers4K: the folder (ending in '/') holding original/ (the game
-// data) and approved/ (the HD textures), when the working folder has no game data of its own.
+// data), approved/ (the HD textures), fonts/, stills/ and hdpreload.txt, when the working folder
+// has no game data of its own: "LEGO Racers 4K Data" or ../LegoRacersArt next to the exe, else
+// the folder remembered in data-folder.txt in the user data folder (written whenever the data is
+// found next to the exe, and by the install step), so the exe can live anywhere, e.g. the Desktop.
 static bool FindDesktopDataDir(char* p_out, size_t p_size)
 {
 	SDL_PathInfo info;
 	if (SDL_GetPathInfo("LEGO.JAM", &info)) {
 		return false;
 	}
+	char remembered[1024];
+	MiniwinUserFilePath("data-folder.txt", remembered, sizeof(remembered));
 	const char* base = SDL_GetBasePath();
-	if (!base) {
-		return false;
-	}
 	const char* const candidates[] = {"LEGO Racers 4K Data/", "../LegoRacersArt/"};
 	for (const char* candidate : candidates) {
-		char jam[1200];
-		SDL_snprintf(p_out, p_size, "%s%s", base, candidate);
-		SDL_snprintf(jam, sizeof(jam), "%soriginal/LEGO.JAM", p_out);
-		if (SDL_GetPathInfo(jam, &info) && info.type == SDL_PATHTYPE_FILE) {
+		SDL_snprintf(p_out, p_size, "%s%s", base ? base : "", candidate);
+		if (base && HasGameData(p_out)) {
+			SDL_SaveFile(remembered, p_out, SDL_strlen(p_out));
 			return true;
 		}
 	}
-	return false;
+	size_t size = 0;
+	if (char* text = (char*) SDL_LoadFile(remembered, &size)) {
+		SDL_strlcpy(p_out, text, p_size);
+		SDL_free(text);
+		size_t length = 0;
+		while (p_out[length] && p_out[length] != '\r' && p_out[length] != '\n') {
+			length++;
+		}
+		p_out[length] = '\0';
+		if (length > 0 && p_out[length - 1] != '/' && p_out[length - 1] != '\\' && length + 1 < p_size) {
+			p_out[length] = '/';
+			p_out[length + 1] = '\0';
+		}
+		if (HasGameData(p_out)) {
+			return true;
+		}
+	}
+	SDL_ShowSimpleMessageBox(
+		SDL_MESSAGEBOX_ERROR,
+		"LEGO Racers 4K",
+		"The game data wasn't found. Keep the \"LEGO Racers 4K Data\" folder in the same folder as "
+		"LEGORacers.exe, or start the game once from there; after that the exe can be moved anywhere.",
+		NULL
+	);
+	exit(1);
 }
 #endif
 
@@ -142,6 +175,7 @@ static void DisplayArgumentHelp()
 	SDL_Log("                       or ../LegoRacersArt next to the exe, with HD from approved/)");
 	SDL_Log("  --hd <directory>     HD texture folder (default: HD next to the game data)");
 	SDL_Log("  --nohd               use the original textures (for comparisons)");
+	SDL_Log("  --log                write LEGORacers.log in the user data folder (Windows)");
 	SDL_Log("  --language <index>   language index (seeds the emulated registry LangID)");
 	SDL_Log("  --scale <mode>       fullscreen scaling: letterbox (default) or stretch");
 	SDL_Log("  --widescreen on|off  races fill wide screens with a wider view (default on)");
@@ -166,7 +200,8 @@ static void DisableBrowserFullscreenExit()
 
 #if defined(_WIN32) && !defined(__EMSCRIPTEN__)
 // [library:hd-port] A Windows GUI app has no console, so SDL's log output is invisible.
-// Mirror it into LEGORacers.log (User Data folder next to the exe) for troubleshooting.
+// For troubleshooting, --log (or RACERS_LOG=1, or RACERS_LOG=<file>) mirrors it into
+// LEGORacers.log in the user data folder. A normal launch writes no log.
 static FILE* g_logFile;
 static SDL_LogOutputFunction g_defaultLogOutput;
 static void* g_defaultLogUserdata;
@@ -182,10 +217,23 @@ static void SDLCALL LogToFile(void* p_userdata, int p_category, SDL_LogPriority 
 	}
 }
 
-static void OpenLogFile()
+static void OpenLogFile(int p_argc, char** p_argv)
 {
+	const char* env = SDL_getenv("RACERS_LOG");
+	bool wanted = env && *env && SDL_strcmp(env, "0") != 0;
+	for (int i = 1; i < p_argc; i++) {
+		wanted = wanted || SDL_strcmp(p_argv[i], "--log") == 0;
+	}
+	if (!wanted) {
+		return;
+	}
 	char path[1024];
-	MiniwinUserFilePath("LEGORacers.log", path, sizeof(path));
+	if (env && *env && SDL_strcmp(env, "1") != 0 && SDL_strcmp(env, "0") != 0) {
+		SDL_strlcpy(path, env, sizeof(path));
+	}
+	else {
+		MiniwinUserFilePath("LEGORacers.log", path, sizeof(path));
+	}
 	g_logFile = fopen(path, "w");
 	if (g_logFile) {
 		SDL_GetLogOutputFunction(&g_defaultLogOutput, &g_defaultLogUserdata);
@@ -197,7 +245,7 @@ static void OpenLogFile()
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 {
 #if defined(_WIN32) && !defined(__EMSCRIPTEN__)
-	OpenLogFile();
+	OpenLogFile(argc, argv);
 #endif
 	// The game thread owns the GL context; without async dispatch, macOS CGL context
 	// updates block the swapping thread until the main thread runs, which shows up as
@@ -345,6 +393,9 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 			i++;
 			continue;
 #endif
+		}
+		if (SDL_strcmp(argv[i], "--log") == 0) {
+			continue; // handled by OpenLogFile
 		}
 		if (SDL_strcmp(argv[i], "--nohd") == 0) {
 			// [library:hd] Use the original textures even when an HD folder is present.

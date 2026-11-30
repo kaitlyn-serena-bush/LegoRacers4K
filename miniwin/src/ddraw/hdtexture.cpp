@@ -776,6 +776,20 @@ void MiniwinHdSetEnabled(bool p_enabled)
 	State().m_enabled = p_enabled;
 }
 
+std::string MiniwinHdRootDir()
+{
+	HdState& state = State();
+	{
+		std::lock_guard<std::mutex> lock(state.m_mutex);
+		EnsureIndexed();
+		if (!state.m_root.empty()) {
+			return state.m_root;
+		}
+	}
+	const char* env = SDL_getenv("RACERS_HD_DIR");
+	return env ? env : "";
+}
+
 bool MiniwinHdHasReplacement(const char* p_gamePath)
 {
 	if (!p_gamePath || !*p_gamePath) {
@@ -921,7 +935,7 @@ std::string RegionText(const MiniwinHdRegion& r)
 	return buffer;
 }
 
-// hdpreload.txt (User Data next to the exe) lists the menu textures ("KEY|region" per line) the
+// hdpreload.txt lists the menu textures ("KEY|region" per line) the
 // game loads only when their screen opens. Those are uploaded at startup through
 // placeholder surfaces, so the screen finds them on the GPU already. New ones are appended
 // as they are seen. Caller holds the state mutex.
@@ -932,11 +946,21 @@ std::string LearnedListPath()
 	return path;
 }
 
-void LoadLearned()
+// The shipped list is game data: hdpreload.txt beside the HD folder (LegoRacersArt/hdpreload.txt).
+std::string ShippedListPath()
+{
+	HdState& state = State();
+	if (state.m_root.empty()) {
+		return std::string();
+	}
+	return (fs::path(state.m_root).parent_path() / "hdpreload.txt").string();
+}
+
+void LoadLearnedFile(const std::string& p_path)
 {
 	HdState& state = State();
 	size_t size = 0;
-	char* text = (char*) SDL_LoadFile(LearnedListPath().c_str(), &size);
+	char* text = p_path.empty() ? nullptr : (char*) SDL_LoadFile(p_path.c_str(), &size);
 	if (!text) {
 		return;
 	}
@@ -1007,6 +1031,20 @@ void LoadLearned()
 		state.m_placeholders.push_back(surface); // kept for the whole run
 		state.m_preupload.push_back(surface);
 	}
+}
+
+// The shipped list (game data), then the ones this computer learned since (the user data folder).
+void LoadLearned()
+{
+	LoadLearnedFile(ShippedListPath());
+	size_t shipped = State().m_learned.size();
+	LoadLearnedFile(LearnedListPath());
+	SDL_Log(
+		"HD textures: preload list has %zu menu textures (%zu shipped, %zu learned here)",
+		State().m_learned.size(),
+		shipped,
+		State().m_learned.size() - shipped
+	);
 }
 
 void Learn(const MiniwinHdBinding& p_binding)

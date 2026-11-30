@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 // [library:hd] HD texture overrides (LegoRacers4K).
 //
 // The game keeps loading its original low-resolution textures exactly as before
@@ -51,6 +53,10 @@ struct MiniwinHdBlit {
 
 // Returns true when HD replacements are enabled and one exists for this game path
 // (e.g. "GAMEDATA\\COMMON\\AD_CHST.BMP"). Case-insensitive; the extension is ignored.
+// The HD folder in use (or RACERS_HD_DIR when HD is off); its parent holds the shipped
+// game data that goes with the art: stills/ and hdpreload.txt. Empty when there is none.
+std::string MiniwinHdRootDir();
+
 bool MiniwinHdHasReplacement(const char* p_gamePath);
 
 // Shows p_variantPath's replacement wherever p_gamePath's is drawn, until cleared with NULL (a

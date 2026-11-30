@@ -594,10 +594,10 @@ bool MiniwinResolvePath(const char* p_path, char* p_resolved, size_t p_resolvedS
 // read-only (e.g. Program Files on Windows). p_out is left empty on failure.
 void MiniwinGetUserDataPath(char* p_out, size_t p_size);
 
-// [library:filesystem] LegoRacers4K: the path of a file the game writes next to the exe
-// (controls.ini, hdpreload.txt, LEGORacers.log, stills/). They live in a "User Data" folder
-// beside the exe, so the install's top folder holds only the game itself; a copy left by an
-// older build directly beside the exe is moved in on first use. Inside a macOS .app bundle
+// [library:filesystem] LegoRacers4K: the path of a file the game writes (controls.ini, the
+// learned hdpreload.txt, pictures taken in stills/, LEGORacers.log with --log). They live in
+// the user data folder with the saves (MiniwinGetUserDataPath), so the install holds only the
+// game itself; a copy an older build left beside the exe (or in "User Data" there) moves in. Inside a macOS .app bundle
 // (read-only) they live in the user's preference folder instead, seeded from RACERS_SEED_DIR
 // or the bundle's Resources. Creates the folder; p_name may end in '/' for a folder.
 void MiniwinUserFilePath(const char* p_name, char* p_out, size_t p_size);

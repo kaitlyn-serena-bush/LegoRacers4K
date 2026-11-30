@@ -11,18 +11,20 @@
 // for captures from the exe while the backend (and its Present) lives in GolDP, so all state, the
 // backend included, is one object reached through SDL's global properties.
 //
-// Named stills are kept on disk as PNG (stills/ in the User Data folder next to the exe). The game ships with every
-// picture already made (tools/make-stills.sh runs the game headless over every picker screen before a release), so the
-// pickers never wait for one; a picture missing from that set is taken on the first visit and kept (written on a
-// thread). The file name holds only the HD switch, the name and c_stillsVersion (raise it when the previews' look
-// changes): a picture kept from another screen size is drawn scaled, unless it is too small for this one. All kept
-// pictures are read on a thread at startup and made into textures a few per frame, so even the
-// first visit of a run opens with every picture in place.
+// Named stills are kept on disk as PNG. The game ships with every picture already made
+// (tools/make-stills.sh runs the game headless over every picker screen before a release), kept
+// with the game's art in stills/ beside the HD folder (game data, not user data), so the pickers
+// never wait for one; a picture missing from that set (or too small for this screen) is taken on
+// the first visit and kept in "User Data/stills/" next to the exe (written on a thread). The file name holds only the
+// HD switch, the name and c_stillsVersion (raise it when the previews' look changes): a picture kept from another
+// screen size is drawn scaled, unless it is too small for this one. All kept pictures are read on a thread at startup
+// and made into textures a few per frame, so even the first visit of a run opens with every picture in place.
 
 #include "renderbackend.h"
 
 #include <SDL3/SDL.h>
 #include <map>
+#include <miniwin/hdtexture.h>
 #include <miniwin/miniwinapp.h>
 #include <miniwin/windows.h>
 #include <string>
@@ -91,8 +93,9 @@ int ScaleKey(MiniwinRenderBackend* p_backend)
 	return p_backend ? (p_backend->m_vpW << 16) ^ (p_backend->m_vpH << 2) ^ p_backend->m_width : 0;
 }
 
-// stills/ next to the exe, or RACERS_STILLS_DIR (tools/make-stills.sh writes the shipped set there).
-std::string StillsDir()
+// Where pictures taken at run time are kept: "User Data/stills/" next to the exe, or
+// RACERS_STILLS_DIR (tools/make-stills.sh writes the shipped set there).
+std::string CacheDir()
 {
 	const char* dir = SDL_getenv("RACERS_STILLS_DIR");
 	if (dir && *dir) {
@@ -107,7 +110,36 @@ std::string StillsDir()
 	return path;
 }
 
-std::string StillFile(const char* p_name)
+// The shipped set is game data, not user data: it sits with the HD art, in stills/ beside the HD
+// folder (LegoRacersArt/stills, or "LEGO Racers 4K Data/stills"), else stills/ in the game data
+// folder. Empty when there is none, or under RACERS_STILLS_DIR (make-stills.sh reads nothing).
+std::string ShippedDir()
+{
+	const char* custom = SDL_getenv("RACERS_STILLS_DIR");
+	if (custom && *custom) {
+		return std::string();
+	}
+	std::vector<std::string> candidates;
+	std::string hd = MiniwinHdRootDir();
+	while (!hd.empty() && (hd.back() == '/' || hd.back() == '\\')) {
+		hd.pop_back();
+	}
+	size_t slash = hd.find_last_of("/\\");
+	if (slash != std::string::npos) {
+		candidates.push_back(hd.substr(0, slash + 1) + "stills/");
+	}
+	candidates.push_back("stills/");
+	for (const std::string& dir : candidates) {
+		SDL_PathInfo info;
+		if (SDL_GetPathInfo(dir.c_str(), &info) && info.type == SDL_PATHTYPE_DIRECTORY) {
+			return dir;
+		}
+	}
+	return std::string();
+}
+
+// The picture's file name (the HD switch, the name and c_stillsVersion).
+std::string StillName(const char* p_name)
 {
 	if (!p_name || !*p_name) {
 		return std::string();
@@ -126,7 +158,14 @@ std::string StillFile(const char* p_name)
 			*c = '_';
 		}
 	}
-	return StillsDir() + name;
+	return name;
+}
+
+// Where a newly taken picture is kept.
+std::string StillFile(const char* p_name)
+{
+	std::string name = StillName(p_name);
+	return name.empty() ? name : CacheDir() + name;
 }
 
 // Reads a kept picture as RGBA32 rows (no padding).
@@ -162,14 +201,42 @@ std::string BaseName(const char* p_path)
 	return slash == std::string::npos ? name : name.substr(slash + 1);
 }
 
-// Reads every kept picture of this HD switch and version (the shipped set, made before release by
-// tools/make-stills.sh, plus any taken since for a picture missing from it). Removes the .bmp
-// pictures earlier builds kept. With RACERS_STILLS_RETAKE set (make-stills.sh) nothing is read, so
-// every picture is taken again.
+// Reads every picture of this HD switch and version in p_dir into m_preloaded (by file name; a later
+// folder's copy replaces an earlier one's).
+int ReadStills(const std::string& p_dir)
+{
+	StillState& state = State();
+	int count = 0;
+	char suffix[16];
+	SDL_snprintf(suffix, sizeof(suffix), "-v%d.png", c_stillsVersion);
+	const char* prefix = SDL_getenv("RACERS_NO_HD") ? "orig-" : "hd-";
+	char** names = SDL_GlobDirectory(p_dir.c_str(), "*.png", 0, &count);
+	int read = 0;
+	for (int i = 0; names && i < count; i++) {
+		std::string name = BaseName(names[i]);
+		bool current = name.size() > SDL_strlen(suffix) &&
+					   name.compare(name.size() - SDL_strlen(suffix), std::string::npos, suffix) == 0;
+		if (!current || name.rfind(prefix, 0) != 0) {
+			continue;
+		}
+		Preloaded picture;
+		if (DecodeStill(p_dir + name, &picture)) {
+			state.m_preloaded[name] = std::move(picture);
+			read++;
+		}
+	}
+	SDL_free(names);
+	return read;
+}
+
+// Reads every picture of this HD switch and version: the shipped set (made before release by
+// tools/make-stills.sh, kept with the game data), then any taken since for a picture missing from
+// it or too small for this screen (User Data). Removes the .bmp pictures earlier builds kept. With
+// RACERS_STILLS_RETAKE set (make-stills.sh) nothing is read, so every picture is taken again.
 int SDLCALL PreloadThread(void*)
 {
 	StillState& state = State();
-	std::string dir = StillsDir();
+	std::string dir = CacheDir();
 	Uint64 start = SDL_GetTicksNS();
 	int count = 0;
 	char** old = SDL_GlobDirectory(dir.c_str(), "*.bmp", 0, &count);
@@ -181,26 +248,16 @@ int SDLCALL PreloadThread(void*)
 		SDL_SetAtomicInt(&state.m_preloadStage, 2);
 		return 0;
 	}
-	char suffix[16];
-	SDL_snprintf(suffix, sizeof(suffix), "-v%d.png", c_stillsVersion);
-	const char* prefix = SDL_getenv("RACERS_NO_HD") ? "orig-" : "hd-";
-	char** names = SDL_GlobDirectory(dir.c_str(), "*.png", 0, &count);
-	int read = 0;
-	for (int i = 0; names && i < count; i++) {
-		std::string name = BaseName(names[i]);
-		bool current = name.size() > SDL_strlen(suffix) &&
-					   name.compare(name.size() - SDL_strlen(suffix), std::string::npos, suffix) == 0;
-		if (!current || name.rfind(prefix, 0) != 0) {
-			continue;
-		}
-		Preloaded picture;
-		if (DecodeStill(dir + name, &picture)) {
-			state.m_preloaded[dir + name] = std::move(picture);
-			read++;
-		}
-	}
-	SDL_free(names);
-	SDL_Log("Stills: read %d kept pictures in %.1f ms", read, (double) (SDL_GetTicksNS() - start) / 1e6);
+	std::string shipped = ShippedDir();
+	int fromShipped = shipped.empty() ? 0 : ReadStills(shipped);
+	int fromCache = ReadStills(dir);
+	SDL_Log(
+		"Stills: read %d shipped pictures (%s) and %d taken here in %.1f ms",
+		fromShipped,
+		shipped.empty() ? "none found" : shipped.c_str(),
+		fromCache,
+		(double) (SDL_GetTicksNS() - start) / 1e6
+	);
 	SDL_SetAtomicInt(&state.m_preloadStage, 2);
 	return 0;
 }
@@ -320,23 +377,26 @@ int MiniwinStill_CaptureNamed(const char* p_name, float p_x, float p_y, float p_
 int MiniwinStill_Load(const char* p_name, float p_w, float p_h)
 {
 	MiniwinRenderBackend* backend = Backend();
-	std::string file = StillFile(p_name);
-	if (!backend || file.empty() || SDL_getenv("RACERS_STILLS_RETAKE")) {
+	std::string name = StillName(p_name);
+	if (!backend || name.empty() || SDL_getenv("RACERS_STILLS_RETAKE")) {
 		return 0;
 	}
 	StillState& state = State();
 	Preloaded picture;
 	auto found = state.m_preloaded.end();
 	if (SDL_GetAtomicInt(&state.m_preloadStage) == 2) {
-		found = state.m_preloaded.find(file);
+		found = state.m_preloaded.find(name);
 		if (found == state.m_preloaded.end()) {
 			return 0;
 		}
 		picture = std::move(found->second);
 		state.m_preloaded.erase(found);
 	}
-	else if (!DecodeStill(file, &picture)) {
-		return 0;
+	else if (!DecodeStill(CacheDir() + name, &picture)) {
+		std::string shipped = ShippedDir();
+		if (shipped.empty() || !DecodeStill(shipped + name, &picture)) {
+			return 0;
+		}
 	}
 	// A picture taken in a much smaller window would look soft: take it again (and keep the new one).
 	if (backend->m_width > 0 &&

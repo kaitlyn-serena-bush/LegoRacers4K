@@ -221,27 +221,36 @@ void MiniwinUserFilePath(const char* p_name, char* p_out, size_t p_size)
 	SDL_snprintf(p_out, p_size, "%s%s", base ? base : "", p_name);
 #else
 	char dir[1024];
-	SDL_snprintf(dir, sizeof(dir), "%sUser Data/", base ? base : "");
-	SDL_CreateDirectory(dir);
+	MiniwinGetUserDataPath(dir, sizeof(dir));
 	SDL_snprintf(p_out, p_size, "%s%s", dir, p_name);
 
-	// A file (or the stills/ folder) an older build wrote straight beside the exe moves in.
+	// A file (or the stills/ folder) an older build wrote beside the exe, or in the "User Data"
+	// folder next to it, moves in (the emptied "User Data" folder is removed).
 	SDL_PathInfo info;
 	if (!SDL_GetPathInfo(p_out, &info)) {
-		char old[1024];
-		SDL_snprintf(old, sizeof(old), "%s%s", base ? base : "", p_name);
-		size_t length = SDL_strlen(old);
 		char target[1024];
 		SDL_strlcpy(target, p_out, sizeof(target));
 		size_t targetLength = SDL_strlen(target);
-		if (length > 0 && old[length - 1] == '/') {
-			old[length - 1] = '\0';
-		}
 		if (targetLength > 0 && target[targetLength - 1] == '/') {
 			target[targetLength - 1] = '\0';
 		}
-		if (SDL_GetPathInfo(old, &info) && SDL_RenamePath(old, target)) {
-			SDL_Log("User Data: moved %s into %s", p_name, dir);
+		const char* const folders[] = {"", "User Data/"};
+		for (const char* folder : folders) {
+			char old[1024];
+			SDL_snprintf(old, sizeof(old), "%s%s%s", base ? base : "", folder, p_name);
+			size_t length = SDL_strlen(old);
+			if (length > 0 && old[length - 1] == '/') {
+				old[length - 1] = '\0';
+			}
+			if (SDL_GetPathInfo(old, &info) && SDL_RenamePath(old, target)) {
+				SDL_Log("User files: moved %s%s into %s", folder, p_name, dir);
+				break;
+			}
+		}
+		char userData[1024];
+		SDL_snprintf(userData, sizeof(userData), "%sUser Data", base ? base : "");
+		if (SDL_GetPathInfo(userData, &info)) {
+			SDL_RemovePath(userData); // only succeeds once it is empty
 		}
 	}
 #endif
