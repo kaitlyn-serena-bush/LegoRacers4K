@@ -193,6 +193,16 @@ void CircuitRaceScreen::SetupGrid()
 	if (count > 7) {
 		count = 7;
 	}
+	// Multiplayer lists only the six real circuits: Rocket Racer's Rally (the last entry) is a
+	// single race against Rocket Racer, so it stays a Single Player circuit only.
+	if ((m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowVersus) && count > 6) {
+		count = 6;
+	}
+	if (static_cast<LegoS32>(m_trackCarousel.GetSelectedIndex()) >= count) {
+		m_trackCarousel.SetSelection(0);
+		OnWidgetValueChanged(&m_trackSelector);
+		m_previewChanged = FALSE;
+	}
 	m_gridSelected = static_cast<LegoS32>(m_trackCarousel.GetSelectedIndex());
 	BeginGrid(count, TRUE, FALSE);
 	for (LegoS32 i = 0; i < m_gridCount; i++) {

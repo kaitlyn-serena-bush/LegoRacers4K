@@ -892,6 +892,9 @@ void SingleRaceSelectBase::BeginGrid(LegoS32 p_count, LegoBool32 p_circuits, Leg
 	m_gridCount = p_count < c_gridMax ? p_count : c_gridMax;
 	LegoS32 perRow = p_circuits ? 4 : 7;
 	m_gridFirstRow = m_gridCount < perRow ? m_gridCount : perRow;
+	if (p_circuits && m_gridCount > perRow) {
+		m_gridFirstRow = (m_gridCount + 1) >> 1; // 7 circuits: 4 + 3, 6 (Multiplayer): 3 + 3
+	}
 	m_gridGap = p_circuits ? 14 : 10;
 	m_gridNameCap = p_circuits ? 8 : 7;
 	LegoS32 screenWidth = 640 + 2 * MiniwinGetWideExtra();
