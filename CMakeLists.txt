@@ -342,6 +342,9 @@ add_executable(legoracers WIN32
   LEGORacers/src/model/gdbpartvertexpool.cpp
   common/src/golrenderdevicelight.cpp
   common/src/golsurface.cpp
+  # No code in the original LR (all dead), but its ".fdb" string wins the pooled copy (0x4be1e0, between
+  # gdbpartfacegroup's and golfontbase's .data), as in GolDP's link order.
+  GolDP/src/font/golfontlibrary.cpp
   common/src/golfontbase.cpp
   common/src/carshadowrenderstate.cpp
   common/src/goltextureimgfiles.cpp
