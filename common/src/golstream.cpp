@@ -42,9 +42,10 @@ LegoU32 g_searchPathCount = 0;
 // GLOBAL: LEGORACERS 0x004c73a0
 GolHashTable* g_hashTable = NULL;
 
+// 26 slots in both originals (the last 8 are NULL).
 // GLOBAL: GOLDP 0x1005f04c
 // GLOBAL: LEGORACERS 0x004c1848
-static const LegoChar* g_errorCodeStrings[] = {
+static const LegoChar* g_errorCodeStrings[26] = {
 	"Not a error",
 	"General I/O error",
 	"Invalid parameter",

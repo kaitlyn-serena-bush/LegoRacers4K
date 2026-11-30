@@ -24,6 +24,11 @@ extern GolBmpFile g_textureBmpFile;
 
 DECOMP_SIZE_ASSERT(GolFontBase, 0x40)
 
+// The characters of a font image, in order. Not referenced by either binary.
+// GLOBAL: GOLDP 0x1005cc98
+// GLOBAL: LEGORACERS 0x004be1e8
+const LegoChar* g_fontCharacterSet = "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]_~";
+
 // GLOBAL: GOLDP 0x10063bd0
 // GLOBAL: LEGORACERS 0x004c2860
 static LegoU8 g_glyphIndexBuffer[0x80];
