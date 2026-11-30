@@ -429,7 +429,6 @@ add_executable(legoracers WIN32
   LEGORacers/src/race/racereset.cpp
   LEGORacers/src/util/legoeventqueuecollision.cpp
   LEGORacers/src/race/racestate.cpp
-  LEGORacers/src/app/main.cpp
   LEGORacers/src/race/raceroster.cpp
   LEGORacers/src/race/racer/carvisuals.cpp
   LEGORacers/src/race/circuitstandings.cpp
@@ -449,6 +448,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/race/powerups/tetherprojectile.cpp
   LEGORacers/src/race/racer/racercarbody.cpp
   common/src/golmath.cpp
+  LEGORacers/src/app/main.cpp
   common/src/golstring.cpp
   common/src/goltxtparser.cpp
   common/src/golbinparser.cpp
