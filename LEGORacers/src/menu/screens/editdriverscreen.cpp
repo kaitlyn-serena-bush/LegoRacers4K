@@ -709,33 +709,41 @@ void EditDriverScreen::PortLayoutGrids()
 
 	// The preview, right-aligned with the screen's right side; the title centred over everything;
 	// RANDOMIZE under the grid; BUILD CAR (or OK) in the bottom-right corner, opposite BACK (ESC).
-	// The preview keeps its shape and is sized to the layout (it reached BUILD CAR on 4:3 screens).
+	// The preview at the game's own size (any resize changes how its camera draws the figure),
+	// right-aligned with the screen's right side between the title and BUILD CAR. Only when it does
+	// not fit there (4:3 screens) is it made smaller, keeping its shape.
 	MenuWidget* frame = m_sceneView.GetFrame();
 	Rect frameRect = *frame->GetGlobalRect();
 	Rect viewRect = *m_sceneView.GetGlobalRect();
-	LegoFloat oldAspect = m_sceneView.GetCamera() ? m_sceneView.GetCamera()->m_aspectRatio : 1.0f;
-	LegoS32 borderW = (frameRect.m_right - frameRect.m_left) - (viewRect.m_right - viewRect.m_left);
-	LegoS32 borderH = (frameRect.m_bottom - frameRect.m_top) - (viewRect.m_bottom - viewRect.m_top);
-	LegoFloat aspect = static_cast<LegoFloat>(viewRect.m_right - viewRect.m_left) /
-					   static_cast<LegoFloat>(viewRect.m_bottom - viewRect.m_top);
-	LegoS32 viewH = Y(392) - Y(62) - borderH;
-	LegoS32 viewW = static_cast<LegoS32>(static_cast<LegoFloat>(viewH) * aspect + 0.5f);
-	Rect newFrame = *frame->GetRect();
-	newFrame.m_right = newFrame.m_left + viewW + borderW;
-	newFrame.m_bottom = newFrame.m_top + viewH + borderH;
-	frame->SetRect(&newFrame);
-	PortLayout::MoveBy(frame, X(830) - newFrame.m_right, Y(62) - newFrame.m_top);
-	Rect sceneRect = *m_sceneView.GetRect();
-	sceneRect.m_right = sceneRect.m_left + viewW;
-	sceneRect.m_bottom = sceneRect.m_top + viewH;
-	m_sceneView.SetRect(&sceneRect);
-	m_sceneView.RefreshViewport();
-	PortLayout::KeepCameraShape(
-		&m_sceneView,
-		viewRect.m_right - viewRect.m_left,
-		viewRect.m_bottom - viewRect.m_top,
-		oldAspect
-	);
+	LegoS32 frameW = frameRect.m_right - frameRect.m_left;
+	LegoS32 frameH = frameRect.m_bottom - frameRect.m_top;
+	LegoS32 areaTop = Y(48);
+	LegoS32 areaBottom = Y(440);
+	if (frameH <= areaBottom - areaTop && X(830) - frameW >= X(470)) {
+		Rect local = *frame->GetRect();
+		PortLayout::MoveBy(frame, X(830) - (local.m_right), areaTop + ((areaBottom - areaTop - frameH) >> 1) - local.m_top);
+		m_sceneView.RefreshViewport();
+	}
+	else {
+		LegoFloat oldAspect = m_sceneView.GetCamera() ? m_sceneView.GetCamera()->m_aspectRatio : 1.0f;
+		LegoS32 borderW = frameW - (viewRect.m_right - viewRect.m_left);
+		LegoS32 borderH = frameH - (viewRect.m_bottom - viewRect.m_top);
+		LegoFloat aspect = static_cast<LegoFloat>(viewRect.m_right - viewRect.m_left) /
+						   static_cast<LegoFloat>(viewRect.m_bottom - viewRect.m_top);
+		LegoS32 viewH = Y(392) - Y(62) - borderH;
+		LegoS32 viewW = static_cast<LegoS32>(static_cast<LegoFloat>(viewH) * aspect + 0.5f);
+		Rect newFrame = *frame->GetRect();
+		newFrame.m_right = newFrame.m_left + viewW + borderW;
+		newFrame.m_bottom = newFrame.m_top + viewH + borderH;
+		frame->SetRect(&newFrame);
+		PortLayout::MoveBy(frame, X(830) - newFrame.m_right, Y(62) - newFrame.m_top);
+		Rect sceneRect = *m_sceneView.GetRect();
+		sceneRect.m_right = sceneRect.m_left + viewW;
+		sceneRect.m_bottom = sceneRect.m_top + viewH;
+		m_sceneView.SetRect(&sceneRect);
+		m_sceneView.RefreshViewport();
+		(void) oldAspect; // same shape, smaller: the camera keeps its aspect (matches the game's own 4:3 look)
+	}
 	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
 	const Rect* title = m_infoLabel.GetRect();
 	PortLayout::MoveBy(&m_infoLabel, 0, Y(30) - ((title->m_top + title->m_bottom) >> 1));
