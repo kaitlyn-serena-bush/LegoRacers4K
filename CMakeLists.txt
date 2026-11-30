@@ -292,6 +292,9 @@ target_include_directories(goldp PRIVATE
   "${PROJECT_SOURCE_DIR}/util"
 )
 target_link_libraries(goldp PRIVATE
+  # The original links the Visual C++ 6.0 default libraries first and the project libraries
+  # after them: the import directory lists the DLLs in this order.
+  kernel32 user32 gdi32 winspool comdlg32 advapi32 shell32 ole32 oleaut32 uuid odbc32 odbccp32
   ddraw
   dxguid
 )
@@ -651,9 +654,11 @@ target_include_directories(legoracers PRIVATE
 )
 
 target_link_libraries(legoracers PRIVATE
-  dinput
+  # The original links the Visual C++ 6.0 default libraries first and the project libraries
+  # after them: the import directory lists the DLLs in this order.
+  kernel32 user32 gdi32 winspool comdlg32 advapi32 shell32 ole32 oleaut32 uuid odbc32 odbccp32
   dsound
-  ole32
+  dinput
   winmm
 )
 

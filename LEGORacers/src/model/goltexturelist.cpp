@@ -8,11 +8,11 @@
 
 #include <string.h>
 
-// GLOBAL: LEGORACERS 0x004c2930
-GolTgaFile g_textureTgaFile;
-
 // GLOBAL: LEGORACERS 0x004c2f10
 GolBmpFile g_textureBmpFile;
+
+// GLOBAL: LEGORACERS 0x004c2930
+GolTgaFile g_textureTgaFile;
 
 // FUNCTION: LEGORACERS 0x004146a0
 void GolTextureList::LoadTextures()
