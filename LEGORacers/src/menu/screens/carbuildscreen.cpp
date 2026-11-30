@@ -888,3 +888,9 @@ LegoBool32 CarBuildScreen::UndoPiece()
 
 	return FALSE;
 }
+
+// GLOBAL: LEGORACERS 0x004b2a34
+static const LegoFloat g_twoPiGame = 6.2831855f;
+
+// GLOBAL: LEGORACERS 0x004c7660
+LegoFloat g_viewStepAngle = g_twoPiGame * 0.125f;
