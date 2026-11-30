@@ -236,6 +236,27 @@ void RaceState::CreateRacers(CreateRacersParams* p_params, RacerContext* p_conte
 	m_setup.Initialize(m_roster.m_racers, m_roster.m_racerCount);
 }
 
+// [library:config] LegoRacers4K: the grid slot a racer starts on (time races aside). One player:
+// racer N on slot N. Split screen (the original two-player layout, kept for 2-4 players with CPUs):
+// player 1 (racer 0) and racer 2 swap slots 0 and 2, everyone else keeps their own. It is a
+// one-to-one mapping of the six slots, so no two racers ever share one. CPU route recordings
+// (rN_*.rrb) start on grid slot N, so RaceSession::LoadRouteRecords picks a CPU's route by this slot
+// too; a route picked by racer index would put the CPU back on another racer's slot when the race
+// starts (Racer::ResetRaceProgress -> RacerPhysics::AttachRoute).
+LegoU32 RaceState::GetGridSlot(LegoU32 p_racerIndex, LegoBool32 p_splitScreen)
+{
+	if (p_splitScreen) {
+		if (p_racerIndex == 0) {
+			return 2;
+		}
+		if (p_racerIndex == 2) {
+			return 0;
+		}
+	}
+
+	return p_racerIndex;
+}
+
 // FUNCTION: LEGORACERS 0x0043b480
 void RaceState::CreateRacer(
 	LegoRacers::Context::PlayerSetupSlot* p_slot,
@@ -385,7 +406,6 @@ void RaceState::CreateRacer(
 		racerParams.m_weight = p_slot->m_highPieceCount;
 	}
 
-	m_roster.m_placementSlots[p_racerIndex] = p_racerIndex;
 	if (m_roster.m_timeRaceManager) {
 		if (m_roster.m_timeRaceManager->HasRecordRunLapTimes()) {
 			m_roster.m_placementSlots[p_racerIndex] = 2;
@@ -394,42 +414,10 @@ void RaceState::CreateRacer(
 			m_roster.m_placementSlots[p_racerIndex] = 1;
 		}
 	}
-	else if (p_splitScreen && p_racerIndex == 0) {
-		m_roster.m_placementSlots[0] = 2;
-	}
-	else if (p_splitScreen && p_racerIndex == 2) {
-		// [library:input] 3-4 player versus: player 3 takes the grid slot player 1 left.
-		m_roster.m_placementSlots[2] = 0;
-	}
-
-	// [library:config] LegoRacers4K: no two cars ever share a start slot (time races excepted: the
-	// ghost starts on the player). A slot already taken, or past the six on the grid, moves to the
-	// first free one.
-	if (!m_roster.m_timeRaceManager) {
-		const LegoU32 slotCount = sizeOfArray(m_roster.m_placementSlots);
-		LegoU32 slot = m_roster.m_placementSlots[p_racerIndex];
-		LegoBool32 taken = slot >= slotCount;
-		for (LegoU32 i = 0; i < p_racerIndex && !taken; i++) {
-			taken = m_roster.m_placementSlots[i] == slot;
-		}
-		if (taken) {
-			for (slot = 0; slot < slotCount; slot++) {
-				LegoBool32 used = FALSE;
-				for (LegoU32 i = 0; i < p_racerIndex; i++) {
-					used = used || m_roster.m_placementSlots[i] == slot;
-				}
-				if (!used) {
-					break;
-				}
-			}
-			SDL_Log(
-				"Race: racer %u's start slot %u was taken; using slot %u",
-				p_racerIndex,
-				m_roster.m_placementSlots[p_racerIndex],
-				slot
-			);
-			m_roster.m_placementSlots[p_racerIndex] = slot < slotCount ? slot : slotCount - 1;
-		}
+	else {
+		// [library:config] LegoRacers4K: the same slot the racer's CPU route was recorded from
+		// (RaceSession::LoadRouteRecords), so a CPU starts where its route does.
+		m_roster.m_placementSlots[p_racerIndex] = GetGridSlot(p_racerIndex, p_splitScreen);
 	}
 
 	LegoU32 placementIndex = m_roster.m_placementSlots[p_racerIndex];

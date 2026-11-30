@@ -82,12 +82,15 @@ void GolBmpWriterFile::WriteSurface(const GolRenderTarget* p_surface)
 	}
 
 	LegoU32 fileOffset = m_imageOffset;
-	pixels += (m_height - 1) * pitch;
-	pitch = -pitch;
+	// LegoRacers4K: a signed step, as the BMP/TGA readers use. Negating the unsigned pitch and
+	// adding it moved the row pointer about 4 GB forward on 64-bit builds instead of one row back.
+	LegoS32 rowPitch = pitch;
+	pixels += (m_height - 1) * rowPitch;
+	rowPitch = -rowPitch;
 
 	for (LegoU32 y = 0; y < m_height; y++) {
 		ConvertRow(pixels, rowBuffer, m_bmpFormat);
-		pixels += pitch;
+		pixels += rowPitch;
 
 		LegoS32 result = m_file.BufferedWrite(fileOffset, rowBuffer, m_rowByteStride);
 		if (result != GolStream::e_ioSuccess) {

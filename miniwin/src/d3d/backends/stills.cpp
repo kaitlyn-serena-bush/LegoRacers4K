@@ -64,6 +64,7 @@ struct StillState {
 	MiniwinRenderBackend* m_backend = nullptr;    // the presenting backend (GolDP's on Windows)
 	SDL_AtomicInt m_preloadStage = {0};           // 0 not started, 1 reading, 2 read (m_preloaded is ours)
 	std::map<std::string, Preloaded> m_preloaded; // by file
+	std::string m_screenshotFile;                 // MiniwinScreenshot_Save: picture of the next frame
 };
 
 const int c_stillsVersion = 1;
@@ -326,6 +327,35 @@ void SaveStill(const Still& p_still)
 	}
 }
 
+// The whole presented frame at the scene resolution, as PNG, written on a thread of its own.
+void SaveScreenshot(MiniwinRenderBackend* p_backend, const std::string& p_file)
+{
+	SDL_Surface* shot = p_backend->ReadBackbuffer();
+	SDL_Surface* rgba = shot ? SDL_ConvertSurface(shot, SDL_PIXELFORMAT_RGBA32) : nullptr;
+	SDL_DestroySurface(shot);
+	if (!rgba) {
+		SDL_Log("Screenshot: could not read the frame back: %s", SDL_GetError());
+		return;
+	}
+	SaveJob* job = new SaveJob{p_file, std::vector<Uint8>((size_t) rgba->w * rgba->h * 4), rgba->w, rgba->h};
+	for (int y = 0; y < rgba->h; y++) {
+		SDL_memcpy(
+			&job->m_rgba[(size_t) y * rgba->w * 4],
+			(const Uint8*) rgba->pixels + (size_t) y * rgba->pitch,
+			(size_t) rgba->w * 4
+		);
+	}
+	SDL_DestroySurface(rgba);
+	SDL_Log("Screenshot: %dx%d to %s", job->m_width, job->m_height, p_file.c_str());
+	SDL_Thread* thread = SDL_CreateThread(SaveJobThread, "screenshot save", job);
+	if (thread) {
+		SDL_DetachThread(thread);
+	}
+	else {
+		SaveJobThread(job);
+	}
+}
+
 void Draw(MiniwinRenderBackend* p_backend, const MiniwinRasterState& p_state, const D3DTLVERTEX* p_vertices)
 {
 	static const Uint16 c_indices[6] = {0, 1, 2, 0, 2, 3};
@@ -571,6 +601,11 @@ void MiniwinStill_FillRounded(float p_x0, float p_y0, float p_x1, float p_y1, fl
 
 // Reads back the area of every capture asked for during the frame (only that area: a whole 4K
 // frame takes far longer to come back from the GPU).
+void MiniwinScreenshot_Save(const char* p_path)
+{
+	State().m_screenshotFile = p_path;
+}
+
 void MiniwinStill_Service(MiniwinRenderBackend* p_backend)
 {
 	StillState& state = State();
@@ -586,6 +621,10 @@ void MiniwinStill_Service(MiniwinRenderBackend* p_backend)
 			}
 		}
 		UploadPreloaded(p_backend);
+	}
+	if (p_backend && !state.m_screenshotFile.empty()) {
+		SaveScreenshot(p_backend, state.m_screenshotFile);
+		state.m_screenshotFile.clear();
 	}
 	if (!state.m_pending || !p_backend) {
 		return;

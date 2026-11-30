@@ -2,6 +2,7 @@
 
 #include "app/cheatflags.h"
 #include "app/coopcontrols.h"
+#include "app/screenshotfile.h"
 #include "app/win32golapp.h"
 #include "audio/musicinstance.h"
 #include "camera/golcamera.h"
@@ -728,11 +729,15 @@ void MenuManager::Run()
 			m_renderer->EnableZBuffer();
 			m_renderer->EndFrame();
 
-			if (golApp->GetInputManager()->GetKeyboard()->GetButtonState(
-					InputDevice::MakeEvent(InputDevice::c_sourceKeyboard, 0xb7)
-				)) {
+			// [library:filesystem] LegoRacers4K: one picture per press (the original wrote one every
+			// frame while Print Screen was held).
+			static LegoBool32 s_printScreenHeld = FALSE;
+			const LegoU32 printScreen = InputDevice::MakeEvent(InputDevice::c_sourceKeyboard, 0xb7);
+			LegoBool32 printScreenDown = golApp->GetInputManager()->GetKeyboard()->GetButtonState(printScreen) != 0;
+			if (printScreenDown && !s_printScreenHeld) {
 				TakeScreenshot();
 			}
+			s_printScreenHeld = printScreenDown;
 
 			golApp->PresentFrame();
 		}
@@ -1408,38 +1413,9 @@ void MenuManager::OnCloseRequested()
 // FUNCTION: LEGORACERS 0x0042e720
 void MenuManager::TakeScreenshot()
 {
-	GolBmpWriterFile bmpWriter;
-	GolHashTable::Entry* currentEntry;
-	LegoChar fileName[32];
-	LegoU32 screenshotIndex;
-
-	if (g_hashTable) {
-		currentEntry = g_hashTable->GetCurrentEntry();
-	}
-	else {
-		currentEntry = NULL;
-	}
-
-	if (g_hashTable) {
-		g_hashTable->SetCurrentEntryFromString(NULL);
-	}
-
-	for (screenshotIndex = 0; screenshotIndex <= c_maxScreenshotIndex; screenshotIndex++) {
-		sprintf(fileName, "LEGO%d.bmp", screenshotIndex);
-		if (GolStream::FindFile(fileName) != GolStream::e_ioSuccess) {
-			break;
-		}
-	}
-
-	if (screenshotIndex <= c_maxScreenshotIndex) {
-		bmpWriter.Open(fileName);
-		bmpWriter.WriteSurface(m_renderer->GetRenderTargetInfo());
-		bmpWriter.Destroy();
-
-		if (g_hashTable) {
-			g_hashTable->SetCurrentEntry(currentEntry);
-		}
-	}
+	// [library:filesystem] LegoRacers4K: the frame on screen, into Screenshots/ in the user data
+	// folder (app/screenshotfile.h).
+	Screenshot_Take(c_maxScreenshotIndex);
 }
 
 // FUNCTION: LEGORACERS 0x0042e810

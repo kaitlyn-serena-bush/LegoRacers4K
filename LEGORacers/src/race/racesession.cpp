@@ -1,6 +1,7 @@
 #include "race/racesession.h"
 
 #include "app/golapp.h"
+#include "app/screenshotfile.h"
 #include "audio/musicgroup.h"
 #include "audio/musicinstance.h"
 #include "audio/soundmanager.h"
@@ -930,7 +931,9 @@ void RaceSession::LoadRouteRecords(LegoBool32 p_mirror)
 			middleCount = 0;
 			frontCount = 0;
 			fileName[0] = 'r';
-			fileName[1] = static_cast<LegoChar>(i + '0');
+			// [library:config] LegoRacers4K: the route recorded from the grid slot this racer starts on
+			// (in split screen racer N is not always on slot N; see RaceState::GetGridSlot).
+			fileName[1] = static_cast<LegoChar>(RaceState::GetGridSlot(i, m_splitScreen) + '0');
 			fileName[2] = '_';
 			fileName[4] = '_';
 			fileName[6] = '.';
@@ -2804,38 +2807,9 @@ void RaceSession::BindCheckpointMaterials()
 // FUNCTION: LEGORACERS 0x00435f20
 void RaceSession::TakeScreenshot()
 {
-	GolHashTable::Entry* currentEntry;
-	GolBmpWriterFile bmpWriter;
-	LegoChar fileName[32];
-	LegoU32 screenshotIndex;
-
-	if (g_hashTable) {
-		currentEntry = g_hashTable->GetCurrentEntry();
-	}
-	else {
-		currentEntry = NULL;
-	}
-
-	if (g_hashTable) {
-		g_hashTable->SetCurrentEntryFromString(NULL);
-	}
-
-	for (screenshotIndex = 0; screenshotIndex <= c_maxScreenshotIndex; screenshotIndex++) {
-		sprintf(fileName, "LEGO%d.bmp", screenshotIndex);
-		if (GolStream::FindFile(fileName) != GolStream::e_ioSuccess) {
-			break;
-		}
-	}
-
-	if (screenshotIndex <= c_maxScreenshotIndex) {
-		bmpWriter.Open(fileName);
-		bmpWriter.WriteSurface(m_renderer->GetRenderTargetInfo());
-		bmpWriter.Destroy();
-
-		if (g_hashTable) {
-			g_hashTable->SetCurrentEntry(currentEntry);
-		}
-	}
+	// [library:filesystem] LegoRacers4K: the frame on screen, into Screenshots/ in the user data
+	// folder (app/screenshotfile.h).
+	Screenshot_Take(c_maxScreenshotIndex);
 }
 
 // FUNCTION: LEGORACERS 0x00436010

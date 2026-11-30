@@ -146,6 +146,7 @@ private:
 		undefined4 p_splitScreen
 	);
 	void LoadStartPositions(const LegoChar* p_name, LegoBool32 p_binary, LegoBool32 p_mirror);
+	static LegoU32 GetGridSlot(LegoU32 p_racerIndex, LegoBool32 p_splitScreen);
 	void InitializeRacerVisuals(GolD3DRenderDevice* p_renderer, GolExport* p_golExport);
 	void DrawRacersTransparent(GolD3DRenderDevice* p_renderer);
 	void UpdateRacers(LegoU32 p_elapsedMs);

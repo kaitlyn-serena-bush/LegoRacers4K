@@ -93,6 +93,9 @@ void MiniwinStill_Fill(float p_x0, float p_y0, float p_x1, float p_y1, unsigned 
 // side is a circle).
 void MiniwinStill_FillRounded(float p_x0, float p_y0, float p_x1, float p_y1, float p_radius, unsigned int p_argb);
 void MiniwinStill_Release(int p_id);
+// [library:filesystem] Saves the next presented frame (the whole scene at its full resolution, HUD
+// and split-screen views included) as a PNG at p_path; the file is written on a thread.
+void MiniwinScreenshot_Save(const char* p_path);
 
 void MiniwinSetSceneTextHidden(bool p_hidden);
 bool MiniwinIsSceneTextHidden();
