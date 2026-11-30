@@ -32,7 +32,8 @@ public:
 	LegoBool32 Create(CreateParams* p_createParams, MenuStyleTable::TextStyle* p_style);
 	void WrapText(LegoS32 p_rightMargin);
 	void SetFont(GolFont* p_font) { m_font = p_font; }
-	GolString* GetString() { return &m_string; } // [library:config]
+	GolString* GetString() { return &m_string; }           // [library:config]
+	void MeasureNaturalSize(LegoS32* p_width, LegoS32* p_height); // [library:config] natural size in its font
 
 	// SYNTHETIC: LEGORACERS 0x0046f470
 	// MenuTextLabel::`scalar deleting destructor'

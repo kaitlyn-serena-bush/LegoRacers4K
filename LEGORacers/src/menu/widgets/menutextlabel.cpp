@@ -134,6 +134,25 @@ void MenuTextLabel::SetString(GolString* p_string, LegoBool32 p_remeasure)
 	}
 }
 
+// [library:config] See the header.
+void MenuTextLabel::MeasureNaturalSize(LegoS32* p_width, LegoS32* p_height)
+{
+	LegoS32 width = 0;
+	LegoS32 height = 0;
+	m_string.FirstLine();
+	for (LegoS32 i = 0; i < m_string.CountLines(); i++) {
+		LegoS32 lineWidth;
+		LegoS32 lineHeight;
+		m_font->MeasureString(&m_string, &lineWidth, &lineHeight);
+		width = lineWidth > width ? lineWidth : width;
+		height += lineHeight;
+		m_string.NextLine();
+	}
+	m_string.FirstLine();
+	*p_width = width;
+	*p_height = height;
+}
+
 // FUNCTION: LEGORACERS 0x0046f6b0
 void MenuTextLabel::WrapText(LegoS32 p_rightMargin)
 {

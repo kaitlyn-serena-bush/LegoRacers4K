@@ -172,11 +172,42 @@ static void PlaceControlWidget(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_t
 	p_widget->SetRect(&rect);
 }
 
+// [library:config] A player title keeps its shape in every language: drawn at its natural size, or
+// smaller (same proportions) when it is wider than the title box, and centred in the box.
+static void PlaceControlTitle(MenuTextLabel* p_label, LegoS32 p_left, LegoS32 p_boxWidth, LegoS32 p_boxHeight)
+{
+	LegoS32 width;
+	LegoS32 height;
+	p_label->MeasureNaturalSize(&width, &height);
+	if (width <= 0 || height <= 0) {
+		PlaceControlWidget(p_label, p_left, 0, p_boxWidth, p_boxHeight);
+		return;
+	}
+	// Never bigger than the English title (PLAYER 1 CONTROLS) fills the box, so short titles match it.
+	LegoFloat scale = 0.65f;
+	if (static_cast<LegoFloat>(width) * scale > static_cast<LegoFloat>(p_boxWidth)) {
+		scale = static_cast<LegoFloat>(p_boxWidth) / static_cast<LegoFloat>(width);
+	}
+	if (height > p_boxHeight && static_cast<LegoFloat>(p_boxHeight) / static_cast<LegoFloat>(height) < scale) {
+		scale = static_cast<LegoFloat>(p_boxHeight) / static_cast<LegoFloat>(height);
+	}
+	LegoS32 newWidth = static_cast<LegoS32>(static_cast<LegoFloat>(width) * scale);
+	LegoS32 newHeight = static_cast<LegoS32>(static_cast<LegoFloat>(height) * scale);
+	p_label->SetTextScale(scale);
+	PlaceControlWidget(
+		p_label,
+		p_left + ((p_boxWidth - newWidth) >> 1),
+		(p_boxHeight - newHeight) >> 1,
+		newWidth,
+		newHeight
+	);
+}
+
 void ControlConfigScreen::LayoutPlayerSelector()
 {
 	const LegoS32 arrowWidth = 32;
 	const LegoS32 arrowGap = 8;
-	const LegoS32 titleWidth = 300;
+	const LegoS32 titleWidth = 420;
 	const LegoS32 titleHeight = 48;
 	const LegoS32 selectorWidth = titleWidth + 2 * (arrowWidth + arrowGap);
 	const LegoS32 selectorLeft = 320 - (selectorWidth >> 1); // centred
@@ -191,10 +222,10 @@ void ControlConfigScreen::LayoutPlayerSelector()
 		arrowWidth
 	);
 	PlaceControlWidget(&m_deviceCarousel, arrowWidth + arrowGap, 0, titleWidth, titleHeight);
-	PlaceControlWidget(&m_infoLabel, 0, 0, titleWidth, titleHeight);
-	PlaceControlWidget(&m_deviceLabel, titleWidth, 0, titleWidth, titleHeight);
-	PlaceControlWidget(&m_extraPlayerLabels[0], 2 * titleWidth, 0, titleWidth, titleHeight);
-	PlaceControlWidget(&m_extraPlayerLabels[1], 3 * titleWidth, 0, titleWidth, titleHeight);
+	PlaceControlTitle(&m_infoLabel, 0, titleWidth, titleHeight);
+	PlaceControlTitle(&m_deviceLabel, titleWidth, titleWidth, titleHeight);
+	PlaceControlTitle(&m_extraPlayerLabels[0], 2 * titleWidth, titleWidth, titleHeight);
+	PlaceControlTitle(&m_extraPlayerLabels[1], 3 * titleWidth, titleWidth, titleHeight);
 
 	// The key column and FINISH follow the real left edge on a wide screen.
 	LegoS32 shift = MiniwinGetWideExtra();
