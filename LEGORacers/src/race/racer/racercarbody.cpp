@@ -1459,7 +1459,7 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		contactLimit = 0.0f;
 	}
 
-	bestDistance = contactLimit * contactLimit;
+	bestDistance = (contactLimit * contactLimit);
 	GolVec3& sn = m_supportNormal;
 	m_supportNormal.m_z = 0.0f;
 	m_supportNormal.m_y = 0.0f;
