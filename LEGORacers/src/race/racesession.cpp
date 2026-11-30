@@ -64,10 +64,10 @@ extern const LegoFloat g_splitScreenFovDelta = 25.0f;
 const LegoChar* g_sideWinderForceFeedName = "Microsoft SideWinder Force Feed";
 
 // GLOBAL: LEGORACERS 0x004bee64
-const LegoFloat g_viewportRects[4] = {0.5f, 0.01f, 0.49f, 0.49f};
+LegoFloat g_viewportRects[4] = {0.5f, 0.01f, 0.49f, 0.49f};
 
 // GLOBAL: LEGORACERS 0x004bee74
-const LegoU16 g_pauseMenuStringIds[16] =
+LegoU16 g_pauseMenuStringIds[16] =
 	{0x0e, 0x0f, 0x11, 0x14, 0x0e, 0x10, 0x11, 0x00, 0x12, 0x13, 0x15, 0x16, 0x17, 0x18, 0x2c, 0x00};
 
 // FUNCTION: LEGORACERS 0x004316e0
