@@ -41,11 +41,6 @@ public:
 	void SetLegs(LegoU32 p_legIndex);
 	void SetCosmetics(DriverCosmetics* p_cosmetics);
 
-	// [port] LegoRacers4K: show title-screen racer p_index (0..6, circuit order then Rocket Racer)
-	// rebuilt from real LEGO parts, from MENUDATA/LEGOFIG next to the game data. HD runs only;
-	// returns FALSE (the original figure stays) when the files are missing or HD is off.
-	LegoBool32 UseLegoFigure(LegoU32 p_index, LegoBool32 p_binary);
-
 	// SYNTHETIC: LEGORACERS 0x0047dee0
 	// MainMenuModelSlot::`scalar deleting destructor'
 
