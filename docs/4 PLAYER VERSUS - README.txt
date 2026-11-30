@@ -6,12 +6,11 @@ STARTING A VERSUS RACE
    NUMBER OF PLAYERS (2-4) and NUMBER OF LAPS, then OK.
 3. Pick the track (single race) or the circuit (Grand Prix), then OK.
 4. The screen splits into one panel per player. Everyone picks at once:
-     JOIN     press A or up on your gamepad, or the "go" key of a keyboard set
-              (Up or numpad 8). Your panel then lists your keys.
+     JOIN     press up: the up arrow, numpad 8, or up on a gamepad (A also works).
               Whoever joins first is player 1, the next player 2, and so on.
      RACER    your own left/right
-     READY    your go key / A again (or RT)
-     UNDO     your brake key / B (unready, or leave the panel)
+     READY    up again
+     LEAVE    down (when ready, down first makes you not ready)
      BACK     Esc or the pad's Back button
    The race starts as soon as every player is ready.
 3-4 players race in four screen quadrants (P1 top-left, P2 top-right,

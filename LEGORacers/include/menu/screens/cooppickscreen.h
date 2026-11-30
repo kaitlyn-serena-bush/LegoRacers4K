@@ -35,12 +35,14 @@ public:
 	LegoBool32 Destroy() override;
 	void Navigate() override;
 	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;
+	LegoBool32 Draw(Rect*, Rect*) override; // [library:input] hint rows with arrows
 
 private:
 	LegoS32 PresetForEvent(InputEventQueue::Event* p_event, LegoS32* p_action);
 	LegoS32 JoinPanel(LegoS32 p_preset); // [library:input] panel a new player joins on
 	void SetLine(LegoS32 p_panel, LegoS32 p_line, const char* p_text);
 	void RefreshPanel(LegoS32 p_panel);
+	void DrawHint(LegoS32 p_panel, LegoS32 p_row, LegoS32 p_before, const char* p_text, LegoS32 p_after);
 	void SetSlotDimmed(LegoS32 p_panel, LegoBool32 p_dimmed);
 	void ChangeRacer(LegoS32 p_panel, LegoBool32 p_next);
 

@@ -3,6 +3,8 @@
 #include "menu/screens/cooppickscreen.h"
 
 #include "golhashtable.h"
+#include "render/gold3drenderdevice.h"
+#include "font/golfont.h"
 #include "input/inputmanager.h"
 #include "input/joystickdevice.h"
 #include "input/keyboarddevice.h"
@@ -221,43 +223,122 @@ void CoopPickScreen::RefreshPanel(LegoS32 p_panel)
 		m_lines[p_panel][1].SetString(&m_lineStrings[p_panel][1], 0);
 	}
 
-	if (preset == c_coopPresetNone) {
-		// [library:input] The keyboard sets' go keys, leaving out sets with none (by default
-		// only sets 1 and 2 have keys: "OR UP OR KEYPAD 8").
-		text[0] = '\0';
-		for (LegoS32 i = 0; i < 4; i++) {
-			char key[48];
-			CoopControls_GetActionName(c_coopPresetKeyboard1 + i, c_coopActionAccelerate, key, sizeof(key));
-			if (key[0] && SDL_strcmp(key, "NONE") != 0) {
-				SDL_strlcat(text, text[0] ? " OR " : "OR ", sizeof(text));
-				SDL_strlcat(text, key, sizeof(text));
-			}
+	// [library:input] LegoRacers4K: the hints under the racer ("TO JOIN, PRESS ^", "< CHOOSE RACER >",
+	// "^ READY", "v LEAVE") are drawn in Draw() with real arrow shapes (the font has no arrows).
+	SetLine(p_panel, 2, "");
+	SetLine(p_panel, 3, "");
+	SetLine(p_panel, 4, "");
+}
+
+namespace
+{
+enum {
+	c_hintArrowLeft = 0,
+	c_hintArrowRight,
+	c_hintArrowUp,
+	c_hintArrowDown,
+	c_hintArrowNone,
+};
+
+// A solid triangle pointing p_dir, p_size units tall/wide, centred on (p_cx, p_cy), made of thin
+// strips (MiniwinStill_Fill only fills rectangles).
+void FillArrow(LegoFloat p_cx, LegoFloat p_cy, LegoFloat p_size, LegoS32 p_dir, LegoU32 p_color)
+{
+	const LegoS32 c_steps = 16;
+	LegoFloat half = p_size * 0.5f;
+	LegoFloat depth = p_size * 0.86f; // equilateral-ish
+	for (LegoS32 i = 0; i < c_steps; i++) {
+		LegoFloat f0 = static_cast<LegoFloat>(i) / c_steps;
+		LegoFloat f1 = static_cast<LegoFloat>(i + 1) / c_steps;
+		LegoFloat spread = half * (1.0f - (f0 + f1) * 0.5f); // wide at the base, a point at the tip
+		LegoFloat a0 = -depth * 0.5f + depth * f0;           // from the base towards the tip
+		LegoFloat a1 = -depth * 0.5f + depth * f1;
+		switch (p_dir) {
+		case c_hintArrowRight:
+			MiniwinStill_Fill(p_cx + a0, p_cy - spread, p_cx + a1, p_cy + spread, p_color);
+			break;
+		case c_hintArrowLeft:
+			MiniwinStill_Fill(p_cx - a1, p_cy - spread, p_cx - a0, p_cy + spread, p_color);
+			break;
+		case c_hintArrowDown:
+			MiniwinStill_Fill(p_cx - spread, p_cy + a0, p_cx + spread, p_cy + a1, p_color);
+			break;
+		case c_hintArrowUp:
+			MiniwinStill_Fill(p_cx - spread, p_cy - a1, p_cx + spread, p_cy - a0, p_color);
+			break;
 		}
-		SetLine(p_panel, 2, "TO JOIN PRESS A ON A GAMEPAD");
-		SetLine(p_panel, 3, text);
-		SetLine(p_panel, 4, "");
+	}
+}
+} // namespace
+
+// [library:input] LegoRacers4K: one hint row centred in a text line: optional arrow, words,
+// optional arrow ("< CHOOSE RACER >", "^ READY", "TO JOIN, PRESS ^").
+void CoopPickScreen::DrawHint(LegoS32 p_panel, LegoS32 p_row, LegoS32 p_before, const char* p_text, LegoS32 p_after)
+{
+	GolFont* font = m_renderer ? m_renderer->FindFontByName("font_ths") : NULL;
+	if (!font) {
 		return;
 	}
+	LegoS32 rawWidth = 0;
+	LegoS32 rawHeight = 0;
+	font->MeasureString(p_text, &rawWidth, &rawHeight);
+	if (rawHeight <= 0) {
+		return;
+	}
+	// Text c_hintHeight units tall (the panel's other lines are about that size).
+	const LegoFloat c_hintHeight = 13.0f;
+	LegoFloat scale = c_hintHeight / static_cast<LegoFloat>(rawHeight);
+	LegoFloat width = static_cast<LegoFloat>(rawWidth) * scale;
+	LegoFloat height = c_hintHeight;
+	// Rows 0-2 under the racer's name, 16 units apart, clear of the panel's bottom edge.
+	const Rect* rect = m_lines[p_panel][2].GetRect();
+	LegoFloat size = height * 0.62f;
+	LegoFloat gap = size * 0.7f;
+	LegoFloat total = width;
+	total += p_before != c_hintArrowNone ? size + gap : 0.0f;
+	total += p_after != c_hintArrowNone ? size + gap : 0.0f;
+	LegoFloat x = static_cast<LegoFloat>(rect->m_left + rect->m_right) * 0.5f - total * 0.5f;
+	LegoFloat middle = static_cast<LegoFloat>(rect->m_top) + 6.0f + 16.0f * static_cast<LegoFloat>(p_row);
+	const LegoU32 c_white = 0xffffffff;
+	if (p_before != c_hintArrowNone) {
+		FillArrow(x + size * 0.5f, middle, size, p_before, c_white);
+		x += size + gap;
+	}
+	font->SetColor(c_white);
+	m_renderer->DrawCString(
+		p_text,
+		font,
+		static_cast<LegoS32>(x + 0.5f),
+		static_cast<LegoS32>(middle - height * 0.5f + 0.5f),
+		scale,
+		scale,
+		NULL,
+		0
+	);
+	x += width + gap;
+	if (p_after != c_hintArrowNone) {
+		FillArrow(x + size * 0.5f, middle, size, p_after, c_white);
+	}
+}
 
-	CoopControls_DescribePreset(preset, text, sizeof(text));
-	char* secondLine = SDL_strchr(text, '\n');
-	if (secondLine) {
-		*secondLine++ = '\0';
+LegoBool32 CoopPickScreen::Draw(Rect* p_arg1, Rect* p_arg2)
+{
+	LegoBool32 result = RacerModelScreenBase::Draw(p_arg1, p_arg2);
+	for (LegoS32 panel = 0; panel < m_modelSlotCount && panel < c_panelCount; panel++) {
+		if (m_panelPresets[panel] == c_coopPresetNone) {
+			DrawHint(panel, 1, c_hintArrowNone, "TO JOIN, PRESS", c_hintArrowUp);
+		}
+		else if (m_panelReady[panel]) {
+			DrawHint(panel, 1, c_hintArrowNone, "READY!", c_hintArrowNone);
+			DrawHint(panel, 2, c_hintArrowDown, "NOT READY", c_hintArrowNone);
+		}
+		else {
+			DrawHint(panel, 0, c_hintArrowLeft, "CHOOSE RACER", c_hintArrowRight);
+			DrawHint(panel, 1, c_hintArrowUp, "READY", c_hintArrowNone);
+			DrawHint(panel, 2, c_hintArrowDown, "LEAVE", c_hintArrowNone);
+		}
 	}
-	SetLine(p_panel, 2, text);
-	SetLine(p_panel, 3, secondLine ? secondLine : "");
-
-	if (m_panelReady[p_panel]) {
-		SetLine(p_panel, 4, "READY!");
-	}
-	else {
-		char go[48];
-		char brake[48];
-		CoopControls_GetActionName(preset, c_coopActionAccelerate, go, sizeof(go));
-		CoopControls_GetActionName(preset, c_coopActionBrake, brake, sizeof(brake));
-		SDL_snprintf(text, sizeof(text), "%s - READY   %s - LEAVE", go, brake);
-		SetLine(p_panel, 4, text);
-	}
+	return result;
 }
 
 void CoopPickScreen::SetSlotDimmed(LegoS32 p_panel, LegoBool32 p_dimmed)
@@ -360,7 +441,7 @@ LegoS32 CoopPickScreen::PresetForEvent(InputEventQueue::Event* p_event, LegoS32*
 		if (code == c_padA || code == c_padStart || code == (InputDevice::c_sourceJoystickAxisButton | 3)) {
 			*p_action = c_coopActionAccelerate;
 		}
-		else if (code == c_padB) {
+		else if (code == c_padB || code == (InputDevice::c_sourceJoystickAxisButton | 2)) {
 			*p_action = c_coopActionBrake;
 		}
 		else {
