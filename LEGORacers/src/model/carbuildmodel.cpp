@@ -1047,11 +1047,9 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 					primitive->m_materialIndex = static_cast<LegoU16>(colorMaterialIndex);
 				}
 				// [library:config] LegoRacers4K: painted chassis (see above).
-				// The build view's base texture uses the next material (+1); keep that step.
-				if (paintFixed && !hasTextureIndex && materialIndex >= 3 &&
-					m_colorTable->FindColorRecordIndexByMaterialIndex(materialIndex) >= 0) {
-					primitive->m_materialIndex =
-						static_cast<LegoU16>(colorMaterialIndex + (primitive->m_materialIndex - materialIndex));
+				// Every face takes the paint, studs included (the stud texture's dark dots too).
+				if (paintFixed) {
+					primitive->m_materialIndex = static_cast<LegoU16>(colorMaterialIndex);
 				}
 
 				LegoU16* vertexIndex = primitive->m_vertexIndices;
@@ -1187,6 +1185,10 @@ LegoS16 CarBuildModel::EmitCellGeometry(
 	LegoS32 colorRecordIndex;
 	if (p_materialIndex) {
 		colorRecordIndex = m_colorTable->FindColorRecordIndexByMaterialIndex(p_materialIndex);
+		// [library:config] LegoRacers4K: the chassis's stud cells follow its paint.
+		if (m_pieceList.m_entryCount > 0 && (m_pieceList.m_entries[0].m_colorRecordIndex & c_paintFixedFlag)) {
+			colorRecordIndex = m_pieceList.m_entries[0].m_colorRecordIndex;
+		}
 	}
 	else {
 		colorRecordIndex = p_colorRecordIndex;
