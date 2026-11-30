@@ -77,6 +77,7 @@ void FallingPillarHazard::OnActivate(void*)
 	m_state = c_stateActive;
 }
 
+// FUNCTION: LEGORACERS 0x004513d0 FOLDED
 void FallingPillarHazard::OnDeactivate(void*)
 {
 }

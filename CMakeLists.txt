@@ -519,6 +519,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/race/events/partanimationresource.cpp
   LEGORacers/src/race/events/modeldistanceresource.cpp
   LEGORacers/src/race/events/nodetransformresource.cpp
+  LEGORacers/src/race/racertriggerlistentry.cpp
   LEGORacers/src/race/racertriggerlist.cpp
   LEGORacers/src/race/events/soundresource.cpp
   LEGORacers/src/race/events/lapzoneresource.cpp
@@ -599,6 +600,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/menu/screens/racerpickscreenbase.cpp
   LEGORacers/src/menu/runtime/cutsceneparticle.cpp
   LEGORacers/src/menu/runtime/cutsceneanimation.cpp
+  LEGORacers/src/menu/runtime/cutsceneanimationemitter.cpp
   LEGORacers/src/race/hazards/hazard.cpp
   LEGORacers/src/race/hazardmanager.cpp
   LEGORacers/src/race/hazards/warppadhazard.cpp
@@ -624,6 +626,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/menu/menuanimationlistentry.cpp
   LEGORacers/src/race/raceskymodelbuilder.cpp
   LEGORacers/src/race/racedecalmanager.cpp
+  LEGORacers/src/race/racetrailmanagertrail.cpp
   LEGORacers/src/race/racetrailmanager.cpp
   LEGORacers/src/race/powerups/beammesh.cpp
   LEGORacers/src/menu/menuanimationlist.cpp
