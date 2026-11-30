@@ -1251,6 +1251,9 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	GolVec3 up;
 	LegoU32 entryIndex = 0;
 	LegoU32 axleIndex;
+	GolVec3* hitPoint2;
+	GolVec3* rayEnd;
+	GolVec3* rayStart;
 	GolVec3 collisionNormal;
 
 	LegoU32 flags = m_flags;
@@ -1326,8 +1329,8 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		probes[axleIndex].m_rayEnd.m_z = sweepCenter->m_z - sweepDistance;
 		entry->m_contactForce.m_x = 0.0f;
 		probes[axleIndex].m_flags &= ~(WheelProbe::c_flagContact | WheelProbe::c_flagHit);
-		entry->m_contactForce.m_y = 0.0f;
-		entry->m_contactForce.m_z = 0.0f;
+		probes[axleIndex].m_contactForce.m_y = 0.0f;
+		probes[axleIndex].m_contactForce.m_z = 0.0f;
 		probes[axleIndex].m_hitDistanceSquared = -FLT_MAX;
 		entry++;
 	}
@@ -1340,9 +1343,9 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		GolBoundedEntity* resource = m_collisionWorlds[resourceIndex];
 
 		entry = m_wheelProbes;
-		GolVec3* rayStart = &entry->m_rayStart;
-		GolVec3* hitPoint2 = &entry->m_hitPoint;
-		GolVec3* rayEnd = &entry->m_rayEnd;
+		hitPoint2 = &entry->m_hitPoint;
+		rayEnd = &entry->m_rayEnd;
+		rayStart = &entry->m_rayStart;
 		do {
 			if (entry->m_flags & WheelProbe::c_flagHit) {
 				entryIndex++;
@@ -1390,13 +1393,13 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 
 	GolBoundedEntity* trackWorld = m_collisionWorlds[0];
 	entry = m_wheelProbes;
-	GolVec3* rayEnd2 = &entry->m_rayEnd;
-	GolVec3* rayStart2 = &entry->m_rayStart;
-	GolVec3* hitPoint3 = &entry->m_hitPoint;
+	rayEnd = &entry->m_rayEnd;
+	rayStart = &entry->m_rayStart;
+	hitPoint2 = &entry->m_hitPoint;
 	do {
 		if (!(entry->m_flags & WheelProbe::c_flagHit)) {
 			if (!TestCachedPlanes(entry)) {
-				if (!trackWorld->IntersectSegment(rayStart2, rayEnd2, collisionContext, hitPoint3, &hitRecord, NULL)) {
+				if (!trackWorld->IntersectSegment(rayStart, rayEnd, collisionContext, hitPoint2, &hitRecord, NULL)) {
 					entryIndex++;
 					goto next3;
 				}
@@ -1417,7 +1420,7 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 			entry->m_contactForce.m_y = entry->m_cachedPlane->m_plane.m_normal.m_y;
 			entry->m_contactForce.m_z = entry->m_cachedPlane->m_plane.m_normal.m_z;
 
-			entry->m_hitDistanceSquared = hitPoint3->DistanceSquaredTo(*rayEnd2);
+			entry->m_hitDistanceSquared = hitPoint2->DistanceSquaredTo(*rayEnd);
 
 			if (entry->m_hitDistanceSquared > bestDistance) {
 				bestDistance = entry->m_hitDistanceSquared;
@@ -1430,9 +1433,9 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		entryIndex++;
 	next3:
 		entry++;
-		hitPoint3 = (GolVec3*)((char*)hitPoint3 + sizeof(WheelProbe));
-		rayEnd2 = (GolVec3*)((char*)rayEnd2 + sizeof(WheelProbe));
-		rayStart2 = (GolVec3*)((char*)rayStart2 + sizeof(WheelProbe));
+		hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
+		rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
+		rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
 	} while (entryIndex < sizeOfArray(m_axleMidpoints));
 
 	if (selectedEntry == NULL) {
