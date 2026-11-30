@@ -634,6 +634,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/racer/driverpartcatalog.cpp
   LEGORacers/src/racer/driverheadbuilder.cpp
   LEGORacers/src/model/carbuildmodel.cpp
+  LEGORacers/src/model/carbuildmodelexport.cpp
   LEGORacers/src/model/carpartset.cpp
   LEGORacers/src/racer/drivermodelbuilder.cpp
   LEGORacers/src/model/carbuildpiecegrid.cpp
