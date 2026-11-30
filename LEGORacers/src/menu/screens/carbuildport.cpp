@@ -917,38 +917,31 @@ struct HelpSection {
 };
 
 const HelpRow c_helpMouse[] = {
-	{"MOVE_THE_MOUSE", "THE BRICK FOLLOWS IT"},
-	{"LEFT_CLICK", "PLACE THE BRICK"},
-	{"RIGHT_CLICK", "TAKE A BRICK OFF"},
-	{"SHIFT + DRAG", "TURN THE CAMERA"},
-	{"CLICK_A_BRICK", "PICK IT FROM THE GRID"},
-	{"PAINT_TAB + CLICK", "PAINT A BRICK"},
-	{"CHASSIS_TAB + CLICK", "CHANGE THE CHASSIS"},
-	{"CLICK_THE_NAME_BOX", "TYPE THE NAME"},
-	{"CLICK_HELP", "THIS SHEET"},
+	{"LEFT_CLICK", "PLACE BRICK"},
+	{"RIGHT_CLICK", "TAKE BRICK OFF"},
+	{"SHIFT + DRAG", "TURN CAMERA"},
 };
 const HelpRow c_helpKeys[] = {
-	{"W A S D", "MOVE THE BRICK"},
-	{"ARROW_KEYS", "PICK IN THE GRID"},
-	{"Q / E", "TURN THE BRICK"},
-	{"SPACE OR ENTER", "PLACE, PAINT OR PICK"},
-	{"CTRL + Z", "UNDO, CHASSIS TOO"},
+	{"W A S D", "MOVE BRICK"},
+	{"ARROWS", "CHANGE BRICK / PAINT"},
+	{"Q / E", "ROTATE BRICK"},
+	{"SPACE / ENTER", "PLACE"},
+	{"CTRL + Z", "UNDO"},
 	{"CTRL + Y", "REDO"},
-	{"TAB / SHIFT + TAB", "CHANGE BRICK OR COLOUR"},
-	{"C / B / P", "CHASSIS / BRICKS / PAINT"},
-	{"F1 OR H", "THIS SHEET"},
+	{"C / B / P", "CHANGE TAB"},
+	{"F1", "HELP"},
 	{"ESC", "BACK"},
 };
 const HelpRow c_helpPad[] = {
-	{"LEFT_STICK OR D-PAD", "MOVE THE BRICK"},
-	{"RIGHT_STICK", "TURN THE CAMERA"},
-	{"A", "PLACE, PAINT OR PICK"},
-	{"X", "TURN THE BRICK"},
+	{"LEFT_STICK", "MOVE BRICK"},
+	{"RIGHT_STICK", "TURN CAMERA"},
+	{"A", "PLACE"},
+	{"X", "ROTATE BRICK"},
 	{"B / Y", "UNDO / REDO"},
-	{"LB / RB", "CHANGE BRICK OR COLOUR"},
-	{"LT / RT", "TURN THE GRID PAGE"},
-	{"PRESS_LEFT_STICK", "NEXT TAB"},
-	{"PRESS_RIGHT_STICK", "THIS SHEET"},
+	{"LB / RB", "CHANGE BRICK / PAINT"},
+	{"LT / RT", "GRID PAGE"},
+	{"L3", "CHANGE TAB"},
+	{"R3", "HELP"},
 	{"START / BACK", "FINISH / BACK"},
 };
 const HelpSection c_helpSections[] = {
@@ -1069,8 +1062,8 @@ void CarBuildScreen::PortDrawHelp()
 
 	const LegoFloat c_left = 56.0f;
 	const LegoFloat c_width = (796.0f - c_left) / c_helpSectionCount;
-	const LegoFloat c_rowHeight = 33.0f;
-	const LegoFloat c_capHeight = 17.0f;
+	const LegoFloat c_rowHeight = 31.0f;
+	const LegoFloat c_capHeight = 20.0f;
 	const LegoFloat c_capSize = 12.0f;
 	const LegoFloat c_actionSize = 12.0f;
 	for (LegoS32 c = 0; c < c_helpSectionCount; c++) {
@@ -1085,45 +1078,53 @@ void CarBuildScreen::PortDrawHelp()
 		Fill(rule, 0x809a9a9a);
 		for (LegoS32 r = 0; r < section.m_rowCount; r++) {
 			const HelpRow& row = section.m_rows[r];
-			LegoFloat rowTop = 100.0f + r * c_rowHeight;
-			// The keys: each cap a framed box; joiners as plain grey words.
-			LegoS32 x = X(columnLeft);
+			LegoFloat rowTop = 104.0f + r * c_rowHeight;
 			LegoS32 capTop = Y(rowTop);
 			LegoS32 capBottom = Y(rowTop + c_capHeight);
 			LegoS32 capMiddle = (capTop + capBottom) >> 1;
+			// The action on the left; its keys right-aligned at the column's edge, each cap a framed
+			// box, joiners as plain grey words. First pass measures, the second draws.
+			text(row.m_action, X(columnLeft), capMiddle, c_actionSize, 0xffd0d0d8, FALSE, TRUE);
 			LegoS32 pad = static_cast<LegoS32>(4.0f * s + 0.5f);
 			LegoS32 gap = static_cast<LegoS32>(4.0f * s + 0.5f);
-			const LegoChar* p = row.m_keys;
-			while (*p) {
-				LegoChar token[32];
-				LegoS32 n = 0;
-				while (*p == ' ') {
-					p++;
+			LegoS32 right = X(columnLeft + c_width - 18.0f);
+			LegoS32 x = 0;
+			for (LegoS32 pass = 0; pass < 2; pass++) {
+				LegoS32 width = x;
+				x = pass ? right - (width - gap) : 0;
+				const LegoChar* p = row.m_keys;
+				while (*p) {
+					LegoChar token[32];
+					LegoS32 n = 0;
+					while (*p == ' ') {
+						p++;
+					}
+					while (*p && *p != ' ' && n < static_cast<LegoS32>(sizeof(token)) - 1) {
+						token[n++] = *p == '_' ? ' ' : *p;
+						p++;
+					}
+					token[n] = '\0';
+					if (!n) {
+						break;
+					}
+					if (IsHelpJoiner(token)) {
+						x += text(token, x, capMiddle, c_capSize, c_grey, FALSE, pass == 1) + gap;
+						continue;
+					}
+					LegoS32 w = text(token, 0, 0, c_capSize, c_white, FALSE, FALSE);
+					if (pass == 1) {
+						Rect cap;
+						cap.m_left = x;
+						cap.m_right = x + w + 2 * pad;
+						cap.m_top = capTop;
+						cap.m_bottom = capBottom;
+						Fill(cap, 0xff10183f);
+						Frame(cap, s >= 1.0f ? 1.5f * s : 1.0f, 0xffb4b4bc);
+						text(token, x + pad, capMiddle, c_capSize, c_white, FALSE, TRUE);
+					}
+					x += w + 2 * pad + gap;
 				}
-				while (*p && *p != ' ' && n < static_cast<LegoS32>(sizeof(token)) - 1) {
-					token[n++] = *p == '_' ? ' ' : *p;
-					p++;
-				}
-				token[n] = '\0';
-				if (!n) {
-					break;
-				}
-				if (IsHelpJoiner(token)) {
-					x += text(token, x, capMiddle, c_capSize, c_grey, FALSE, TRUE) + gap;
-					continue;
-				}
-				LegoS32 w = text(token, 0, 0, c_capSize, c_white, FALSE, FALSE);
-				Rect cap;
-				cap.m_left = x;
-				cap.m_right = x + w + 2 * pad;
-				cap.m_top = capTop;
-				cap.m_bottom = capBottom;
-				Fill(cap, 0xff10183f);
-				Frame(cap, s >= 1.0f ? 1.5f * s : 1.0f, 0xffb4b4bc);
-				text(token, x + pad, capMiddle, c_capSize, c_white, FALSE, TRUE);
-				x = cap.m_right + gap;
 			}
-			text(row.m_action, X(columnLeft), Y(rowTop + c_capHeight + 8.0f), c_actionSize, 0xffc8c8d0, FALSE, TRUE);
 		}
 	}
 
