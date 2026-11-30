@@ -153,7 +153,6 @@ set(GOLDP_COMMON_INLINE_EXPANSION_SOURCES
   common/src/golcpu.cpp
   common/src/golimgfilewriter.cpp
   common/src/goldirentry.cpp
-  common/src/golconstants.cpp
   common/src/managedmaterialtable.cpp
   common/src/golworldentitygroup.cpp
   common/src/golstringtable.cpp
@@ -287,7 +286,6 @@ add_library(goldp SHARED
   # No address-mapped functions; position unconstrained.
   common/src/golimgfilewriter.cpp
   common/src/goldirentry.cpp
-  common/src/golconstants.cpp
   common/src/managedmaterialtable.cpp
   common/src/golworldentitygroup.cpp
   common/src/golstringtable.cpp
@@ -657,7 +655,6 @@ add_executable(legoracers WIN32
   common/src/gdbmodelindexarraybase.cpp
   common/src/goltransformbase.cpp
   common/src/gdbmodelindexarray.cpp
-  common/src/golconstants.cpp
   common/src/golcpu.cpp
   LEGORacers/src/save/memorycardfile.cpp
   LEGORacers/src/app/guids.cpp

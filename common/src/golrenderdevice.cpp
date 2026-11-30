@@ -10,6 +10,7 @@
 #include "material/golimagelist.h"
 #include "material/goltexturelist.h"
 
+#include <float.h>
 #include <string.h>
 
 inline LegoFloat DotVectors(const GolVec3& p_left, const GolVec3& p_right)
@@ -30,6 +31,13 @@ DECOMP_SIZE_ASSERT(GolRenderDevice::Light, 0x10)
 DECOMP_SIZE_ASSERT(GolViewFrustum::Plane, 0x10)
 DECOMP_SIZE_ASSERT(GolViewFrustum, 0xcc)
 DECOMP_SIZE_ASSERT(GolRenderDevice, 0x140)
+
+#ifdef BUILDING_GOL
+// GolDP's copy of this object starts its .rdata with a FLT_MAX nothing references (before the
+// vtable); LEGORacers' copy has none (its .rdata starts with -511.5, 0x4af870).
+// GLOBAL: GOLDP 0x10057334
+extern const LegoFloat g_unk0x10057334 = FLT_MAX;
+#endif
 
 // FUNCTION: GOLDP 0x10028840
 GolRenderDevice::GolRenderDevice()

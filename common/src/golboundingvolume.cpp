@@ -13,6 +13,11 @@ DECOMP_SIZE_ASSERT(GolBoundingVolume::TraversalEntry, 0x0c)
 DECOMP_SIZE_ASSERT(GolBoundingVolume, 0x64)
 DECOMP_SIZE_ASSERT(GolBoundingVolume::BvbTxtParser, 0x1fc)
 
+// The BSP plane normals are stored as 2.30 fixed point. Both originals keep this scale first in the
+// object's .rdata, before the vtables, so it is named (a literal would come after them).
+// GLOBAL: GOLDP 0x10056c38
+const LegoFloat g_planeNormalScale = 1.0f / 1073741824.0f;
+
 // The explicit zero initializers keep these in declaration order in .bss, as in both originals
 // (the compiler orders uninitialized globals by name). The first four are unreferenced.
 
@@ -279,9 +284,9 @@ void GolBoundingVolume::ParseNodesFixedPoint(GolFileParser& p_parser)
 		i3[1] = p_parser.ReadInteger();
 		i3[2] = p_parser.ReadInteger();
 		GolVec3* ptrVec = &m_nodes[i].m_planeNormal;
-		ptrVec->m_x = static_cast<float>(i3[0]) / static_cast<float>(0x40000000);
-		ptrVec->m_y = static_cast<float>(i3[1]) / static_cast<float>(0x40000000);
-		ptrVec->m_z = static_cast<float>(i3[2]) / static_cast<float>(0x40000000);
+		ptrVec->m_x = static_cast<float>(i3[0]) * g_planeNormalScale;
+		ptrVec->m_y = static_cast<float>(i3[1]) * g_planeNormalScale;
+		ptrVec->m_z = static_cast<float>(i3[2]) * g_planeNormalScale;
 		m_nodes[i].m_firstTriangle = p_parser.ReadInteger();
 		m_nodes[i].m_triangleCount = p_parser.ReadInteger();
 	}
