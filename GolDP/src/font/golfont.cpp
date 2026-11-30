@@ -20,6 +20,9 @@ DECOMP_SIZE_ASSERT(GolFont, 0xa0)
 // GLOBAL: GOLDP 0x10062568
 static GolImgFile g_fontImgFile;
 
+// SYNTHETIC: GOLDP 0x100043c0
+// $E4
+
 extern GolTexture* g_fontSourceImage;
 
 extern GolTgaFile g_textureTgaFile;

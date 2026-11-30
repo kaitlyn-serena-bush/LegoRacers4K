@@ -20,6 +20,9 @@ extern const ColorRGBA g_transparentBlack;
 // GLOBAL: GOLDP 0x100635c0
 static GolImgFile g_uploadImgFile;
 
+// SYNTHETIC: GOLDP 0x10015b60
+// $E5
+
 // FUNCTION: GOLDP 0x10015b70
 GolD3DTexture::GolD3DTexture()
 {

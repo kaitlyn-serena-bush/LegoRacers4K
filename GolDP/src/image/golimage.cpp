@@ -23,6 +23,9 @@ extern GolBmpFile g_textureBmpFile;
 // GLOBAL: GOLDP 0x10062b18
 static GolImgFile g_tileImgFile;
 
+// SYNTHETIC: GOLDP 0x10004fc0
+// $E4
+
 // GLOBAL: GOLDP 0x100630c8
 static D3DTLVERTEX g_imageQuad[4];
 
