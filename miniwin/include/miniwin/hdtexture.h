@@ -103,5 +103,10 @@ int MiniwinHdGetFontCells(
 	int* p_inkHeight
 );
 
+// HD model replacements (LegoRacers4K): when HD is on and <HD folder>/MODELS/<game path> exists
+// (e.g. MODELS/MENUDATA/PARTDB/MENUPART/RR.GDB, any case), writes its full path to p_out and returns
+// true. GolStream opens that file instead of the LEGO.JAM entry.
+bool MiniwinHdModelPath(const char* p_gamePath, char* p_out, size_t p_size);
+
 // Disables HD replacements for this run (command line --nohd).
 void MiniwinHdSetEnabled(bool p_enabled);

@@ -79,7 +79,9 @@ GolWorldDatabase* DriverPartResources::Load(const LoadParams* p_params, LegoS32 
 	NormalizeHeadGroupOrder();
 
 	m_hatModel = m_golExport->CreateModel();
-	m_hatModel->Allocate(m_renderer, 2, 600, 300, 100, 3);
+	// [library:3d] LegoRacers4K: room for the smoothed HD head and hat parts (MODELS/.../CBBODIES.GCB,
+	// up to 16x the original triangles); the original parts used at most 600 / 300 / 100.
+	m_hatModel->Allocate(m_renderer, 2, 12000, 6000, 1200, 3);
 
 	ComputeMaxVertexCounts();
 	ComputeMaxIndexCounts();
