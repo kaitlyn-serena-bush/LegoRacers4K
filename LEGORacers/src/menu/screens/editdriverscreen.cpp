@@ -10,6 +10,7 @@
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
 #include "camera/golcamera.h"
+#include "camera/goltransform.h"
 #include "menu/portlayout.h"
 #include "audio/soundgroupbinding.h"
 #include "font/golfont.h"
@@ -139,6 +140,23 @@ void EditDriverScreen::CreateDriverScene()
 
 	m_modelSlot.Create(&createParams);
 	m_sceneView.AddElement(&m_modelSlot);
+
+	// [library:config] LegoRacers4K: the camera moves sideways so the racer and its stand are in the
+	// middle of the preview (the original framed them left of centre). In this scene's camera the
+	// screen's sideways direction is the transform's "up" axis (its "right" axis looks at the racer).
+	if (GolCamera* camera = m_sceneView.GetCamera()) {
+		GolTransformBase* transform = camera->m_transform;
+		GolVec3 side;
+		GolVec3 position;
+		transform->GetUp(&side);
+		transform->GetPosition(&position);
+		const LegoFloat d = -1.1f; // measured: centres the racer at 16:9 and 4:3
+		position.m_x += side.m_x * d;
+		position.m_y += side.m_y * d;
+		position.m_z += side.m_z * d;
+		transform->SetPosition(&position);
+		camera->m_flags |= GolCamera::c_flagViewDirty;
+	}
 }
 
 // FUNCTION: LEGORACERS 0x0047d2f0
