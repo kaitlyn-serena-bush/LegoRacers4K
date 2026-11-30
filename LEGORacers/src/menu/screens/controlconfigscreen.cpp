@@ -42,7 +42,6 @@ ControlConfigScreen::ControlConfigScreen()
 // FUNCTION: LEGORACERS 0x0047a6b0
 ControlConfigScreen::~ControlConfigScreen()
 {
-	MiniwinGamepad_SetTriggerButtons(true); // [library:input]
 	Destroy();
 }
 
@@ -267,9 +266,6 @@ LegoBool32 ControlConfigScreen::Initialize(MenuGameContext* p_context, MenuScree
 		CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + i, m_keyEvents[i]); // [library:config]
 	}
 	ReloadPadEvents(); // [library:input]
-	// [library:input] On this screen a trigger is only ever RT / LT, never also A / B: a trigger
-	// still held when a row is set would otherwise press "accept" and open the row again.
-	MiniwinGamepad_SetTriggerButtons(false);
 	m_selectedDevice = FindPlayerDevice(m_playerIndex);
 	LayoutPlayerSelector();
 	m_deviceCarousel.SetSelection(m_playerIndex);
@@ -282,8 +278,7 @@ LegoBool32 ControlConfigScreen::Initialize(MenuGameContext* p_context, MenuScree
 // FUNCTION: LEGORACERS 0x0047ab60
 void ControlConfigScreen::Navigate()
 {
-	MiniwinGamepad_SetTriggerButtons(true); // [library:input]
-	if (m_playerIndex < 2) {                // [library:config] the save state only has players 1 and 2
+	if (m_playerIndex < 2) { // [library:config] the save state only has players 1 and 2
 		m_context->m_saveSystem.GetGameState().SelectInputBinding(m_playerIndex, m_bindingIndices[m_selectedDevice]);
 	}
 	m_context->m_menuStack.Pop();

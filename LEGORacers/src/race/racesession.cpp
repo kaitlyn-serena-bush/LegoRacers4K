@@ -1,5 +1,6 @@
 #include "race/racesession.h"
 
+#include "app/coopcontrols.h" // [library:input]
 #include "app/golapp.h"
 #include "app/screenshotfile.h"
 #include "audio/musicgroup.h"
@@ -1759,6 +1760,19 @@ void RaceSession::InitializeInput()
 				}
 
 				m_inputRouter.AddSink(inputSink);
+
+				// [library:input] LegoRacers4K: keyboard set 1 also drives player 1 while player 1
+				// races with a pad (the keyboard and the first pad both control player 1).
+				LegoU32 assistKeys[c_coopActionCount];
+				if (keyboard && CoopControls_GetKeyboardAssist(
+									playerIndex,
+									m_context->m_inputBindings,
+									m_context->m_playerCount,
+									assistKeys
+								)) {
+					inputSink->SetAssistBindings(keyboard, assistKeys);
+					SDL_Log("Controls: keyboard set 1 also drives player 1");
+				}
 
 				if (!bindingAcquired) {
 					GOL_FATALERROR_MESSAGE("Could not acquire controller for player");

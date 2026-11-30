@@ -956,14 +956,12 @@ void MenuManager::PrepareRaceContext()
 			continue;
 		}
 
-		// [library:input] LegoRacers4K: a pad given to this player on the Player Controls screen
-		// (a pad button bound there) drives single player too, with that pad's buttons.
-		LegoS32 namedPad = CoopControls_GetPlayerPad(playerIndex, TRUE);
-		if (selectedRecords.GetSelectedRecordCount() && namedPad >= 0 &&
-			(MiniwinGamepad_ConnectedMask() & (1 << namedPad)) &&
-			CoopControls_GetBinding(
+		// [library:input] LegoRacers4K: one-player races drive with the first plugged-in pad
+		// (gamepad 1 = player 1) or keyboard set 1; the keyboard also stays on while a pad
+		// drives (RaceSession::InitializeInput, CoopControls_GetKeyboardAssist).
+		if (selectedRecords.GetSelectedRecordCount() == 1 && playerIndex == 0 &&
+			CoopControls_GetSoloBinding(
 				m_gameContext.m_inputBindings.GetInputManager(),
-				playerIndex,
 				&context->m_inputBindings[playerIndex]
 			)) {
 			continue;

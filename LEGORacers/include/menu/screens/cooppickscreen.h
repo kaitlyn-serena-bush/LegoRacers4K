@@ -38,6 +38,7 @@ public:
 
 private:
 	LegoS32 PresetForEvent(InputEventQueue::Event* p_event, LegoS32* p_action);
+	LegoS32 JoinPanel(LegoS32 p_preset); // [library:input] panel a new player joins on
 	void SetLine(LegoS32 p_panel, LegoS32 p_line, const char* p_text);
 	void RefreshPanel(LegoS32 p_panel);
 	void SetSlotDimmed(LegoS32 p_panel, LegoBool32 p_dimmed);

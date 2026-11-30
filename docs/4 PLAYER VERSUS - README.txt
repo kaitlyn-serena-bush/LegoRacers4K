@@ -8,8 +8,9 @@ STARTING A VERSUS RACE
 4. The screen splits into one panel per player. Everyone picks at once:
      JOIN     press A on your gamepad, or the "go" key of a keyboard set
               (Up, W, I or numpad 8). Your panel then lists your keys.
+              Gamepad N always joins as player N, whoever presses first.
      RACER    your own left/right
-     READY    your go key / A again
+     READY    your go key / A again (or RT)
      UNDO     your brake key / B (unready, or leave the panel)
      BACK     Esc or the pad's Back button
    The race starts as soon as every player is ready.
@@ -25,18 +26,21 @@ CONTROLLERS
   They can be plugged in or out at any time, even mid-race.
 - The first pad plugged in is Gamepad 1, the next Gamepad 2, and so on.
   Unplugging a pad frees its number for the next pad.
+- Gamepad 1 is player 1, gamepad 2 player 2, and so on, in single player too.
+- The keyboard (set 1) always drives player 1 as well, even when player 1 has a pad.
 - In Versus, each player uses whatever they joined with on the pick screen.
 
 Default gamepad buttons:
   Steer        left stick or D-pad
-  Accelerate   A  (or RT)
-  Brake/back   B  (or LT)
-  Power-up     X
+  Accelerate   RT
+  Power slide  LT
+  Power-up     A
+  Brake        B
   Camera       Y
-  Slide        RB
   Look back    LB
   HUD          Back/View
   Pause        Start (A selects, D-pad moves in the pause menu)
+  Menus        A selects, B goes back, left stick or D-pad moves
 
 Default keyboard sets (for players without a pad):
   Set 1: arrows steer/drive, Enter power-up, Space slide, Right Ctrl camera, Right Alt look back, M HUD
@@ -52,4 +56,5 @@ Use OPTIONS > PLAYER CONTROLS in the game, or edit controls.ini in
   (names are listed in the file).
 Changes apply on the next race. Delete that controls.ini to get the defaults back.
 
-Single-player races use player 1's controls from the same screen.
+Single-player races use player 1's controls from the same screen: the first
+plugged-in gamepad, and the keyboard set 1 keys at the same time.

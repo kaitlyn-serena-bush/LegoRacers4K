@@ -33,6 +33,109 @@ extern const LegoFloat g_slideTurnRate = 16.0f;
 // GLOBAL: LEGORACERS 0x004b0754
 extern const LegoFloat g_steeringLimit = 1.0f;
 
+// [library:input] LegoRacers4K: second key set per player (see SetAssistBindings).
+namespace
+{
+struct AssistEntry {
+	const PlayerControls::InputState* m_owner;
+	DirectInputDevice* m_device;
+	LegoU32 m_inputs[PlayerControls::c_inputSlotCount];
+	LegoU8 m_held[PlayerControls::c_inputSlotCount]; // bit 0 = own binding, bit 1 = assist
+};
+AssistEntry g_assist[4];
+
+AssistEntry* FindAssist(const PlayerControls::InputState* p_owner)
+{
+	for (LegoU32 i = 0; i < sizeOfArray(g_assist); i++) {
+		if (g_assist[i].m_owner == p_owner) {
+			return &g_assist[i];
+		}
+	}
+	return NULL;
+}
+} // namespace
+
+void PlayerControls::InputState::SetAssistBindings(DirectInputDevice* p_source, const LegoU32* p_inputs)
+{
+	AssistEntry* entry = FindAssist(this);
+	if (!entry) {
+		entry = FindAssist(NULL);
+	}
+	if (!entry) {
+		return;
+	}
+	memset(entry, 0, sizeof(*entry));
+	entry->m_owner = this;
+	entry->m_device = p_source;
+	for (LegoU32 i = 0; i < c_inputSlotCount; i++) {
+		entry->m_inputs[i] = p_inputs[i];
+	}
+}
+
+LegoBool32 PlayerControls::InputState::HasAssistBinding(DirectInputDevice* p_source, undefined4 p_input) const
+{
+	const AssistEntry* entry = FindAssist(this);
+	if (!entry || !p_input || p_source != entry->m_device) {
+		return FALSE;
+	}
+	for (LegoU32 i = 0; i < c_inputSlotCount; i++) {
+		if (entry->m_inputs[i] == p_input) {
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+LegoBool32 PlayerControls::InputState::RouteAssist(InputDevice* p_source, undefined4 p_input, LegoBool32 p_down)
+{
+	AssistEntry* entry = FindAssist(this);
+	if (!entry) {
+		return FALSE; // no second set: the original dispatch below handles everything
+	}
+
+	LegoU32 action = c_inputSlotCount;
+	LegoU8 bit = 0;
+	for (LegoU32 i = 0; i < c_inputSlotCount && !bit; i++) {
+		if (p_input == m_inputs[i] && p_source == m_devices[i]) {
+			action = i;
+			bit = 1;
+		}
+	}
+	for (LegoU32 i = 0; i < c_inputSlotCount && !bit; i++) {
+		if (p_input && p_input == entry->m_inputs[i] && p_source == entry->m_device) {
+			action = i;
+			bit = 2;
+		}
+	}
+	if (!bit) {
+		return FALSE;
+	}
+
+	LegoU8 before = entry->m_held[action];
+	LegoU8 after = p_down ? static_cast<LegoU8>(before | bit) : static_cast<LegoU8>(before & ~bit);
+	entry->m_held[action] = after;
+	if (p_down && before) {
+		return TRUE; // already held by the other set
+	}
+	if (!p_down && after) {
+		return TRUE; // the other set still holds it
+	}
+
+	void (PlayerControls::* const handlers[c_inputSlotCount])(LegoBool32) = {
+		&PlayerControls::OnSteerLeft,
+		&PlayerControls::OnSteerRight,
+		&PlayerControls::OnThrottle,
+		&PlayerControls::OnBrake,
+		&PlayerControls::OnUsePowerup,
+		&PlayerControls::OnCycleCamera,
+		&PlayerControls::OnCycleHud,
+		&PlayerControls::OnDrift,
+		&PlayerControls::OnLookBack,
+	};
+	(m_controls->*handlers[action])(p_down);
+	return TRUE;
+}
+
 // FUNCTION: LEGORACERS 0x00430020
 PlayerControls::PlayerControls()
 {
@@ -549,6 +652,9 @@ PlayerControls::InputState::~InputState()
 // FUNCTION: LEGORACERS 0x004308a0
 void PlayerControls::InputState::Destroy()
 {
+	if (AssistEntry* assist = FindAssist(this)) { // [library:input]
+		memset(assist, 0, sizeof(*assist));
+	}
 	UnacquireDevices();
 
 	for (LegoS32 i = 0; i < c_inputSlotCount; i++) {
@@ -624,6 +730,9 @@ InputDevice::Callback::ResultValue PlayerControls::InputState::OnKeyDown(
 )
 {
 	if (m_enabled) {
+		if (RouteAssist(p_source, p_input, TRUE)) { // [library:input]
+			return TRUE;
+		}
 		for (LegoU32 i = 0; i < c_inputSlotCount; i++) {
 			if (p_input == m_inputs[i] && p_source == m_devices[i]) {
 				switch (i) {
@@ -676,6 +785,9 @@ InputDevice::Callback::ResultValue PlayerControls::InputState::OnKeyUp(
 )
 {
 	if (m_enabled) {
+		if (RouteAssist(p_source, p_input, FALSE)) { // [library:input]
+			return TRUE;
+		}
 		for (LegoU32 i = 0; i < c_inputSlotCount; i++) {
 			if (p_input == m_inputs[i] && p_source == m_devices[i]) {
 				switch (i) {
@@ -723,6 +835,9 @@ InputDevice::Callback::ResultValue PlayerControls::InputState::OnKeyUp(
 // FUNCTION: LEGORACERS 0x00430c20
 void PlayerControls::InputState::ReleaseAllInputs()
 {
+	if (AssistEntry* assist = FindAssist(this)) { // [library:input]
+		memset(assist->m_held, 0, sizeof(assist->m_held));
+	}
 	m_controls->OnSteerLeft(FALSE);
 	m_controls->OnSteerRight(FALSE);
 	m_controls->OnThrottle(FALSE);

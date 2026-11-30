@@ -50,7 +50,15 @@ public:
 
 		void ReleaseAllInputs();
 
+		// [library:input] LegoRacers4K: a second set of keys for this player (keyboard set 1
+		// while player 1 races with a pad). Both sets press the same actions, and an action
+		// is let go only once neither set holds it. Kept in a side table (layout unchanged).
+		void SetAssistBindings(DirectInputDevice* p_source, const LegoU32* p_inputs);
+		LegoBool32 HasAssistBinding(DirectInputDevice* p_source, undefined4 p_input) const;
+
 	private:
+		LegoBool32 RouteAssist(InputDevice* p_source, undefined4 p_input, LegoBool32 p_down); // [library:input]
+
 		friend class RaceSession;
 		friend class PlayerControls;
 		friend class RaceInputRouter;

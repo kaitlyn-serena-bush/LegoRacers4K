@@ -13,6 +13,7 @@
 #include "world/golworlddatabase.h"
 
 #include <SDL3/SDL.h>
+#include <miniwin/miniwinapp.h>
 #include <string.h>
 
 namespace
@@ -305,6 +306,35 @@ void CoopPickScreen::ChangeRacer(LegoS32 p_panel, LegoBool32 p_next)
 	RefreshPanel(p_panel);
 }
 
+// LegoRacers4K: pads keep their number (gamepad N joins as player N when that panel is free),
+// and keyboards fill the free panels that no plugged-in pad will want, so plugged-in order
+// decides the player numbers. Falls back to the first free panel. -1 = all panels taken.
+LegoS32 CoopPickScreen::JoinPanel(LegoS32 p_preset)
+{
+	if (p_preset >= c_coopPresetGamepad1 && p_preset < c_coopPresetKeyboard1 && p_preset < m_modelSlotCount &&
+		m_panelPresets[p_preset] == c_coopPresetNone) {
+		return p_preset;
+	}
+	int connected = MiniwinGamepad_ConnectedMask();
+	for (LegoS32 pass = 0; pass < 2; pass++) {
+		for (LegoS32 i = 0; i < m_modelSlotCount; i++) {
+			if (m_panelPresets[i] != c_coopPresetNone) {
+				continue;
+			}
+			LegoBool32 padWantsIt = (connected & (1 << i)) != 0;
+			for (LegoS32 j = 0; j < m_modelSlotCount && padWantsIt; j++) {
+				if (m_panelPresets[j] == c_coopPresetGamepad1 + i) {
+					padWantsIt = FALSE; // that pad already joined somewhere else
+				}
+			}
+			if (pass == 1 || !padWantsIt) {
+				return i;
+			}
+		}
+	}
+	return -1;
+}
+
 LegoS32 CoopPickScreen::PresetForEvent(InputEventQueue::Event* p_event, LegoS32* p_action)
 {
 	InputManager* inputManager = m_context->m_context->m_golApp->GetInputManager();
@@ -392,12 +422,10 @@ LegoBool32 CoopPickScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::
 		if (action != c_coopActionAccelerate) {
 			return FALSE;
 		}
-		for (LegoS32 i = 0; i < m_modelSlotCount; i++) {
-			if (m_panelPresets[i] == c_coopPresetNone) {
-				m_panelPresets[i] = preset;
-				RefreshPanel(i);
-				break;
-			}
+		LegoS32 freePanel = JoinPanel(preset);
+		if (freePanel >= 0) {
+			m_panelPresets[freePanel] = preset;
+			RefreshPanel(freePanel);
 		}
 		return TRUE;
 	}

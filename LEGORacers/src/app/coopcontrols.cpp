@@ -22,11 +22,13 @@ const char* const c_actionNames[9] =
 	{"left", "right", "accelerate", "brake", "powerup", "camera", "hud", "slide", "lookback"};
 
 const char* const c_defaultIni =
-	"; LEGO Racers - controls for Versus races (2 to 4 players, split screen)\n"
+	"; LEGO Racers - race controls (single player and 2 to 4 player split screen)\n"
 	";\n"
+	"; Gamepads are numbered in the order they are plugged in: the first pad is gamepad 1\n"
+	"; (player 1), the next gamepad 2 (player 2), and so on up to 4. Pads can be plugged in\n"
+	"; or out at any time; a pad that is unplugged frees its number for the next one.\n"
 	"; Player N uses gamepad N when it is plugged in, otherwise keyboard set N.\n"
-	"; Gamepads can be plugged in or out at any time; the first pad becomes gamepad 1,\n"
-	"; and a pad that is unplugged frees its number for the next one.\n"
+	"; Keyboard set 1 always drives player 1 as well, even when player 1 has a pad.\n"
 	";\n"
 	"; This file is read again before every race, so edits apply on the next race.\n"
 	"; Delete it to get the defaults back.\n"
@@ -41,8 +43,8 @@ const char* const c_defaultIni =
 	"; Gamepad buttons (same for every pad), SDL/Xbox names:\n"
 	";   A B X Y LB RB LS RS Back Start\n"
 	";   RT LT (triggers), StickLeft StickRight (left stick as buttons), none\n"
-	"; Steering always works with the left stick (analog) and the D-pad.\n"
-	"; RT also presses A and LT also presses B (when A / B are bound). Start pauses the race.\n"
+	"; Steering always works with the left stick (analog) and the D-pad. Start pauses the race.\n"
+	"; In the menus A selects, B goes back and the left stick or D-pad moves.\n"
 	"; Each pad belongs to one player: binding a pad button on the Player Controls screen\n"
 	"; gives that pad to the player (playerN = gamepadK) and moves anyone else off it.\n"
 	"; More names: StickUp StickDown, RStickLeft RStickRight RStickUp RStickDown, Button0-15.\n"
@@ -50,12 +52,12 @@ const char* const c_defaultIni =
 	"[gamepad]\n"
 	"left = none\n"
 	"right = none\n"
-	"accelerate = A\n"
+	"accelerate = RT\n"
 	"brake = B\n"
-	"powerup = X\n"
+	"powerup = A\n"
 	"camera = Y\n"
 	"hud = Back\n"
-	"slide = RB\n"
+	"slide = LT\n"
 	"lookback = LB\n"
 	"\n"
 	"; Keyboard sets use SDL key names, for example:\n"
@@ -218,6 +220,80 @@ void Parse(const char* p_text, Ini* p_ini)
 	}
 }
 
+// controls.ini files written before 2026-11-30 have the old pad defaults (A accelerate,
+// B brake, X item, RB slide) and comments about RT/LT doubling as A/B. When the [gamepad]
+// block is still exactly that default, swap it (and those comments) for the new defaults:
+// RT accelerate, LT slide, A item. A block the player edited is left alone.
+const char* const c_oldPadBlock = "[gamepad]\n"
+								  "left = none\n"
+								  "right = none\n"
+								  "accelerate = A\n"
+								  "brake = B\n"
+								  "powerup = X\n"
+								  "camera = Y\n"
+								  "hud = Back\n"
+								  "slide = RB\n"
+								  "lookback = LB\n";
+const char* const c_newPadBlock = "[gamepad]\n"
+								  "left = none\n"
+								  "right = none\n"
+								  "accelerate = RT\n"
+								  "brake = B\n"
+								  "powerup = A\n"
+								  "camera = Y\n"
+								  "hud = Back\n"
+								  "slide = LT\n"
+								  "lookback = LB\n";
+const char* const c_oldComments[][2] = {
+	{"; LEGO Racers - controls for Versus races (2 to 4 players, split screen)\n"
+	 ";\n"
+	 "; Player N uses gamepad N when it is plugged in, otherwise keyboard set N.\n"
+	 "; Gamepads can be plugged in or out at any time; the first pad becomes gamepad 1,\n"
+	 "; and a pad that is unplugged frees its number for the next one.\n",
+	 "; LEGO Racers - race controls (single player and 2 to 4 player split screen)\n"
+	 ";\n"
+	 "; Gamepads are numbered in the order they are plugged in: the first pad is gamepad 1\n"
+	 "; (player 1), the next gamepad 2 (player 2), and so on up to 4. Pads can be plugged in\n"
+	 "; or out at any time; a pad that is unplugged frees its number for the next one.\n"
+	 "; Player N uses gamepad N when it is plugged in, otherwise keyboard set N.\n"
+	 "; Keyboard set 1 always drives player 1 as well, even when player 1 has a pad.\n"},
+	{"; Steering always works with the left stick (analog) and the D-pad.\n"
+	 "; RT also presses A and LT also presses B (when A / B are bound). Start pauses the race.\n",
+	 "; Steering always works with the left stick (analog) and the D-pad. Start pauses the race.\n"
+	 "; In the menus A selects, B goes back and the left stick or D-pad moves.\n"},
+};
+
+// Replaces the first p_old in *p_text with p_new (reallocating). Returns TRUE if replaced.
+LegoBool32 ReplaceOnce(char** p_text, const char* p_old, const char* p_new)
+{
+	char* at = SDL_strstr(*p_text, p_old);
+	if (!at) {
+		return FALSE;
+	}
+	size_t head = static_cast<size_t>(at - *p_text);
+	size_t oldLength = SDL_strlen(p_old);
+	size_t newLength = SDL_strlen(p_new);
+	size_t tail = SDL_strlen(at + oldLength);
+	char* out = static_cast<char*>(SDL_malloc(head + newLength + tail + 1));
+	SDL_memcpy(out, *p_text, head);
+	SDL_memcpy(out + head, p_new, newLength);
+	SDL_memcpy(out + head + newLength, at + oldLength, tail + 1);
+	SDL_free(*p_text);
+	*p_text = out;
+	return TRUE;
+}
+
+LegoBool32 MigrateOldDefaults(char** p_text)
+{
+	if (!ReplaceOnce(p_text, c_oldPadBlock, c_newPadBlock)) {
+		return FALSE;
+	}
+	for (size_t i = 0; i < sizeof(c_oldComments) / sizeof(c_oldComments[0]); i++) {
+		ReplaceOnce(p_text, c_oldComments[i][0], c_oldComments[i][1]);
+	}
+	return TRUE;
+}
+
 void LoadIni(Ini* p_ini)
 {
 	SDL_memset(p_ini, 0, sizeof(*p_ini));
@@ -235,6 +311,14 @@ void LoadIni(Ini* p_ini)
 
 	size_t size = 0;
 	char* text = static_cast<char*>(SDL_LoadFile(g_path, &size));
+	if (text && MigrateOldDefaults(&text)) {
+		SDL_IOStream* stream = SDL_IOFromFile(g_path, "wb");
+		if (stream) {
+			SDL_WriteIO(stream, text, SDL_strlen(text));
+			SDL_CloseIO(stream);
+			SDL_Log("Controls: updated %s to the new gamepad defaults", g_path);
+		}
+	}
 	if (text) {
 		Parse(text, p_ini);
 		SDL_free(text);
@@ -730,6 +814,83 @@ LegoBool32 CoopControls_GetBinding(
 	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + keyboardSet, p_entry->m_events);
 	SDL_Log("Controls: player %u uses keyboard set %d", p_playerIndex + 1, keyboardSet + 1);
 	return keyboard != NULL;
+}
+
+LegoS32 CoopControls_SoloPad(int p_connectedMask)
+{
+	LegoS32 pad;
+	LegoS32 keyboardSet;
+	CoopControls_ResolveDevice(0, p_connectedMask, &pad, &keyboardSet);
+	if (pad >= 0) {
+		return pad;
+	}
+	// Player 1 set to "auto" with gamepad 1 unplugged (say pad 1 was pulled out and pad 2 is
+	// still in): any plugged-in pad drives a one-player race, the lowest-numbered first.
+	Ini ini;
+	LoadIni(&ini);
+	if (g_sessionPresets[0] != c_coopPresetNone || SDL_strncasecmp(ini.m_players[0], "keyboard", 8) == 0) {
+		return -1;
+	}
+	for (LegoS32 slot = 0; slot < c_coopMaxPlayers; slot++) {
+		if (p_connectedMask & (1 << slot)) {
+			return slot;
+		}
+	}
+	return -1;
+}
+
+LegoBool32 CoopControls_GetSoloBinding(InputManager* p_inputManager, InputBindingState::Entry* p_entry)
+{
+	LegoS32 pad = CoopControls_SoloPad(MiniwinGamepad_ConnectedMask());
+	JoystickDevice* joystick = pad >= 0 && p_inputManager ? p_inputManager->FindJoystickByDeviceId(pad) : NULL;
+	if (!joystick) {
+		return CoopControls_GetBinding(p_inputManager, 0, p_entry);
+	}
+	SDL_memset(p_entry, 0, sizeof(*p_entry));
+	p_entry->m_deviceType = DIDEVTYPE_JOYSTICK;
+	p_entry->m_deviceSubType = static_cast<LegoU8>(joystick->GetDeviceSubType());
+	p_entry->m_deviceId = static_cast<LegoU8>(pad);
+	Ini ini;
+	LoadIni(&ini);
+	for (LegoS32 i = 0; i < c_coopActionCount; i++) {
+		p_entry->m_events[i] = PadEvent(PadValue(ini, pad, i));
+	}
+	SDL_Log("Controls: player 1 uses gamepad %d", pad + 1);
+	return TRUE;
+}
+
+LegoBool32 CoopControls_GetKeyboardAssist(
+	LegoU32 p_playerIndex,
+	const InputBindingState::Entry* p_entries,
+	LegoU32 p_playerCount,
+	LegoU32 p_events[c_coopActionCount]
+)
+{
+	if (p_playerIndex != 0 || !p_playerCount || p_entries[0].m_deviceType != DIDEVTYPE_JOYSTICK) {
+		return FALSE;
+	}
+	LegoU32 set1[c_coopActionCount];
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1, set1);
+	// Another player racing on the keyboard keeps their keys to themselves: any key they use
+	// is left out of player 1's extra set (normally they use their own set and nothing clashes).
+	LegoBool32 any = FALSE;
+	for (LegoS32 i = 0; i < c_coopActionCount; i++) {
+		LegoU32 event = set1[i];
+		for (LegoU32 other = 1; other < p_playerCount && event; other++) {
+			if (p_entries[other].m_deviceType != DIDEVTYPE_KEYBOARD) {
+				continue;
+			}
+			for (LegoS32 j = 0; j < c_coopActionCount; j++) {
+				if (p_entries[other].m_events[j] == event) {
+					event = 0;
+					break;
+				}
+			}
+		}
+		p_events[i] = event;
+		any = any || event != 0;
+	}
+	return any;
 }
 
 // ---------------------------------------------------------------------------

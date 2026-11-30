@@ -87,6 +87,25 @@ void CoopControls_DescribePreset(LegoS32 p_preset, char* p_buffer, LegoU32 p_siz
 // Uppercase name of the key or button bound to one action of a preset.
 void CoopControls_GetActionName(LegoS32 p_preset, LegoS32 p_action, char* p_buffer, LegoU32 p_size);
 
+// One-player races: the pad player 1 drives with, given the plugged-in pads (bit i = slot i).
+// Player 1's own pad (see ResolveDevice), else for "auto" the lowest-numbered plugged-in pad,
+// else -1 (keyboard set 1).
+LegoS32 CoopControls_SoloPad(int p_connectedMask);
+
+// Fills player 1's binding for a one-player race (CoopControls_SoloPad, else keyboard set 1).
+LegoBool32 CoopControls_GetSoloBinding(InputManager* p_inputManager, InputBindingState::Entry* p_entry);
+
+// Keyboard set 1 also drives player 1 while player 1 races with a pad (like most PC games:
+// the keyboard and the first controller both control player 1). Fills the extra key events
+// and returns TRUE for player 1 on a pad; keys another keyboard player in this race uses are
+// left out (0). p_entries = every player's race binding.
+LegoBool32 CoopControls_GetKeyboardAssist(
+	LegoU32 p_playerIndex,
+	const InputBindingState::Entry* p_entries,
+	LegoU32 p_playerCount,
+	LegoU32 p_events[c_coopActionCount]
+);
+
 // Versus setup chosen on the Versus race screen.
 struct CoopVersusSettings {
 	LegoU32 m_playerCount; // 2-4

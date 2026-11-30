@@ -142,13 +142,17 @@ static void TestDefaultsWritten()
 	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + 1, events);
 	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("W"));
 
-	// Default pad: A / B, steering falls back to the left stick as buttons.
+	// Default pad: RT accelerates, LT power slides, A uses the power-up, B brakes;
+	// steering falls back to the left stick as buttons.
 	CoopControls_GetPresetEvents(c_coopPresetGamepad1, events);
-	CHECK_EQ(events[c_coopActionAccelerate], c_button | 0);
+	CHECK_EQ(events[c_coopActionAccelerate], c_axis | 4);
+	CHECK_EQ(events[c_coopActionSlide], c_axis | 10);
+	CHECK_EQ(events[c_coopActionPowerup], c_button | 0);
 	CHECK_EQ(events[c_coopActionBrake], c_button | 1);
 	CHECK_EQ(events[c_coopActionLeft], c_axis | 1);
 	CHECK_EQ(events[c_coopActionRight], c_axis | 0);
-	CHECK_EQ(events[c_coopActionSlide], c_button | 10);
+	CHECK_EQ(events[c_coopActionCamera], c_button | 3);
+	CHECK_EQ(events[c_coopActionLookback], c_button | 9);
 }
 
 static void TestPadNames()
@@ -197,7 +201,7 @@ static void TestPadNameAliasesAndJunk()
 	CHECK_EQ(events[c_coopActionSlide], 0);
 	CHECK_EQ(events[c_coopActionLookback], c_button | 9);
 	// Unset actions in [gamepad1] come from [gamepad].
-	CHECK_EQ(events[c_coopActionAccelerate], c_button | 0);
+	CHECK_EQ(events[c_coopActionAccelerate], c_axis | 4);
 }
 
 static void TestPadEventPerPad()
@@ -211,7 +215,7 @@ static void TestPadEventPerPad()
 	LegoU32 pad2[c_coopActionCount];
 	CoopControls_GetPresetEvents(c_coopPresetGamepad1, pad1);
 	CoopControls_GetPresetEvents(c_coopPresetGamepad1 + 1, pad2);
-	CHECK_EQ(pad1[c_coopActionAccelerate], c_button | 0);
+	CHECK_EQ(pad1[c_coopActionAccelerate], c_axis | 4);
 	CHECK_EQ(pad1[c_coopActionBrake], c_button | 1);
 	CHECK_EQ(pad2[c_coopActionAccelerate], c_axis | 4);
 	CHECK_EQ(pad2[c_coopActionBrake], c_axis | 10);
@@ -493,7 +497,7 @@ static void TestRaceBinding()
 	CHECK_EQ(entry.m_deviceId, 0);
 	CHECK_EQ(entry.m_events[c_coopActionAccelerate], c_axis | 4);
 	CHECK_EQ(entry.m_events[c_coopActionBrake], c_axis | 10);
-	CHECK_EQ(entry.m_events[c_coopActionPowerup], c_button | 2);
+	CHECK_EQ(entry.m_events[c_coopActionPowerup], c_button | 0);
 	CHECK_EQ(entry.m_events[c_coopActionLeft], 0); // analog stick steers in the race
 	CoopControls_SetSessionPreset(1, c_coopPresetNone);
 
@@ -511,12 +515,149 @@ static void TestLegends()
 	char text[160];
 	CoopControls_GetActionName(c_coopPresetGamepad1 + 1, c_coopActionAccelerate, text, sizeof(text));
 	CHECK_STR(text, "RT");
-	CoopControls_GetActionName(c_coopPresetGamepad1, c_coopActionAccelerate, text, sizeof(text));
+	CoopControls_GetActionName(c_coopPresetGamepad1, c_coopActionPowerup, text, sizeof(text));
 	CHECK_STR(text, "A");
+	CoopControls_GetActionName(c_coopPresetGamepad1, c_coopActionSlide, text, sizeof(text));
+	CHECK_STR(text, "LT");
 	CoopControls_GetActionName(c_coopPresetKeyboard1, c_coopActionCamera, text, sizeof(text));
 	CHECK_STR(text, "RIGHT CTRL");
 	CoopControls_DescribePreset(c_coopPresetGamepad1 + 1, text, sizeof(text));
 	CHECK(SDL_strstr(text, "GO RT") != NULL);
+}
+
+// controls.ini files from before 2026-11-30 still list the old pad defaults; they switch to the
+// new ones (RT accelerate, LT slide, A power-up) unless the player changed that block.
+static const char* const c_oldDefaultFile =
+	"; LEGO Racers - controls for Versus races (2 to 4 players, split screen)\n"
+	";\n"
+	"; Player N uses gamepad N when it is plugged in, otherwise keyboard set N.\n"
+	"; Gamepads can be plugged in or out at any time; the first pad becomes gamepad 1,\n"
+	"; and a pad that is unplugged frees its number for the next one.\n"
+	";\n"
+	"[players]\n"
+	"player1 = auto\n"
+	"player2 = keyboard2\n"
+	"\n"
+	"; Steering always works with the left stick (analog) and the D-pad.\n"
+	"; RT also presses A and LT also presses B (when A / B are bound). Start pauses the race.\n"
+	"[gamepad]\n"
+	"left = none\n"
+	"right = none\n"
+	"accelerate = A\n"
+	"brake = B\n"
+	"powerup = X\n"
+	"camera = Y\n"
+	"hud = Back\n"
+	"slide = RB\n"
+	"lookback = LB\n"
+	"\n"
+	"[keyboard1]\n"
+	"accelerate = W\n";
+
+static void TestOldDefaultsMigrated()
+{
+	g_test = "old defaults migrated";
+	ResetIni(c_oldDefaultFile);
+	LegoU32 events[c_coopActionCount];
+	CoopControls_GetPresetEvents(c_coopPresetGamepad1, events);
+	CHECK_EQ(events[c_coopActionAccelerate], c_axis | 4);
+	CHECK_EQ(events[c_coopActionSlide], c_axis | 10);
+	CHECK_EQ(events[c_coopActionPowerup], c_button | 0);
+	char* text = ReadIni();
+	char lines[512];
+	SectionLines(text, "gamepad", lines, sizeof(lines));
+	CHECK_STR(
+		lines,
+		"left = none\nright = none\naccelerate = RT\nbrake = B\npowerup = A\ncamera = Y\nhud = Back\nslide = "
+		"LT\nlookback = LB\n"
+	);
+	CHECK(SDL_strstr(text, "RT also presses A") == NULL);
+	CHECK(SDL_strstr(text, "Keyboard set 1 always drives player 1") != NULL);
+	// Everything else is kept as the player left it.
+	CHECK(SDL_strstr(text, "player2 = keyboard2\n") != NULL);
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1, events);
+	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("W"));
+	SDL_free(text);
+
+	// Read again: nothing changes the second time.
+	CoopControls_GetPresetEvents(c_coopPresetGamepad1, events);
+	text = ReadIni();
+	CHECK_EQ(CountOccurrences(text, "accelerate = RT"), 1);
+	SDL_free(text);
+
+	// A [gamepad] block the player edited is left alone.
+	ResetIni("[gamepad]\nleft = none\nright = none\naccelerate = A\nbrake = B\npowerup = X\ncamera = Y\nhud = "
+			 "Back\nslide = RS\nlookback = LB\n");
+	CoopControls_GetPresetEvents(c_coopPresetGamepad1, events);
+	CHECK_EQ(events[c_coopActionAccelerate], c_button | 0);
+	CHECK_EQ(events[c_coopActionSlide], c_button | 8);
+}
+
+// One-player races: the first plugged-in pad drives player 1, keyboard set 1 otherwise.
+static void TestSoloPad()
+{
+	g_test = "solo pad";
+	ResetIni();
+	CHECK_EQ(CoopControls_SoloPad(0), -1);
+	CHECK_EQ(CoopControls_SoloPad(0x1), 0);
+	CHECK_EQ(CoopControls_SoloPad(0x3), 0);
+	// Pad 1 was pulled out, pad 2 is still in: pad 2 drives the one-player race.
+	CHECK_EQ(CoopControls_SoloPad(0x2), 1);
+	CHECK_EQ(CoopControls_SoloPad(0xc), 2);
+	// Player 1 set to the keyboard on purpose: no pad.
+	ResetIni("[players]\nplayer1 = keyboard1\n");
+	CHECK_EQ(CoopControls_SoloPad(0x1), -1);
+	// Player 1 given pad 3: that pad when it is in, else the keyboard.
+	ResetIni("[players]\nplayer1 = gamepad3\n");
+	CHECK_EQ(CoopControls_SoloPad(0x5), 2);
+	CHECK_EQ(CoopControls_SoloPad(0x1), 0);
+
+	ResetIni();
+	InputManager* manager = reinterpret_cast<InputManager*>(g_fakeManager);
+	InputBindingState::Entry entry;
+	// No pads plugged in here (MiniwinGamepad_ConnectedMask is 0): keyboard set 1. (The fake
+	// input manager has no keyboard object, so the return value is not checked.)
+	CoopControls_GetSoloBinding(manager, &entry);
+	CHECK_EQ(entry.m_deviceType, DIDEVTYPE_KEYBOARD);
+	CHECK_EQ(entry.m_events[c_coopActionAccelerate], KeyEvent("Up"));
+}
+
+// Keyboard set 1 also drives player 1 while player 1 is on a pad.
+static void TestKeyboardAssist()
+{
+	g_test = "keyboard assist";
+	ResetIni();
+	InputBindingState::Entry entries[4];
+	SDL_memset(entries, 0, sizeof(entries));
+	entries[0].m_deviceType = DIDEVTYPE_JOYSTICK;
+	LegoU32 events[c_coopActionCount];
+
+	CHECK(CoopControls_GetKeyboardAssist(0, entries, 1, events));
+	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Up"));
+	CHECK_EQ(events[c_coopActionLeft], KeyEvent("Left"));
+	CHECK_EQ(events[c_coopActionSlide], KeyEvent("Space"));
+
+	// Only player 1, and only on a pad.
+	CHECK(!CoopControls_GetKeyboardAssist(1, entries, 2, events));
+	entries[0].m_deviceType = DIDEVTYPE_KEYBOARD;
+	CHECK(!CoopControls_GetKeyboardAssist(0, entries, 1, events));
+	entries[0].m_deviceType = DIDEVTYPE_JOYSTICK;
+
+	// Player 2 joined with keyboard set 1 on the pick screen: those keys stay player 2's.
+	entries[1].m_deviceType = DIDEVTYPE_KEYBOARD;
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1, entries[1].m_events);
+	CHECK(!CoopControls_GetKeyboardAssist(0, entries, 2, events));
+
+	// Player 2 on keyboard set 2: no clash, player 1 keeps set 1 in full.
+	CoopControls_GetPresetEvents(c_coopPresetKeyboard1 + 1, entries[1].m_events);
+	CHECK(CoopControls_GetKeyboardAssist(0, entries, 2, events));
+	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Up"));
+
+	// A shared key is dropped from player 1's set only.
+	entries[1].m_events[c_coopActionBrake] = KeyEvent("Down");
+	CHECK(CoopControls_GetKeyboardAssist(0, entries, 2, events));
+	CHECK_EQ(events[c_coopActionBrake], 0);
+	CHECK_EQ(events[c_coopActionAccelerate], KeyEvent("Up"));
 }
 
 int main(int, char**)
@@ -539,6 +680,9 @@ int main(int, char**)
 	TestSessionPresets();
 	TestRaceBinding();
 	TestLegends();
+	TestOldDefaultsMigrated();
+	TestSoloPad();
+	TestKeyboardAssist();
 
 	SDL_RemovePath(g_iniPath);
 	printf("%d checks, %d failed\n", g_checks, g_failures);

@@ -624,15 +624,6 @@ static const struct {
 	{&GUID_RzAxis, DIJOFS_RZ, "Left Trigger"},
 };
 
-// RT/LT also press A/B (so the default accelerate/brake work on the triggers). The Player
-// Controls screen turns this off while it waits for input, so a trigger binds as RT/LT.
-static SDL_AtomicInt g_triggerButtonsOff;
-
-void MiniwinGamepad_SetTriggerButtons(bool p_enabled)
-{
-	SDL_SetAtomicInt(&g_triggerButtonsOff, p_enabled ? 0 : 1);
-}
-
 struct MiniwinInputDevice;
 
 struct MiniwinInputEffect : public IDirectInputEffect {
@@ -999,16 +990,6 @@ struct MiniwinInputDevice : public IDirectInputDevice2A {
 				continue;
 			}
 			state->rgbButtons[i] = SDL_GetGamepadButton(pad, (SDL_GamepadButton) i) ? 0x80 : 0x00;
-		}
-
-		// Triggers double as A (accelerate) and B (brake/reverse) when pulled past halfway.
-		if (!SDL_GetAtomicInt(&g_triggerButtonsOff)) {
-			if (rt > 16384) {
-				state->rgbButtons[SDL_GAMEPAD_BUTTON_SOUTH] = 0x80;
-			}
-			if (lt > 16384) {
-				state->rgbButtons[SDL_GAMEPAD_BUTTON_EAST] = 0x80;
-			}
 		}
 	}
 

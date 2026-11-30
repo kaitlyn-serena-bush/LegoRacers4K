@@ -26,8 +26,9 @@ PAD_A, PAD_B, PAD_X, PAD_Y, PAD_LB, PAD_RB = 0, 1, 2, 3, 9, 10
 AXIS_LEFTX, AXIS_RIGHTX, AXIS_LT, AXIS_RT = 0, 2, 4, 5
 
 # Main menu -> Options -> Player Controls (the screen is open at about 10.5 s).
+# (Options: Music, Sound, Language, Player Controls, Credits since CPU OPPONENTS went away.)
 TO_CONTROLS = [(6000, DOWN), (6200, DOWN), (6400, DOWN), (6600, RETURN),
-               (9000, DOWN), (9200, DOWN), (9400, DOWN), (9600, DOWN), (9800, RETURN)]
+               (9000, DOWN), (9200, DOWN), (9400, DOWN), (9800, RETURN)]
 OPEN_AT = 11000
 
 
@@ -106,7 +107,7 @@ def case_trigger_released_is_not_held(args):
 
 
 def case_triggers_bind_as_triggers(args):
-    """Pulling RT binds RT (not A, which RT also presses in races); LT binds LT."""
+    """Pulling RT binds RT (not A); LT binds LT."""
     k1, t = row_keys(OPEN_AT, 2)
     keys = TO_CONTROLS + k1
     # accelerate: RT on pad 1, then brake (one row down): LT on pad 1
