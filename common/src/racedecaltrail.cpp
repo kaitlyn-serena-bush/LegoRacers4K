@@ -1,4 +1,5 @@
 #include "core/gol.h"
+#include "decalgeometry.h"
 #include "decomp.h"
 #include "gdbmodelindexarray.h"
 #include "gdbvertexarray.h"
@@ -6,9 +7,7 @@
 #include "golcollidableentity.h"
 #include "golmaterial.h"
 #include "golmodelbase.h"
-#include "race/racedecalmanager.h"
 #include "render/golrenderdevice.h"
-#include "util/decalgeometry.h"
 
 #include <float.h>
 
@@ -17,59 +16,106 @@ DECOMP_SIZE_ASSERT(DecalGeometry::FloatBits, 0x04)
 DECOMP_SIZE_ASSERT(DecalGeometry::ProjectedCoordinates, 0x08)
 DECOMP_SIZE_ASSERT(DecalGeometry::ProjectedVertex, 0x20)
 
-// GLOBAL: LEGORACERS 0x004c47a8
-GolVec3 g_decalQueryPoints[5];
+// Explicit zero initializers keep these in declaration order in .bss, as in both originals. The four
+// g_unk floats are unreferenced. GolDP links this object too (its code is dropped there, the data stays).
 
+// GLOBAL: GOLDP 0x10065158
 // GLOBAL: LEGORACERS 0x004c3de8
-LegoFloat g_decalUAxisX;
+LegoFloat g_decalUAxisX = 0.0f;
 
+// GLOBAL: GOLDP 0x1006515c
 // GLOBAL: LEGORACERS 0x004c3dec
-LegoFloat g_decalVAxisX;
+LegoFloat g_decalVAxisX = 0.0f;
 
+// GLOBAL: GOLDP 0x10065160
+// GLOBAL: LEGORACERS 0x004c3df0
+LegoFloat g_unk0x004c3df0 = 0.0f;
+
+// GLOBAL: GOLDP 0x10065164
 // GLOBAL: LEGORACERS 0x004c3df4
-LegoFloat g_decalWAxisX;
+LegoFloat g_decalWAxisX = 0.0f;
 
+// GLOBAL: GOLDP 0x10065168
 // GLOBAL: LEGORACERS 0x004c3df8
-LegoFloat g_decalUAxisY;
+LegoFloat g_decalUAxisY = 0.0f;
 
+// GLOBAL: GOLDP 0x1006516c
 // GLOBAL: LEGORACERS 0x004c3dfc
-LegoFloat g_decalVAxisY;
+LegoFloat g_decalVAxisY = 0.0f;
 
+// GLOBAL: GOLDP 0x10065170
+// GLOBAL: LEGORACERS 0x004c3e00
+LegoFloat g_unk0x004c3e00 = 0.0f;
+
+// GLOBAL: GOLDP 0x10065174
 // GLOBAL: LEGORACERS 0x004c3e04
-LegoFloat g_decalWAxisY;
+LegoFloat g_decalWAxisY = 0.0f;
 
+// GLOBAL: GOLDP 0x10065178
 // GLOBAL: LEGORACERS 0x004c3e08
-LegoFloat g_decalUAxisZ;
+LegoFloat g_decalUAxisZ = 0.0f;
 
+// GLOBAL: GOLDP 0x1006517c
 // GLOBAL: LEGORACERS 0x004c3e0c
-LegoFloat g_decalVAxisZ;
+LegoFloat g_decalVAxisZ = 0.0f;
 
+// GLOBAL: GOLDP 0x10065180
+// GLOBAL: LEGORACERS 0x004c3e10
+LegoFloat g_unk0x004c3e10 = 0.0f;
+
+// GLOBAL: GOLDP 0x10065184
 // GLOBAL: LEGORACERS 0x004c3e14
-LegoFloat g_decalWAxisZ;
+LegoFloat g_decalWAxisZ = 0.0f;
 
+// GLOBAL: GOLDP 0x10065188
 // GLOBAL: LEGORACERS 0x004c3e18
-LegoFloat g_decalUOffset;
+LegoFloat g_decalUOffset = 0.0f;
 
+// GLOBAL: GOLDP 0x1006518c
 // GLOBAL: LEGORACERS 0x004c3e1c
-LegoFloat g_decalVOffset;
+LegoFloat g_decalVOffset = 0.0f;
 
+// GLOBAL: GOLDP 0x10065190
+// GLOBAL: LEGORACERS 0x004c3e20
+LegoFloat g_unk0x004c3e20 = 0.0f;
+
+// GLOBAL: GOLDP 0x10065194
 // GLOBAL: LEGORACERS 0x004c3e24
-LegoFloat g_decalWOffset;
+LegoFloat g_decalWOffset = 0.0f;
 
+// GLOBAL: GOLDP 0x10065198
 // GLOBAL: LEGORACERS 0x004c3e28
-DecalGeometry::ProjectedVertex g_decalProjectedVertices[76];
+DecalGeometry::ProjectedVertex g_decalProjectedVertices[76] = {0};
 
+// GLOBAL: GOLDP 0x10065b18
+// GLOBAL: LEGORACERS 0x004c47a8
+GolVec3 g_decalQueryPoints[5] = {0};
+
+// The two 0.001f constants are unreferenced in both originals.
+
+// GLOBAL: GOLDP 0x10057650
 // GLOBAL: LEGORACERS 0x004af90c
-const LegoFloat g_decalGeometryMaxFloat = FLT_MAX;
+extern const LegoFloat g_decalGeometryMaxFloat = FLT_MAX;
 
+// GLOBAL: GOLDP 0x10057654
 // GLOBAL: LEGORACERS 0x004af910
-const LegoFloat g_decalGeometryDefaultDepth = 20.0f;
+extern const LegoFloat g_decalGeometryDefaultDepth = 20.0f;
 
+// GLOBAL: GOLDP 0x10057658
 // GLOBAL: LEGORACERS 0x004af914
-const LegoFloat g_decalGeometryDefaultLift = 0.4f;
+extern const LegoFloat g_decalGeometryDefaultLift = 0.4f;
 
+// GLOBAL: GOLDP 0x1005765c
+// GLOBAL: LEGORACERS 0x004af918
+extern const LegoFloat g_unk0x004af918 = 0.001f;
+
+// GLOBAL: GOLDP 0x10057660
+// GLOBAL: LEGORACERS 0x004af91c
+extern const LegoFloat g_unk0x004af91c = 0.001f;
+
+// GLOBAL: GOLDP 0x10057664
 // GLOBAL: LEGORACERS 0x004af920
-const LegoFloat g_decalMaxTextureCoordinate = 0.99000001f;
+extern const LegoFloat g_decalMaxTextureCoordinate = 0.99000001f;
 
 extern LegoFloat g_decalWAxisX;
 extern LegoFloat g_decalWAxisY;

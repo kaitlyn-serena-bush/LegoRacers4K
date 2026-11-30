@@ -5,7 +5,7 @@
 #include "golmath.h"
 #include "golmodelentity.h"
 #include "types.h"
-#include "util/decalgeometry.h"
+#include "decalgeometry.h"
 
 class GolD3DRenderDevice;
 class GolExport;

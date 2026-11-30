@@ -265,6 +265,7 @@ add_library(goldp SHARED
   common/src/goltgafile.cpp
   common/src/gdbmodelindexarray.cpp
   GolDP/src/material/goltexturelist.cpp
+  common/src/racedecaltrail.cpp
   common/src/goltexture.cpp
   common/src/golviewfrustum.cpp
   common/src/gdbvertexarray.cpp
@@ -377,7 +378,7 @@ add_executable(legoracers WIN32
   common/src/goltgafile.cpp
   LEGORacers/src/util/particle.cpp
   LEGORacers/src/model/goltexturelist.cpp
-  LEGORacers/src/race/racedecaltrail.cpp
+  common/src/racedecaltrail.cpp
   common/src/goltexture.cpp
   common/src/golviewfrustum.cpp
   common/src/gdbvertexarray.cpp
