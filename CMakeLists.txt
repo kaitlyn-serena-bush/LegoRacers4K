@@ -38,6 +38,19 @@ if (RACERS_USE_DX6)
   endforeach()
 endif()
 
+# Original SDK libraries that are not in git (not redistributable). In the lr4k container they sit in
+# LegoRacers4K-local/libs (see the README.md there): the DirectX 6.1 SDK DXGUID.LIB, whose .rdata both original
+# binaries contain byte for byte.
+set(RACERS_ORIGINAL_LIBS_DIR "Z:/mycode/LegoRacers4K-local/libs" CACHE PATH "Folder with original SDK libraries kept outside git")
+set(RACERS_HAVE_DX61_DXGUID FALSE)
+if (RACERS_USE_DX6 AND EXISTS "${RACERS_ORIGINAL_LIBS_DIR}/dx61/DXGUID.LIB")
+  set(RACERS_HAVE_DX61_DXGUID TRUE)
+  set_property(TARGET dxguid PROPERTY IMPORTED_LOCATION "${RACERS_ORIGINAL_LIBS_DIR}/dx61/DXGUID.LIB")
+  message(STATUS "DirectX 6.1 DXGUID.LIB: ${RACERS_ORIGINAL_LIBS_DIR}/dx61/DXGUID.LIB")
+else()
+  message(STATUS "DirectX 6.1 DXGUID.LIB not found in RACERS_ORIGINAL_LIBS_DIR; GUIDs will not match")
+endif()
+
 set(MSVC_FOR_DECOMP FALSE)
 if (MSVC)
   # Visual C++ 6.0 -> cl version 12.x
@@ -649,6 +662,10 @@ if(MSVC)
   target_link_options(legoracers PRIVATE "-MAP:$<TARGET_FILE_DIR:legoracers>/$<TARGET_FILE_BASE_NAME:legoracers>.map")
 endif()
 target_compile_definitions(legoracers PRIVATE BUILDING_LEGORACERS)
+if (RACERS_HAVE_DX61_DXGUID)
+  # The original takes its GUIDs from dxguid.lib and strmiids.lib, not from an INITGUID object.
+  set_source_files_properties(LEGORacers/src/app/guids.cpp PROPERTIES HEADER_FILE_ONLY TRUE)
+endif()
 target_compile_definitions(legoracers PRIVATE DIRECTINPUT_VERSION=0x500)
 reccmp_add_target(legoracers ID LEGORACERS)
 
@@ -667,6 +684,8 @@ target_link_libraries(legoracers PRIVATE
   dsound
   dinput
   winmm
+  $<$<BOOL:${RACERS_HAVE_DX61_DXGUID}>:dxguid>
+  $<$<BOOL:${RACERS_HAVE_DX61_DXGUID}>:strmiids>
 )
 
 set_property(TARGET legoracers PROPERTY OUTPUT_NAME "LEGORacers")
@@ -856,6 +875,8 @@ if(MSVC_FOR_DECOMP)
     dsound
     dinput
     winmm
+    $<$<BOOL:${RACERS_HAVE_DX61_DXGUID}>:dxguid>
+    $<$<BOOL:${RACERS_HAVE_DX61_DXGUID}>:strmiids>
   )
   set_target_properties(legoracers_nodebug PROPERTIES OUTPUT_NAME "LEGORacers"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/nodebug")
