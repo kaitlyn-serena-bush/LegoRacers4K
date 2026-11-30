@@ -184,7 +184,7 @@ LegoS32 SaveSlot::BuildDirectoryPath(LegoChar* p_buffer)
 		offset++;
 	}
 
-	::itoa(m_index, &p_buffer[offset], 10);
+	::_itoa(m_index, &p_buffer[offset], 10);
 	LegoU32 pathLength = ::strlen(p_buffer);
 	p_buffer[pathLength] = '\\';
 	p_buffer[pathLength + 1] = 0;
