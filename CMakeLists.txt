@@ -266,7 +266,7 @@ add_library(goldp SHARED
   common/src/goltexture.cpp
   common/src/golviewfrustum.cpp
   common/src/gdbvertexarray.cpp
-  GolDP/src/world/golworlddatabase.cpp
+  common/src/golworlddatabase.cpp
   GolDP/src/surface/golattachedsurface.cpp
   common/src/golmath.cpp
   common/src/golstring.cpp
@@ -384,7 +384,7 @@ add_executable(legoracers WIN32
   common/src/goltexture.cpp
   common/src/golviewfrustum.cpp
   common/src/gdbvertexarray.cpp
-  LEGORacers/src/model/golworlddatabase.cpp
+  common/src/golworlddatabase.cpp
   LEGORacers/src/app/golapp.cpp
   LEGORacers/src/app/win32golapp.cpp
   LEGORacers/src/audio/soundnode.cpp
