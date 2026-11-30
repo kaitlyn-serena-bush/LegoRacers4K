@@ -30,3 +30,7 @@ void GolExit()
 
 // DllMain (0x100502e3) is not defined here: the original links the default DllMain of
 // LIBCMT (dllmain.obj, built /O1), which is why it sits among the CRT functions.
+// (SYNTHETIC, not LIBRARY: it stays a scored function in the report.)
+
+// SYNTHETIC: GOLDP 0x100502e3
+// _DllMain@12

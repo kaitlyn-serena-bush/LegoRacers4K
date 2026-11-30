@@ -476,9 +476,6 @@
 // LIBRARY: GOLDP 0x1005023b
 // __heap_term
 
-// LIBRARY: GOLDP 0x100502e3
-// _DllMain@12
-
 // LIBRARY: GOLDP 0x100502e9
 // __FF_MSGBANNER
 
