@@ -425,6 +425,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/race/raceforcefeedback.cpp
   LEGORacers/src/race/timeracemanager.cpp
   LEGORacers/src/race/powerups/homingprojectile.cpp
+  LEGORacers/src/race/racehudmap.cpp
   LEGORacers/src/race/racehud.cpp
   LEGORacers/src/race/racedialog.cpp
   LEGORacers/src/race/raceinputrouter.cpp

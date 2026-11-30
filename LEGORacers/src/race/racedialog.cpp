@@ -9,6 +9,17 @@ DECOMP_SIZE_ASSERT(RaceDialog, 0x68)
 
 extern LegoFloat g_cosineTable[1024];
 
+// Used by RaceHud::Draw. In the original they come after RaceHud's literals and before
+// g_selectedPulseAmplitude, so they are defined here.
+// GLOBAL: LEGORACERS 0x004b02e4
+extern const LegoFloat g_unk0x004b02e4 = 0.0057142857f;
+
+// GLOBAL: LEGORACERS 0x004b02e8
+extern const LegoFloat g_unk0x004b02e8 = -6.0f;
+
+// GLOBAL: LEGORACERS 0x004b02ec
+extern const LegoFloat g_unk0x004b02ec = -14.0f;
+
 // GLOBAL: LEGORACERS 0x004b02f0
 extern const LegoFloat g_selectedPulseAmplitude = -64.0f;
 
