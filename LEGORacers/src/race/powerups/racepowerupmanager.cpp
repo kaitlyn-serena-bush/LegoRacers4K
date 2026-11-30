@@ -194,6 +194,11 @@ const LegoChar g_turbo3Name[] = "turbo3";
 // GLOBAL: LEGORACERS 0x004c7644
 LegoFloat g_projectileSoundRangeSquared = g_flightSoundMaxDistanceSquared * g_flightSoundMaxDistanceSquared;
 
+// g_projectileSoundRangeSquared's .CRT$XCU initializer-table slot (points to $E11).
+// Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
+// GLOBAL: LEGORACERS 0x004be064
+// $S12
+
 // FUNCTION: LEGORACERS 0x00457990
 RacePowerupManager::RacePowerupManager()
 {

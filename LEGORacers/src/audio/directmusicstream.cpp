@@ -11,6 +11,11 @@ DECOMP_SIZE_ASSERT(DirectMusicStream, 0x44)
 // GLOBAL: LEGORACERS 0x004c47f0
 static GolList<DirectMusicStream, DirectMusicStreamListTraits> g_directMusicStreams;
 
+// CRT entry thunk: jumps to g_directMusicStreams' initializer ($E1).
+// Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
+// SYNTHETIC: LEGORACERS 0x0041a0e0
+// $E2
+
 // GLOBAL: LEGORACERS 0x004c47fc
 static UINT g_directMusicTimerId;
 

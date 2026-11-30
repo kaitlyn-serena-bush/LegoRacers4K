@@ -25,6 +25,11 @@ extern const FloatConstant g_floatConst32(32.0f);
 // GLOBAL: LEGORACERS 0x004c7078
 const LegoFloat g_dequantize32 = 1.0f / g_floatConst32.m_value;
 
+// g_dequantize32's .CRT$XCU initializer-table slot (points to $E11).
+// Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
+// GLOBAL: LEGORACERS 0x004be04c
+// $S12
+
 // GLOBAL: GOLDP 0x10065b64
 // GLOBAL: LEGORACERS 0x004c707c
 const LegoFloat g_dequantize127 = 1.0f / g_floatConst127;

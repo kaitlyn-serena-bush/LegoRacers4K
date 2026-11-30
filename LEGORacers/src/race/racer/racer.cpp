@@ -173,6 +173,16 @@ extern const LegoFloat g_pathMinSegmentLengthSquared;
 // GLOBAL: LEGORACERS 0x004c67a4
 LegoFloat g_statChanceScale = ((1.0f - g_statChanceBase) * 100.0f) * g_statChanceStep;
 
+// CRT entry thunk: jumps to g_statChanceScale's initializer ($E10).
+// Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
+// SYNTHETIC: LEGORACERS 0x00436960
+// $E11
+
+// g_statChanceScale's .CRT$XCU initializer-table slot (points to $E11).
+// Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
+// GLOBAL: LEGORACERS 0x004be028
+// $S12
+
 // FUNCTION: LEGORACERS 0x00436990
 Racer::Racer()
 {

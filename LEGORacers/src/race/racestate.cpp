@@ -72,6 +72,16 @@ const LegoChar* g_racerDatabaseNames[3] = {"drivers", "champs", "chassis"};
 // GLOBAL: LEGORACERS 0x004c67a8
 LegoFloat g_proximitySoundMaxDistanceSquared = g_proximitySoundMaxDistance * g_proximitySoundMaxDistance;
 
+// CRT entry thunk: jumps to g_proximitySoundMaxDistanceSquared's initializer ($E10).
+// Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
+// SYNTHETIC: LEGORACERS 0x0043ae10
+// $E11
+
+// g_proximitySoundMaxDistanceSquared's .CRT$XCU initializer-table slot (points to $E11).
+// Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
+// GLOBAL: LEGORACERS 0x004be02c
+// $S12
+
 // GLOBAL: LEGORACERS 0x004c67ac
 undefined4 g_unk0x004c67ac;
 

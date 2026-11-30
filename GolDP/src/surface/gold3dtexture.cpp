@@ -20,6 +20,11 @@ extern const ColorRGBA g_transparentBlack;
 // GLOBAL: GOLDP 0x100635c0
 static GolImgFile g_uploadImgFile;
 
+// g_uploadImgFile's initializer: constructor, then atexit($E5). Named because stock reccmp pairs
+// $E names in address order, and goltextureimgfiles' $E7 stub comes after it (see that file).
+// SYNTHETIC: GOLDP 0x10015b40
+// $E7
+
 // SYNTHETIC: GOLDP 0x10015b60
 // $E5
 

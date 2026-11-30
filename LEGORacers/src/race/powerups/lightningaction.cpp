@@ -19,6 +19,11 @@ extern const LegoFloat g_lightningRange;
 // GLOBAL: LEGORACERS 0x004c7600
 LegoFloat g_lightningReach = g_lightningRange * 4.0f;
 
+// g_lightningReach's .CRT$XCU initializer-table slot (points to $E11).
+// Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
+// GLOBAL: LEGORACERS 0x004be05c
+// $S12
+
 // GLOBAL: LEGORACERS 0x004b1544
 const LegoFloat g_lightningSourceHeightOffset = 3.0f;
 

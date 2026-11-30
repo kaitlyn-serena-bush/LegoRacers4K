@@ -19,8 +19,16 @@ static const LegoFloat g_gdbPartNormalDivisor = 127.0f;
 // GLOBAL: LEGORACERS 0x004c2858
 static LegoFloat g_gdbPartTexCoordScale = 1.0f / g_gdbPartTexCoordDivisor;
 
+// CRT entry thunk: jumps to g_gdbPartTexCoordScale's initializer ($E1).
+// SYNTHETIC: LEGORACERS 0x00407f80
+// $E2
+
 // GLOBAL: LEGORACERS 0x004c2854
 static LegoFloat g_gdbPartNormalScale = 1.0f / g_gdbPartNormalDivisor;
+
+// g_gdbPartNormalScale's initializer.
+// SYNTHETIC: LEGORACERS 0x00407fc0
+// $E4
 
 // FUNCTION: LEGORACERS 0x00407fe0
 GdbPartVertexPool::GdbPartVertexPool()

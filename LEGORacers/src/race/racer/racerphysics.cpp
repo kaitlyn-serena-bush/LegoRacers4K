@@ -24,8 +24,17 @@ RacerPhysics::RouteCursorInstance RacerPhysics::g_routeProbeCursor;
 // GLOBAL: LEGORACERS 0x004c48e0
 GolMatrix34 RacerPhysics::g_routeProbeOrientation;
 
-// g_routeProbeCursor's atexit destructor is guarded by a compiler-generated flag ($S12, original 0x004c4910).
-// It has no annotation: several objects have their own $S12, so reccmp pairs the name with the wrong one.
+// g_routeProbeCursor's atexit destructor is guarded by this compiler-generated flag. Several objects have
+// their own $S12 (here: .CRT$XCU slots), and stock reccmp pairs $S and $E names in address order, so every
+// earlier LEGORACERS $S12 is named too (drivecontroller, racer, racestate, golbinparser, lightningaction,
+// racepowerupmanager), as are the earlier $E11s for the stub below.
+// GLOBAL: LEGORACERS 0x004c4910
+// $S12
+
+// g_routeProbeCursor's guarded atexit destructor stub (registered by $E13).
+// Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
+// SYNTHETIC: LEGORACERS 0x00429000
+// $E11
 
 // GLOBAL: LEGORACERS 0x004b0430
 extern const LegoFloat g_surfaceSoundMinDistance = 30.0f;

@@ -70,6 +70,16 @@ extern const LegoFloat g_returnPathThrust = 18.0f;
 // GLOBAL: LEGORACERS 0x004c4810
 LegoFloat g_turboThrust = g_fullThrottleThrust * 8.0f;
 
+// CRT entry thunk: jumps to g_turboThrust's initializer ($E10).
+// Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
+// SYNTHETIC: LEGORACERS 0x0041fb20
+// $E11
+
+// g_turboThrust's .CRT$XCU initializer-table slot (points to $E11).
+// Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
+// GLOBAL: LEGORACERS 0x004be01c
+// $S12
+
 // FUNCTION: LEGORACERS 0x0041fb50
 DriveController::DriveController()
 {

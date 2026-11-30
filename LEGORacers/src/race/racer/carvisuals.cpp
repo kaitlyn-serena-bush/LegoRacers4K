@@ -113,6 +113,11 @@ extern LegoU32 g_randomTableIndex;
 // GLOBAL: LEGORACERS 0x004c67f8
 CarShadowRenderState g_carShadowRenderState;
 
+// atexit destructor stub (registered by $E12).
+// Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
+// SYNTHETIC: LEGORACERS 0x0043d570
+// $E11
+
 // GLOBAL: LEGORACERS 0x004bef68
 LegoU32 g_silhouetteClearFlag = 1;
 
