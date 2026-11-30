@@ -1401,7 +1401,11 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 			if (!TestCachedPlanes(entry)) {
 				if (!trackWorld->IntersectSegment(rayStart, rayEnd, collisionContext, hitPoint2, &hitRecord, NULL)) {
 					entryIndex++;
-					goto next3;
+					entry++;
+					hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
+					rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
+					rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
+					continue;
 				}
 
 				entry->m_cachedPlane = CachePlane(eventContext, hitRecord);
@@ -1431,7 +1435,6 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 			entry->m_flags |= WheelProbe::c_flagHit;
 		}
 		entryIndex++;
-	next3:
 		entry++;
 		hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 		rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
