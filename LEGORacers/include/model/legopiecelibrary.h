@@ -115,6 +115,7 @@ public:
 	PieceRecord* FindPieceRecord(LegoS32 p_pieceType, LegoS32 p_variant);
 	PieceRecord* FindPieceRecordByName(LegoChar* p_name) const;
 	LegoS32 GetMaxHighPieceOffset() const { return m_maxHighPieceOffset; }
+	LegoS32 GetMaxLowPieceOffset() const { return m_maxLowPieceOffset; } // [library:config]
 
 private:
 	void DestroyData();

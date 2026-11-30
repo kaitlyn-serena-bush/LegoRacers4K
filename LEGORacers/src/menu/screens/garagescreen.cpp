@@ -1,9 +1,12 @@
 #include "menu/screens/garagescreen.h"
 
+#include "menu/screens/carbuildscreen.h"
+
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreenid.h"
 
+#include <SDL3/SDL_log.h>
 #include <miniwin/miniwinapp.h>
 #include <string.h>
 
@@ -132,6 +135,18 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 
 	if (!RacerPickScreenBase::Initialize(p_context, p_createParams, params)) {
 		return FALSE;
+	}
+
+	// [library:config] LegoRacers4K: a TEST DRIVE from Build Car comes back to Build Car. The racer
+	// driven is player one's racer, which this screen selects again (the save moves records, so
+	// they are not looked up by list and id).
+	if (g_portTestDriveRecord.m_pending) {
+		g_portTestDriveRecord.m_pending = FALSE;
+		if (m_recordCursors[0].GetSelectedRecord()) {
+			SDL_Log("Build menu: back to Build Car after the test drive");
+			m_nextMenuId = c_menuCarBuild;
+			m_navPending = TRUE;
+		}
 	}
 
 	SetupLighting();
@@ -389,9 +404,20 @@ void GarageScreen::Navigate()
 			SaveRecordList::Record* record = modelState->GetSelectedRecord();
 			m_context->m_saveSystem.GetActiveRecord().SetSelectedRecord(0, record);
 			m_context->m_saveSystem.GetActiveRecord().CopyFrom(modelState->GetSelectedRecord());
-			m_context->m_menuStack.Push(m_nextMenuId);
+			// [library:config] LegoRacers4K: the car is built in one screen (Build Car); the
+			// chassis screen before it is skipped.
+			m_context->m_menuStack.Push(m_nextMenuId == c_menuEditCar ? c_menuCarBuild : m_nextMenuId);
 		}
 		break;
+	}
+	case c_menuCarBuild: { // [library:config] back to Build Car after a test drive from it
+		SaveRecordList::Record* record = m_recordCursors[0].GetSelectedRecord();
+		if (record) {
+			m_context->m_saveSystem.GetActiveRecord().SetSelectedRecord(0, record);
+			m_context->m_saveSystem.GetActiveRecord().CopyFrom(record);
+			m_context->m_menuStack.Push(c_menuCarBuild);
+		}
+		return;
 	}
 	case 0x41:
 		m_context->m_menuStack.ResetSize();

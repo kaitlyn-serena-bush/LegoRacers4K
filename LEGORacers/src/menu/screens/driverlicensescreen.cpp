@@ -267,6 +267,7 @@ void DriverLicenseScreen::Navigate()
 
 	switch (m_nextMenuId) {
 	case 0x0f:
+	case 0x0e: // [library:config]
 	case 0x11:
 		m_context->m_menuStack.Push(m_nextMenuId);
 		break;
@@ -290,7 +291,7 @@ void DriverLicenseScreen::OnIconUnfocused(MenuWidget* p_source)
 	}
 	else if (p_source == &m_doneButton) {
 		if (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowNewRacer) {
-			m_nextMenuId = 0x11;
+			m_nextMenuId = 0x0e; // [library:config] Build Car (the chassis screen is skipped)
 		}
 		else {
 			m_nextMenuId = 3;

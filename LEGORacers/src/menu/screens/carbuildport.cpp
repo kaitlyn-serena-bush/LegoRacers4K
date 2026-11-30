@@ -309,9 +309,24 @@ void CarBuildScreen::PortLayoutColumn()
 		return rect;
 	};
 
-	// Tabs.
-	m_portTabRects[0] = R(c_columnCenter - 112, 10, 108, 32);
-	m_portTabRects[1] = R(c_columnCenter + 4, 10, 108, 32);
+	// Tabs: CHASSIS, BRICKS, PAINT.
+	m_portTabRects[c_portTabChassis] = R(c_columnCenter - 160, 10, 104, 32);
+	m_portTabRects[c_portTabBricks] = R(c_columnCenter - 52, 10, 104, 32);
+	m_portTabRects[c_portTabPaint] = R(c_columnCenter + 56, 10, 104, 32);
+
+	// The CHASSIS tab's QUICK BUILD and CLEAR CAR, under its three rows of chassis.
+	m_portQuickRect = R(c_columnCenter - 125, c_gridTop + 3 * (c_cell + c_gap) + 18, 120, 30);
+	m_portClearRect = R(c_columnCenter + 5, c_gridTop + 3 * (c_cell + c_gap) + 18, 120, 30);
+
+	// Under the build window: the name box, TEST DRIVE, NAME & FINISH (widths set when drawn);
+	// BACK (ESC) in the real bottom-left corner.
+	m_portNameRect = R(360, 436, 190, 32);
+	m_portBottomRects[0] = R(560, 436, 120, 32);
+	m_portBottomRects[1] = R(690, 436, 140, 32);
+	m_portBottomRects[2].m_left = -extra + 3;
+	m_portBottomRects[2].m_right = m_portBottomRects[2].m_left + 160;
+	m_portBottomRects[2].m_top = 446;
+	m_portBottomRects[2].m_bottom = 476;
 
 	// HELP, right-aligned with the build window, level with the tabs.
 	m_portHelpRect = R(830 - 120, 10, 120, 32);
@@ -369,6 +384,25 @@ void CarBuildScreen::PortRefreshGrid()
 	}
 	if (m_mode == c_modeBrowse && m_portShapesPieceCount != m_context->m_carBuildModel.GetPlacedPieceCount()) {
 		PortBuildShapes();
+	}
+	if (m_portTab == c_portTabChassis) {
+		// One cell per brick set: its chassis, see-through while locked.
+		if (m_portGridSignature != -2) {
+			m_portGridSignature = -2;
+			CarPartSet* set = &m_context->m_partSet;
+			for (LegoS32 i = 0; i < BrickGrid::c_cells; i++) {
+				LegoPieceLibrary::PieceRecord* piece = NULL;
+				if (i < c_partCategoryCount && i < set->GetEntryCount()) {
+					LegoChar name[9];
+					::strncpy(name, set->GetEntries()[i].GetName(), 8);
+					name[8] = '\0';
+					piece = m_context->m_pieceLibrary.FindPieceRecordByName(name);
+				}
+				m_portGrid.SetCell(i, piece ? piece->m_pieceType : -1, 0, piece && !PortChassisUnlocked(i));
+			}
+		}
+		m_portGrid.SetSpinning(m_portHoverChassis >= 0 ? m_portHoverChassis : m_portChassisCursor);
+		return;
 	}
 	LegoS32 pages = (m_portShapeCount + BrickGrid::c_cells - 1) / BrickGrid::c_cells;
 	if (m_portPage >= pages) {
@@ -447,6 +481,16 @@ void CarBuildScreen::PortStepCell(LegoS32 p_delta)
 // Arrow keys: a step across or a row down/up in the open tab's grid (wrapping).
 void CarBuildScreen::PortStepColumn(LegoS32 p_dx, LegoS32 p_dy)
 {
+	if (m_portTab == c_portTabChassis) {
+		LegoS32 count = m_context->m_partSet.GetEntryCount();
+		count = count < c_partCategoryCount ? count : c_partCategoryCount;
+		if (count > 0) {
+			m_portChassisCursor =
+				(m_portChassisCursor + p_dx + p_dy * BrickGrid::c_columns + 4 * count) % count;
+			m_soundGroupBinding->PlaySoundByIndex(6);
+		}
+		return;
+	}
 	if (m_portTab == c_portTabBricks) {
 		PortStepCell(p_dx + p_dy * BrickGrid::c_columns);
 		return;
@@ -461,8 +505,9 @@ void CarBuildScreen::PortSetTab(LegoS32 p_tab)
 	}
 	m_portTab = p_tab;
 	PortClearPaintPreview();
-	LegoBool32 paint = p_tab == c_portTabPaint;
-	m_partPlacement.SetPieceHidden(paint);
+	m_portGridSignature = -1;
+	m_portHoverChassis = -1;
+	m_partPlacement.SetPieceHidden(p_tab != c_portTabBricks); // only BRICKS holds a brick
 	m_soundGroupBinding->PlaySoundByIndex(6);
 }
 
@@ -594,10 +639,14 @@ void CarBuildScreen::PortUpdateHover(LegoS32 p_x, LegoS32 p_y)
 	m_portHoverSwatch = -1;
 	m_portHoverPage = -1;
 	m_portHelpHover = Inside(m_portHelpRect, p_x, p_y);
-	for (LegoS32 i = 0; i < 2; i++) {
+	for (LegoS32 i = 0; i < c_portTabCount; i++) {
 		if (Inside(m_portTabRects[i], p_x, p_y)) {
 			m_portHoverTab = i;
 		}
+	}
+	PortUpdateHostHover(p_x, p_y);
+	if (m_portTab == c_portTabChassis) {
+		return;
 	}
 	if (m_portTab == c_portTabBricks) {
 		for (LegoS32 i = 0; i < BrickGrid::c_cells; i++) {
@@ -651,6 +700,9 @@ LegoBool32 CarBuildScreen::PortClickColumn(LegoS32 p_x, LegoS32 p_y)
 		PortSetHelp(TRUE);
 		return TRUE;
 	}
+	if (PortClickHost(p_x, p_y)) {
+		return TRUE;
+	}
 	if (m_portHoverTab >= 0) {
 		PortSetTab(m_portHoverTab);
 		return TRUE;
@@ -669,10 +721,13 @@ LegoBool32 CarBuildScreen::PortClickColumn(LegoS32 p_x, LegoS32 p_y)
 		PortSetPaintColor(m_portHoverSwatch);
 		return TRUE;
 	}
-	if (m_portTab == c_portTabPaint) {
+	if (m_portTab != c_portTabBricks) {
 		// Clicks anywhere in the column's area are its own.
-		LegoS32 left = m_portTabRects[0].m_left;
-		LegoS32 right = m_portTabRects[1].m_right;
+		LegoS32 left = m_portTabRects[c_portTabChassis].m_left;
+		LegoS32 right = m_portTabRects[c_portTabPaint].m_right;
+		if (m_portTab == c_portTabChassis) {
+			return p_x >= left && p_x < right && p_y < m_portQuickRect.m_bottom;
+		}
 		return p_x >= left && p_x < right && p_y < m_portSwatchRects[c_portColors - 1].m_bottom;
 	}
 	return Inside(m_portGridRect, p_x, p_y);
@@ -712,8 +767,8 @@ void CarBuildScreen::PortDrawColumn()
 	};
 
 	// Tabs.
-	static const LegoChar* const c_tabNames[2] = {"BRICKS", "PAINT"};
-	for (LegoS32 i = 0; i < 2; i++) {
+	static const LegoChar* const c_tabNames[c_portTabCount] = {"BRICKS", "PAINT", "CHASSIS"};
+	for (LegoS32 i = 0; i < c_portTabCount; i++) {
 		const Rect& rect = m_portTabRects[i];
 		LegoBool32 on = m_portTab == i;
 		LegoBool32 bright = on || m_portHoverTab == i;
@@ -731,8 +786,10 @@ void CarBuildScreen::PortDrawColumn()
 			Frame(chip, 1.0f, 0xff000000);
 			center -= static_cast<LegoS32>(10 * s);
 		}
-		text(c_tabNames[i], center, middle, 19.0f, bright ? c_white : c_grey);
+		text(c_tabNames[i], center, middle, 17.0f, bright ? c_white : c_grey);
 	}
+
+	PortDrawHost(font); // [library:config] name box, TEST DRIVE, NAME & FINISH, BACK (ESC)
 
 	// HELP: a word, grey, white under the mouse, with its key in a cap like the help sheet's (the
 	// font has no brackets), right-aligned with the build window.
@@ -768,6 +825,36 @@ void CarBuildScreen::PortDrawColumn()
 			LegoBool32 bright = on || m_portHoverSwatch == i;
 			Fill(rect, swatchColor(i));
 			Frame(rect, on ? 3.5f * s : (bright ? 2.0f * s : 1.2f * s), bright ? c_white : c_grey);
+		}
+		return;
+	}
+
+	if (m_portTab == c_portTabChassis) {
+		for (LegoS32 i = 0; i < c_partCategoryCount && i < BrickGrid::c_cells; i++) {
+			const Rect& rect = m_portCellRects[i];
+			LegoBool32 unlocked = PortChassisUnlocked(i);
+			LegoBool32 on = unlocked && i == PortCurrentSet();
+			LegoBool32 lit = i == m_portHoverChassis || i == m_portChassisCursor;
+			Fill(rect, on ? c_cellLitFill : (unlocked ? c_cellFill : c_emptyFill));
+			Frame(rect, on ? 3.0f * s : (lit ? 2.0f * s : 1.2f * s), on || lit ? c_white : (unlocked ? c_grey : 0x409a9a9a));
+		}
+		m_portGrid.Draw();
+		LegoS32 middleX = (m_portCellRects[0].m_left + m_portCellRects[BrickGrid::c_columns - 1].m_right) >> 1;
+		LegoS32 captionY = m_portCellRects[2 * BrickGrid::c_columns].m_bottom + static_cast<LegoS32>(16.0f * s);
+		if (m_portHoverChassis >= 0 && !PortChassisUnlocked(m_portHoverChassis)) {
+			text("WIN RACES TO UNLOCK", middleX, captionY, 13.0f, c_grey);
+		}
+		static const LegoChar* const c_carTools[2] = {"QUICK BUILD", "CLEAR CAR"};
+		const Rect* toolRects[2] = {&m_portQuickRect, &m_portClearRect};
+		for (LegoS32 i = 0; i < 2; i++) {
+			const Rect& r = *toolRects[i];
+			text(c_carTools[i], (r.m_left + r.m_right) >> 1, (r.m_top + r.m_bottom) >> 1, 17.0f,
+				 m_portHoverCarTool == i ? c_white : c_grey);
+		}
+		if (m_portNoticeMs > 0) {
+			LegoS32 y = m_portQuickRect.m_bottom + static_cast<LegoS32>(22.0f * s);
+			text("CTRL + Z BRINGS", middleX, y, 13.0f, c_white);
+			text("YOUR BRICKS BACK", middleX, y + static_cast<LegoS32>(18.0f * s), 13.0f, c_white);
 		}
 		return;
 	}
@@ -836,31 +923,33 @@ const HelpRow c_helpMouse[] = {
 	{"SHIFT + DRAG", "TURN THE CAMERA"},
 	{"CLICK_A_BRICK", "PICK IT FROM THE GRID"},
 	{"PAINT_TAB + CLICK", "PAINT A BRICK"},
+	{"CHASSIS_TAB + CLICK", "CHANGE THE CHASSIS"},
+	{"CLICK_THE_NAME_BOX", "TYPE THE NAME"},
 	{"CLICK_HELP", "THIS SHEET"},
 };
 const HelpRow c_helpKeys[] = {
 	{"W A S D", "MOVE THE BRICK"},
 	{"ARROW_KEYS", "PICK IN THE GRID"},
 	{"Q / E", "TURN THE BRICK"},
-	{"SPACE OR ENTER", "PLACE OR PAINT"},
-	{"CTRL + Z", "UNDO"},
+	{"SPACE OR ENTER", "PLACE, PAINT OR PICK"},
+	{"CTRL + Z", "UNDO, CHASSIS TOO"},
 	{"CTRL + Y", "REDO"},
 	{"TAB / SHIFT + TAB", "CHANGE BRICK OR COLOUR"},
-	{"B / P", "BRICKS / PAINT TAB"},
+	{"C / B / P", "CHASSIS / BRICKS / PAINT"},
 	{"F1 OR H", "THIS SHEET"},
 	{"ESC", "BACK"},
 };
 const HelpRow c_helpPad[] = {
 	{"LEFT_STICK OR D-PAD", "MOVE THE BRICK"},
 	{"RIGHT_STICK", "TURN THE CAMERA"},
-	{"A", "PLACE OR PAINT"},
+	{"A", "PLACE, PAINT OR PICK"},
 	{"X", "TURN THE BRICK"},
 	{"B / Y", "UNDO / REDO"},
 	{"LB / RB", "CHANGE BRICK OR COLOUR"},
 	{"LT / RT", "TURN THE GRID PAGE"},
-	{"PRESS_LEFT_STICK", "BRICKS / PAINT TAB"},
+	{"PRESS_LEFT_STICK", "NEXT TAB"},
 	{"PRESS_RIGHT_STICK", "THIS SHEET"},
-	{"BACK OR START", "BACK"},
+	{"START / BACK", "FINISH / BACK"},
 };
 const HelpSection c_helpSections[] = {
 	{"MOUSE", c_helpMouse, sizeof(c_helpMouse) / sizeof(c_helpMouse[0])},
@@ -1039,4 +1128,223 @@ void CarBuildScreen::PortDrawHelp()
 	}
 
 	text("ESC, F1 OR A CLICK CLOSES THIS", X(426), Y(442), 12.0f, c_grey, TRUE, TRUE);
+}
+
+// [library:config] LegoRacers4K: the rest of Build Car (carbuildhost.cpp does the work).
+
+// A word button's text: left-aligned at p_left (or right-aligned at p_right when p_left < 0),
+// vertically centred in p_rect; returns its width.
+namespace
+{
+LegoS32 DrawWord(
+	GolD3DRenderDevice* p_renderer,
+	GolFont* p_font,
+	const LegoChar* p_text,
+	LegoS32 p_x,
+	LegoBool32 p_rightAligned,
+	LegoS32 p_middleY,
+	LegoFloat p_size,
+	LegoU32 p_color,
+	LegoBool32 p_draw
+)
+{
+	if (!p_font) {
+		return 0;
+	}
+	LegoS32 width;
+	LegoS32 height;
+	p_font->MeasureString(p_text, &width, &height);
+	if (height <= 0) {
+		return 0;
+	}
+	LegoFloat scale = p_size / static_cast<LegoFloat>(height);
+	LegoS32 w = static_cast<LegoS32>(static_cast<LegoFloat>(width) * scale);
+	if (p_draw) {
+		LegoS32 x = p_rightAligned ? p_x - w : p_x;
+		LegoS32 y = p_middleY - static_cast<LegoS32>(static_cast<LegoFloat>(height) * scale * 0.5f);
+		p_font->SetColor(p_color);
+		p_renderer->DrawCString(p_text, p_font, x, y, scale, scale, NULL, 0);
+	}
+	return w;
+}
+} // namespace
+
+void CarBuildScreen::PortDrawHost(GolFont* p_font)
+{
+	if (!p_font) {
+		return;
+	}
+	LegoFloat s = m_portScale;
+	const LegoFloat c_size = 17.0f * s;
+
+	// Bottom row, right to left: NAME & FINISH, TEST DRIVE, then the name box takes the rest.
+	static const LegoChar* const c_bottom[2] = {"TEST DRIVE", "NAME & FINISH"};
+	LegoS32 right = m_portBottomRects[1].m_right;
+	LegoS32 gap = static_cast<LegoS32>(16.0f * s);
+	for (LegoS32 i = 1; i >= 0; i--) {
+		Rect& r = m_portBottomRects[i];
+		LegoS32 w = DrawWord(m_renderer, p_font, c_bottom[i], 0, FALSE, 0, c_size, c_white, FALSE);
+		r.m_right = right;
+		r.m_left = right - w;
+		DrawWord(
+			m_renderer,
+			p_font,
+			c_bottom[i],
+			r.m_right,
+			TRUE,
+			(r.m_top + r.m_bottom) >> 1,
+			c_size,
+			m_portHoverBottom == i ? c_white : c_grey,
+			TRUE
+		);
+		right = r.m_left - gap;
+	}
+	m_portNameRect.m_right = right;
+
+	// The name box: white while typing, red while it asks for a name; a caret while typing.
+	const Rect& box = m_portNameRect;
+	Fill(box, c_cellFill);
+	LegoU32 frame = m_portNameFlashMs ? 0xffe03030 : (m_portTyping || m_portHoverName ? c_white : c_grey);
+	Frame(box, (m_portTyping || m_portNameFlashMs ? 2.5f : 1.5f) * s, frame);
+	LegoS32 pad = static_cast<LegoS32>(8.0f * s);
+	LegoS32 middle = (box.m_top + box.m_bottom) >> 1;
+	LegoS32 nameWidth = 0;
+	if (m_portNameLength) {
+		nameWidth = DrawWord(m_renderer, p_font, m_portName, box.m_left + pad, FALSE, middle, c_size, c_white, TRUE);
+	}
+	else if (!m_portTyping) {
+		DrawWord(m_renderer, p_font, "NAME", box.m_left + pad, FALSE, middle, c_size, 0xff6a6e78, TRUE);
+	}
+	if (m_portTyping && m_portCaretMs < 550) {
+		LegoFloat x = static_cast<LegoFloat>(box.m_left + pad + nameWidth) + 2.0f * s;
+		MiniwinStill_Fill(
+			x,
+			static_cast<LegoFloat>(box.m_top) + 7.0f * s,
+			x + 2.0f * s,
+			static_cast<LegoFloat>(box.m_bottom) - 7.0f * s,
+			c_white
+		);
+	}
+
+	// BACK (ESC) in the real bottom-left corner, as on every screen: the menu font has brackets;
+	// without it, BACK with an ESC key cap.
+	Rect& back = m_portBottomRects[2];
+	LegoU32 backColor = m_portHoverBottom == 2 ? c_white : c_grey;
+	LegoS32 backMiddle = (back.m_top + back.m_bottom) >> 1;
+	GolFont* menuFont = m_renderer->FindFontByName("fontmenu");
+	if (menuFont) {
+		LegoS32 w = DrawWord(m_renderer, menuFont, "BACK (ESC)", back.m_left, FALSE, backMiddle, 22.0f, backColor, TRUE);
+		back.m_right = back.m_left + w;
+	}
+	else {
+		LegoS32 w = DrawWord(m_renderer, p_font, "BACK", back.m_left, FALSE, backMiddle, 19.0f, backColor, TRUE);
+		Rect cap;
+		LegoS32 capText = DrawWord(m_renderer, p_font, "ESC", 0, FALSE, 0, 13.0f, c_white, FALSE);
+		cap.m_left = back.m_left + w + 8;
+		cap.m_right = cap.m_left + capText + 10;
+		cap.m_top = backMiddle - 11;
+		cap.m_bottom = backMiddle + 11;
+		Fill(cap, c_cellFill);
+		Frame(cap, 1.5f, backColor);
+		DrawWord(m_renderer, p_font, "ESC", cap.m_left + 5, FALSE, backMiddle, 13.0f, backColor, TRUE);
+		back.m_right = cap.m_right;
+	}
+}
+
+void CarBuildScreen::PortUpdateHostHover(LegoS32 p_x, LegoS32 p_y)
+{
+	m_portHoverBottom = -1;
+	for (LegoS32 i = 0; i < c_portBottomButtons; i++) {
+		if (Inside(m_portBottomRects[i], p_x, p_y)) {
+			m_portHoverBottom = i;
+		}
+	}
+	m_portHoverName = Inside(m_portNameRect, p_x, p_y);
+	m_portHoverCarTool = -1;
+	m_portHoverChassis = -1;
+	if (m_portTab != c_portTabChassis) {
+		return;
+	}
+	if (Inside(m_portQuickRect, p_x, p_y)) {
+		m_portHoverCarTool = 0;
+	}
+	else if (Inside(m_portClearRect, p_x, p_y)) {
+		m_portHoverCarTool = 1;
+	}
+	for (LegoS32 i = 0; i < c_partCategoryCount && i < m_context->m_partSet.GetEntryCount(); i++) {
+		if (Inside(m_portCellRects[i], p_x, p_y)) {
+			m_portHoverChassis = i;
+		}
+	}
+}
+
+// Clicks on the name box, the bottom row and the CHASSIS tab; TRUE when the click was one of them.
+LegoBool32 CarBuildScreen::PortClickHost(LegoS32 p_x, LegoS32 p_y)
+{
+	PortUpdateHostHover(p_x, p_y);
+	if (m_portHoverName) {
+		PortSetTyping(TRUE);
+		return TRUE;
+	}
+	if (m_portTyping) {
+		PortSetTyping(FALSE); // a click anywhere else ends typing
+	}
+	switch (m_portHoverBottom) {
+	case 0:
+		PortExit(c_portExitTestDrive);
+		return TRUE;
+	case 1:
+		PortExit(c_portExitFinish);
+		return TRUE;
+	case 2:
+		PortExit(c_portExitBack);
+		return TRUE;
+	}
+	if (m_portHoverCarTool == 0) {
+		PortQuickBuild();
+		return TRUE;
+	}
+	if (m_portHoverCarTool == 1) {
+		PortClearCar();
+		return TRUE;
+	}
+	if (m_portHoverChassis >= 0) {
+		m_portChassisCursor = m_portHoverChassis;
+		PortPickChassisCell(m_portHoverChassis);
+		return TRUE;
+	}
+	return FALSE;
+}
+
+void CarBuildScreen::PortPickChassisCell(LegoS32 p_cell)
+{
+	if (m_mode != c_modeBrowse) {
+		return;
+	}
+	if (!PortChassisUnlocked(p_cell)) {
+		m_soundGroupBinding->PlaySoundByIndex(18);
+		return;
+	}
+	if (p_cell == PortCurrentSet()) {
+		return;
+	}
+	PortSetChassis(p_cell, TRUE);
+}
+
+// While the name box has the keys: letters arrive as characters (OnChar); Enter, Tab or Esc end
+// typing, and the other keys do nothing else. Mouse clicks go on as usual.
+LegoBool32 CarBuildScreen::PortTypingKey(InputEventQueue::Event* p_event)
+{
+	if (!m_portTyping) {
+		return FALSE;
+	}
+	LegoU32 key = p_event->m_keyCode;
+	if ((key & InputDevice::c_sourceMask) != InputDevice::c_sourceKeyboard) {
+		return FALSE;
+	}
+	LegoU32 low = key & 0xff;
+	if (!p_event->m_isRepeat && (low == 0x01 || low == 0x1c || low == 0x9c || low == 0x0f)) {
+		PortSetTyping(FALSE); // Esc, Enter, keypad Enter, Tab
+	}
+	return TRUE;
 }

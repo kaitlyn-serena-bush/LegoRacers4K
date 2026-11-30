@@ -49,7 +49,12 @@ LegoBool32 BrickGrid::CreateGrid(
 		return FALSE;
 	}
 
+	// Room for the biggest piece of either kind (the CHASSIS tab shows the chassis, which are bigger
+	// than any brick).
 	LegoS32 maxHighPieceOffset = m_library->GetMaxHighPieceOffset();
+	if (maxHighPieceOffset < m_library->GetMaxLowPieceOffset()) {
+		maxHighPieceOffset = m_library->GetMaxLowPieceOffset();
+	}
 	for (LegoS32 i = 0; i < m_slotCount; i++) {
 		GetItemModel(i)->Allocate(m_renderer, 2, 3 * maxHighPieceOffset, maxHighPieceOffset, 100, 5);
 	}

@@ -8,6 +8,7 @@
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/menuscreenid.h"
 #include "menu/portlayout.h"
 #include "racer/drivercosmetics.h"
 #include "save/memorycardsavegame.h"
@@ -351,7 +352,7 @@ void EditDriverScreen::Navigate()
 	switch (m_nextMenuId) {
 	case 0x10:
 		m_context->m_menuStack.Pop();
-		m_context->m_menuStack.Push(0x11); // [library:config] straight on to the car (was the licence, 0x10)
+		m_context->m_menuStack.Push(c_menuCarBuild); // [library:config] straight on to the car (was the licence, 0x10)
 		break;
 
 	case 3:

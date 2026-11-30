@@ -788,3 +788,29 @@ LegoBool32 EditCarScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 	}
 	return result;
 }
+
+// [library:config] LegoRacers4K: Build Car loads and frees the builder's pictures itself now (this
+// screen is skipped).
+void PortLoadBuilderImages(MenuGameContext* p_context, MenuScreenCreateParams* p_createParams)
+{
+	if (g_editCarImageList != NULL) {
+		return;
+	}
+	g_editCarImageList = p_createParams->m_golExport->CreateImageList();
+	if (g_editCarImageList == NULL) {
+		GOL_FATALERROR(c_golErrorOutOfMemory);
+	}
+	g_editCarImageList->LoadImageDefinitions(
+		p_createParams->m_renderer,
+		"Builder",
+		static_cast<LegoBool32>(p_context->m_context->m_useBinaryFiles)
+	);
+}
+
+void PortReleaseBuilderImages(GolExport* p_golExport)
+{
+	if (g_editCarImageList) {
+		p_golExport->DestroyImageList(g_editCarImageList);
+		g_editCarImageList = NULL;
+	}
+}

@@ -5,10 +5,21 @@
 #include "decomp.h"
 #include "golstringtable.h"
 #include "menu/screens/carmodelscreenbase.h"
+#include "menu/screens/saverecordcursor.h"
 #include "menu/widgets/brickgrid.h"
 #include "menu/widgets/menubutton.h"
 #include "menu/widgets/menuhotspotbutton.h"
 #include "model/legopiecelibrary.h"
+
+// [library:config] LegoRacers4K: a save record by its list, save and id (pointers to records do
+// not survive a race).
+struct PortRecordId {
+	LegoBool32 m_pending;
+	LegoU32 m_source;
+	LegoU32 m_saveIndex;
+	LegoU32 m_id;
+};
+extern PortRecordId g_portTestDriveRecord;
 
 // VTABLE: LEGORACERS 0x004b2a38
 // SIZE 0x3c34
@@ -32,7 +43,9 @@ public:
 	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;                       // vtable+0x8c
 	GolString* GetHelpString(undefined4) override;                                                   // vtable+0x98
 	GolFont* GetHelpFont(undefined4) override;                                                       // vtable+0x9c
-	LegoBool32 Draw(Rect*, Rect*) override;                                                          // [library:config]
+	LegoBool32 Draw(Rect*, Rect*) override;
+	void Navigate() override;      // [library:config]
+	void OnChar(undefined4) override; // [library:config]                                                          // [library:config]
 
 	// FUNCTION: LEGORACERS 0x00474be0
 	void GetTooltipLayout(LegoS32*, LegoS32*, LegoS32* p_wrapWidth, LegoS32*) override
@@ -157,6 +170,9 @@ protected:
 	enum {
 		c_portTabBricks = 0,
 		c_portTabPaint = 1,
+		c_portTabChassis = 2, // drawn first (left of BRICKS)
+		c_portTabCount = 3,
+		c_portCarAction = -2, // PortAction::m_paintIndex of a whole-car change (m_portUndoCars)
 		c_portColors = 10,
 		c_portMaxShapes = 200,
 		c_portShapeChoices = 24,
@@ -196,7 +212,7 @@ protected:
 	BrickGrid m_portGrid;
 	Rect m_portGridRect;
 	Rect m_portCellRects[BrickGrid::c_cells];
-	Rect m_portTabRects[2];
+	Rect m_portTabRects[c_portTabCount];
 	Rect m_portSwatchRects[c_portColors];
 	Rect m_portPageRects[2];
 	LegoFloat m_portScale;
@@ -236,6 +252,69 @@ protected:
 	Rect m_portHelpRect;
 	LegoFloat m_portOriginX; // game x of the 852 x 480 layout's left edge
 	LegoFloat m_portOriginY;
+
+	// [library:config] LegoRacers4K: this screen is the whole car (the chassis screen before it is
+	// gone): it loads the racer's car, and the CHASSIS tab, QUICK BUILD, CLEAR CAR, the name box,
+	// TEST DRIVE, NAME & FINISH and BACK (ESC) are here (carbuildhost.cpp).
+	enum {
+		c_portExitNone = 0,
+		c_portExitBack,
+		c_portExitFinish,
+		c_portExitTestDrive,
+		c_portSnapshotMax = 16,
+		c_portNameMax = 14, // as the save record holds
+		c_portBottomButtons = 3 // TEST DRIVE, NAME & FINISH, BACK (ESC)
+	};
+	struct PortSnapshot {
+		LegoU8 m_car[0x202];
+		GolName m_chassis;
+	};
+	void PortPrepareCar(MenuGameContext* p_context, MenuScreenCreateParams* p_createParams);
+	LegoBool32 PortChassisUnlocked(LegoS32 p_set);
+	LegoS32 PortCurrentSet();
+	void PortTakeSnapshot(PortSnapshot* p_snapshot);
+	void PortRestoreSnapshot(const PortSnapshot* p_snapshot);
+	void PortPushCarAction(); // a whole-car change (chassis, quick build, clear) Ctrl+Z can undo
+	LegoBool32 PortUndoCar();
+	LegoBool32 PortRedoCar();
+	void PortSetChassis(LegoS32 p_set, LegoBool32 p_undoable);
+	void PortCarChanged();
+	void PortQuickBuild();
+	void PortClearCar();
+	void PortLoadName();
+	LegoBool32 PortStoreName();
+	void PortApplyNameCheat();
+	void PortSaveRacer();
+	void PortExit(LegoS32 p_exit);
+	void PortSetTyping(LegoBool32 p_typing);
+	void PortDrawHost(GolFont* p_font);
+	LegoBool32 PortClickHost(LegoS32 p_x, LegoS32 p_y);
+	void PortUpdateHostHover(LegoS32 p_x, LegoS32 p_y);
+
+	SaveRecordCursor m_portQuickCursor;
+	PortSnapshot m_portUndoCars[c_portSnapshotMax];
+	LegoS32 m_portUndoCarCount;
+	PortSnapshot m_portRedoCars[c_portSnapshotMax];
+	LegoS32 m_portRedoCarCount;
+	LegoS32 m_portExit;
+	LegoBool32 m_portSavePending;
+	LegoChar m_portName[16];
+	LegoS32 m_portNameLength;
+	LegoBool32 m_portTyping;
+	LegoS32 m_portNameFlashMs;
+	LegoU32 m_portCaretMs;
+	LegoS32 m_portNoticeMs; // "CTRL + Z BRINGS YOUR BRICKS BACK" after a chassis change
+	Rect m_portNameRect;
+	Rect m_portBottomRects[c_portBottomButtons];
+	Rect m_portQuickRect;
+	Rect m_portClearRect;
+	LegoS32 m_portHoverBottom;  // -1 or a c_portBottomButtons index
+	LegoS32 m_portHoverCarTool; // -1, 0 QUICK BUILD, 1 CLEAR CAR
+	LegoS32 m_portHoverName;
+	LegoS32 m_portChassisCursor; // the cell the keys and pads are on in the CHASSIS tab
+	LegoS32 m_portHoverChassis;  // the CHASSIS tab's cell under the mouse (-1: none)
+	LegoBool32 PortTypingKey(InputEventQueue::Event* p_event);
+	void PortPickChassisCell(LegoS32 p_cell);
 
 	MenuHotspotButton m_movePad;  // 0x2b20
 	MenuHotspotButton m_viewPad;  // 0x2d48
