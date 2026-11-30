@@ -1349,7 +1349,6 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		rayStart = &entry->m_rayStart;
 		do {
 			if (entry->m_flags & WheelProbe::c_flagHit) {
-				entryIndex++;
 				goto next2;
 			}
 			{
@@ -1358,11 +1357,10 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 				resource->WorldToLocal(*rayEnd, &position);
 
 				if (!resource->IntersectSegment(&start, &position, collisionContext, &hitPoint, &hitRecord, NULL)) {
-					entryIndex++;
 					entry++;
 					rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
-					hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 					rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
+					hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 					continue;
 				}
 
@@ -1389,13 +1387,12 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 					bestDistance = entry->m_hitDistanceSquared;
 				}
 			}
-			entryIndex++;
 		next2:
 			entry++;
 			rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
-			hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 			rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
-		} while (entryIndex < sizeOfArray(m_axleMidpoints));
+			hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
+		} while (++entryIndex < sizeOfArray(m_axleMidpoints));
 		entryIndex = 0;
 	}
 
@@ -1408,11 +1405,10 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		if (!(entry->m_flags & WheelProbe::c_flagHit)) {
 			if (!TestCachedPlanes(entry)) {
 				if (!trackWorld->IntersectSegment(rayStart, rayEnd, collisionContext, hitPoint2, &hitRecord, NULL)) {
-					entryIndex++;
 					entry++;
+					rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
 					hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 					rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
-					rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
 					continue;
 				}
 
@@ -1442,12 +1438,11 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 
 			entry->m_flags |= WheelProbe::c_flagHit;
 		}
-		entryIndex++;
 		entry++;
+		rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
 		hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 		rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
-		rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
-	} while (entryIndex < sizeOfArray(m_axleMidpoints));
+	} while (++entryIndex < sizeOfArray(m_axleMidpoints));
 
 	if (selectedEntry == NULL) {
 		if (previousContactCount == 0) {
