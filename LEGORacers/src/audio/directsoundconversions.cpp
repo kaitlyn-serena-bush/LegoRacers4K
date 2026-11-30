@@ -42,7 +42,7 @@ LegoS32 ConvertPanToDirectSound(LegoFloat p_pan)
 	return (LegoS32) scaledPan;
 }
 
-// FUNCTION: LEGORACERS 0x004196c0
+// FUNCTION: LEGORACERS 0x004196c0 FOLDED
 GolListLink* GolListLink::InsertBefore(GolListLink* p_link)
 {
 	m_prev = p_link->m_prev;
@@ -52,7 +52,7 @@ GolListLink* GolListLink::InsertBefore(GolListLink* p_link)
 	return p_link;
 }
 
-// Same code as InsertBefore; the linker folds the two (/OPT:ICF).
+// FUNCTION: LEGORACERS 0x004196c0 FOLDED
 GolListLink* GolListLink::InsertAtEnd(GolListLink* p_link)
 {
 	m_prev = p_link->m_prev;

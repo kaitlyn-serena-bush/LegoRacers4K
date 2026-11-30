@@ -8,11 +8,8 @@
 
 #include <string.h>
 
-// GLOBAL: LEGORACERS 0x004c2f10
-GolBmpFile g_textureBmpFile;
-
-// GLOBAL: LEGORACERS 0x004c2930
-GolTgaFile g_textureTgaFile;
+extern GolBmpFile g_textureBmpFile;
+extern GolTgaFile g_textureTgaFile;
 
 // FUNCTION: LEGORACERS 0x004146a0
 void GolTextureList::LoadTextures()
@@ -81,4 +78,14 @@ void GolTextureList::LoadTextures()
 		texture->LoadFromImgFile(*m_renderer, imageFile);
 		imageFile->Destroy();
 	}
+}
+
+// GLOBAL: LEGORACERS 0x004be390
+LegoS32 g_resourceBinaryMode = TRUE;
+
+// FUNCTION: LEGORACERS 0x00414840
+LegoS32 SetResourceBinaryMode(LegoS32 p_binary)
+{
+	g_resourceBinaryMode = p_binary;
+	return p_binary;
 }
