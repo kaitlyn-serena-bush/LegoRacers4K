@@ -145,9 +145,6 @@ extern const LegoFloat g_bodyPointZ = 3.5f;
 // GLOBAL: LEGORACERS 0x004b09ac
 static const LegoFloat g_statChanceStep = 0.0111111114f;
 
-// GLOBAL: LEGORACERS 0x004b09dc
-extern const LegoFloat g_rubberBandScale = 0.050000001f;
-
 extern const LegoFloat g_pathMinSegmentLengthSquared;
 
 // GLOBAL: LEGORACERS 0x004c67a4

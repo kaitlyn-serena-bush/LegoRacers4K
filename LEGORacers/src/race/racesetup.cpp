@@ -26,7 +26,8 @@
 
 DECOMP_SIZE_ASSERT(RaceSetup, 0x1c)
 
-extern const LegoFloat g_rubberBandScale;
+// GLOBAL: LEGORACERS 0x004b09dc
+const LegoFloat g_rubberBandScale = 0.050000001f;
 
 // FUNCTION: LEGORACERS 0x0043a410
 RaceSetup::RaceSetup()
