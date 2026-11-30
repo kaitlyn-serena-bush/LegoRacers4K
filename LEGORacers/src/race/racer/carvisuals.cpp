@@ -24,30 +24,74 @@
 #include <string.h>
 
 extern LegoFloat g_cosineTable[1024];
-extern const LegoFloat g_carShadowScale;
+// GLOBAL: LEGORACERS 0x004b0ac0
+extern const LegoFloat g_hiddenModelDistance = -1.0f;
+
+// GLOBAL: LEGORACERS 0x004b0ae8
+extern const LegoFloat g_landingSoundMinDistance = 30.0f;
+
+// GLOBAL: LEGORACERS 0x004b0aec
+extern const LegoFloat g_landingSoundMaxDistance = 300.0f;
+
+// GLOBAL: LEGORACERS 0x004b0af0
+extern const LegoFloat g_unk0x004b0af0 = 15.0f;
+
+// GLOBAL: LEGORACERS 0x004b0af4
+extern const LegoFloat g_shadowProbeHeight = 6.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b08
+extern const LegoFloat g_wheelParticleVelocityScale = 0.60000002f;
+
+// GLOBAL: LEGORACERS 0x004b0b0c
+extern const LegoFloat g_curseChaseMinSpeed = 0.1f;
+
+// GLOBAL: LEGORACERS 0x004b0b10
+extern const LegoFloat g_curseOrbitRadius = 6.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b14
+extern const LegoFloat g_curseHoverHeight = 9.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b18
+extern const LegoFloat g_unk0x004b0b18 = 0.0099999998f;
+
+// GLOBAL: LEGORACERS 0x004b0b1c
+extern const LegoFloat g_curseShrinkRate = 0.065999999f;
+
+// GLOBAL: LEGORACERS 0x004b0b20
+extern const LegoFloat g_curseMinScale = 0.66600001f;
+
+// GLOBAL: LEGORACERS 0x004b0b24
+extern const LegoFloat g_lookTargetRangeSquared = 40000.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b28
+extern const LegoFloat g_pitchLeanRate = 30.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b2c
+extern const LegoFloat g_rollLeanRate = 100.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b30
+extern const LegoFloat g_pitchLeanDamping = 0.0099999998f;
+
+// GLOBAL: LEGORACERS 0x004b0b34
+extern const LegoFloat g_rollLeanDamping = 0.029999999f;
+
+// GLOBAL: LEGORACERS 0x004b0b38
+extern const LegoFloat g_shadowFadeNearSquared = 2500.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b3c
+extern const LegoFloat g_shadowFadeFarSquared = 10000.0f;
+
+// GLOBAL: LEGORACERS 0x004b0b40
+extern const LegoFloat g_lookAtDotBehind = -0.60000002f;
+
+// GLOBAL: LEGORACERS 0x004b0b44
+extern const LegoFloat g_lookAtDotBeside = -0.2f;
+
+// GLOBAL: LEGORACERS 0x004b0b50
+extern const LegoFloat g_carShadowScale = 1.15f;
+
 extern LegoU16 g_randomTable[1024];
 extern LegoU32 g_randomTableIndex;
-extern const LegoFloat g_landingSoundMaxDistance;
-extern const LegoFloat g_landingSoundMinDistance;
-extern const LegoFloat g_wheelParticleVelocityScale;
-extern const LegoFloat g_curseChaseMinSpeed;
-extern const LegoFloat g_curseOrbitRadius;
-extern const LegoFloat g_curseHoverHeight;
-extern const LegoFloat g_unk0x004b0b18;
-extern const LegoFloat g_curseShrinkRate;
-extern const LegoFloat g_curseMinScale;
-extern const LegoFloat g_hiddenModelDistance;
-extern const LegoFloat g_unk0x004b0af0;
-extern const LegoFloat g_shadowProbeHeight;
-extern const LegoFloat g_lookTargetRangeSquared;
-extern const LegoFloat g_pitchLeanRate;
-extern const LegoFloat g_rollLeanRate;
-extern const LegoFloat g_pitchLeanDamping;
-extern const LegoFloat g_rollLeanDamping;
-extern const LegoFloat g_shadowFadeNearSquared;
-extern const LegoFloat g_shadowFadeFarSquared;
-extern const LegoFloat g_lookAtDotBehind;
-extern const LegoFloat g_lookAtDotBeside;
 
 // Original object: these statics open the carvisuals object (initializers at LEGORACERS 0x43d540-0x43d590).
 

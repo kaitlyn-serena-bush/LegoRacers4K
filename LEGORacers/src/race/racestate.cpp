@@ -42,16 +42,41 @@ extern LegoFloat g_cosineTable[1024];
 
 extern const LegoFloat g_pathMinSegmentLengthSquared;
 
-extern const LegoFloat g_unk0x004b0a1c;
-extern const LegoChar* g_racerDatabaseNames[3];
-extern const LegoFloat g_proximityPitchFloor;
-extern const LegoFloat g_proximityPitchBand;
-extern const LegoFloat g_proximityPitchSpeedRange;
-extern const LegoFloat g_carModelScale;
-extern const LegoFloat g_driverModelScale;
-extern const LegoFloat g_proximitySoundMinDistance;
-extern const LegoFloat g_proximitySoundMaxDistance;
-extern LegoFloat g_proximitySoundMaxDistanceSquared;
+// GLOBAL: LEGORACERS 0x004b0a00
+extern const LegoFloat g_driverModelScale = 250000.0f;
+
+// GLOBAL: LEGORACERS 0x004b0a08
+extern const LegoFloat g_proximityPitchFloor = 0.40000001f;
+
+// GLOBAL: LEGORACERS 0x004b0a0c
+extern const LegoFloat g_proximityPitchBand = 0.1f;
+
+// GLOBAL: LEGORACERS 0x004b0a10
+extern const LegoFloat g_proximityPitchSpeedRange = 0.17f;
+
+// GLOBAL: LEGORACERS 0x004b0a14
+extern const LegoFloat g_carModelScale = 250000.0f;
+
+// GLOBAL: LEGORACERS 0x004b0a18
+extern const LegoFloat g_proximitySoundMinDistance = 30.0f;
+
+// GLOBAL: LEGORACERS 0x004b0a1c
+extern const LegoFloat g_unk0x004b0a1c = 2.0f;
+
+// GLOBAL: LEGORACERS 0x004b0a20
+extern const LegoFloat g_proximitySoundMaxDistance = 200.0f;
+
+// GLOBAL: LEGORACERS 0x004bef3c
+const LegoChar* g_racerDatabaseNames[3] = {"drivers", "champs", "chassis"};
+
+// GLOBAL: LEGORACERS 0x004c67a8
+LegoFloat g_proximitySoundMaxDistanceSquared = g_proximitySoundMaxDistance * g_proximitySoundMaxDistance;
+
+// GLOBAL: LEGORACERS 0x004c67ac
+undefined4 g_unk0x004c67ac;
+
+// GLOBAL: LEGORACERS 0x004c67b0
+RaceState::RacerProgressEntry RaceState::g_racerProgressEntries[RaceState::c_racerProgressEntryCount];
 
 DECOMP_SIZE_ASSERT(RaceRouteRecord, 0x48)
 DECOMP_SIZE_ASSERT(Racer::StandingsDeltaEntry, 0x0c)

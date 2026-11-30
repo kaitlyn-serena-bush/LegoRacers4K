@@ -72,15 +72,6 @@ inline GolVec3 CrossVectors(const GolVec3& p_left, const GolVec3& p_right)
 	return result;
 }
 
-// GLOBAL: LEGORACERS 0x004b02e4
-extern const LegoFloat g_unk0x004b02e4 = 0.0057142857f;
-
-// GLOBAL: LEGORACERS 0x004b02e8
-extern const LegoFloat g_unk0x004b02e8 = -6.0f;
-
-// GLOBAL: LEGORACERS 0x004b02ec
-extern const LegoFloat g_unk0x004b02ec = -14.0f;
-
 // GLOBAL: LEGORACERS 0x004b094c
 extern const LegoFloat g_enginePitchFloor = 0.40000001f;
 
@@ -174,112 +165,10 @@ extern const LegoFloat g_shieldShoveStrength = 200.0f;
 // GLOBAL: LEGORACERS 0x004b09dc
 extern const LegoFloat g_rubberBandScale = 0.050000001f;
 
-// GLOBAL: LEGORACERS 0x004b0a00
-extern const LegoFloat g_driverModelScale = 250000.0f;
-
-// GLOBAL: LEGORACERS 0x004b0a08
-extern const LegoFloat g_proximityPitchFloor = 0.40000001f;
-
-// GLOBAL: LEGORACERS 0x004b0a0c
-extern const LegoFloat g_proximityPitchBand = 0.1f;
-
-// GLOBAL: LEGORACERS 0x004b0a10
-extern const LegoFloat g_proximityPitchSpeedRange = 0.17f;
-
-// GLOBAL: LEGORACERS 0x004b0a14
-extern const LegoFloat g_carModelScale = 250000.0f;
-
-// GLOBAL: LEGORACERS 0x004b0a18
-extern const LegoFloat g_proximitySoundMinDistance = 30.0f;
-
-// GLOBAL: LEGORACERS 0x004b0a1c
-extern const LegoFloat g_unk0x004b0a1c = 2.0f;
-
-// GLOBAL: LEGORACERS 0x004b0a20
-extern const LegoFloat g_proximitySoundMaxDistance = 200.0f;
-
-// GLOBAL: LEGORACERS 0x004b0ac0
-extern const LegoFloat g_hiddenModelDistance = -1.0f;
-
-// GLOBAL: LEGORACERS 0x004b0ae8
-extern const LegoFloat g_landingSoundMinDistance = 30.0f;
-
-// GLOBAL: LEGORACERS 0x004b0aec
-extern const LegoFloat g_landingSoundMaxDistance = 300.0f;
-
-// GLOBAL: LEGORACERS 0x004b0af0
-extern const LegoFloat g_unk0x004b0af0 = 15.0f;
-
-// GLOBAL: LEGORACERS 0x004b0af4
-extern const LegoFloat g_shadowProbeHeight = 6.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b08
-extern const LegoFloat g_wheelParticleVelocityScale = 0.60000002f;
-
-// GLOBAL: LEGORACERS 0x004b0b0c
-extern const LegoFloat g_curseChaseMinSpeed = 0.1f;
-
-// GLOBAL: LEGORACERS 0x004b0b10
-extern const LegoFloat g_curseOrbitRadius = 6.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b14
-extern const LegoFloat g_curseHoverHeight = 9.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b18
-extern const LegoFloat g_unk0x004b0b18 = 0.0099999998f;
-
-// GLOBAL: LEGORACERS 0x004b0b1c
-extern const LegoFloat g_curseShrinkRate = 0.065999999f;
-
-// GLOBAL: LEGORACERS 0x004b0b20
-extern const LegoFloat g_curseMinScale = 0.66600001f;
-
-// GLOBAL: LEGORACERS 0x004b0b24
-extern const LegoFloat g_lookTargetRangeSquared = 40000.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b28
-extern const LegoFloat g_pitchLeanRate = 30.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b2c
-extern const LegoFloat g_rollLeanRate = 100.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b30
-extern const LegoFloat g_pitchLeanDamping = 0.0099999998f;
-
-// GLOBAL: LEGORACERS 0x004b0b34
-extern const LegoFloat g_rollLeanDamping = 0.029999999f;
-
-// GLOBAL: LEGORACERS 0x004b0b38
-extern const LegoFloat g_shadowFadeNearSquared = 2500.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b3c
-extern const LegoFloat g_shadowFadeFarSquared = 10000.0f;
-
-// GLOBAL: LEGORACERS 0x004b0b40
-extern const LegoFloat g_lookAtDotBehind = -0.60000002f;
-
-// GLOBAL: LEGORACERS 0x004b0b44
-extern const LegoFloat g_lookAtDotBeside = -0.2f;
-
-// GLOBAL: LEGORACERS 0x004b0b50
-extern const LegoFloat g_carShadowScale = 1.15f;
-
 extern const LegoFloat g_pathMinSegmentLengthSquared;
 
 // GLOBAL: LEGORACERS 0x004c67a4
 LegoFloat g_statChanceScale = ((1.0f - g_statChanceBase) * 100.0f) * g_statChanceStep;
-
-// GLOBAL: LEGORACERS 0x004c67a8
-LegoFloat g_proximitySoundMaxDistanceSquared = g_proximitySoundMaxDistance * g_proximitySoundMaxDistance;
-
-// GLOBAL: LEGORACERS 0x004c67ac
-undefined4 g_unk0x004c67ac;
-
-// GLOBAL: LEGORACERS 0x004c67b0
-RaceState::RacerProgressEntry RaceState::g_racerProgressEntries[RaceState::c_racerProgressEntryCount];
-
-// GLOBAL: LEGORACERS 0x004bef3c
-const LegoChar* g_racerDatabaseNames[3] = {"drivers", "champs", "chassis"};
 
 // FUNCTION: LEGORACERS 0x00436990
 Racer::Racer()
