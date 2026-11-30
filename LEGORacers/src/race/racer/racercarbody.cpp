@@ -1245,10 +1245,13 @@ void RacerCarBody::UpdateSlideBank(LegoS32 p_elapsedMs)
 // FUNCTION: LEGORACERS 0x004465c0
 void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 {
+	GolVec3 hitPoint;
 	RaceEventRecord* hitRecord;
 	GolVec3 direction;
 	GolVec3 up;
-	LegoU32 entryIndex;
+	LegoU32 entryIndex = 0;
+	LegoU32 axleIndex;
+	GolVec3 collisionNormal;
 
 	LegoU32 flags = m_flags;
 	if (flags & c_flagAtRest) {
@@ -1310,22 +1313,22 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	WheelProbe* probes = m_wheelProbes;
 	m_contactCount = 0;
 	WheelProbe* selectedEntry = NULL;
-	LegoU32 selectedIndex;
+	LegoU32 selectedIndex = 0;
 
 	entry = probes;
-	for (entryIndex = 0; entryIndex < sizeOfArray(m_axleMidpoints); entryIndex++) {
-		GolVec3* sweepCenter = &m_axleMidpoints[entryIndex];
-		probes[entryIndex].m_rayStart.m_x = sweepCenter->m_x;
-		probes[entryIndex].m_rayStart.m_z = sweepCenter->m_z + sweepHeight;
-		probes[entryIndex].m_rayStart.m_y = sweepCenter->m_y;
-		probes[entryIndex].m_rayEnd.m_x = sweepCenter->m_x;
-		probes[entryIndex].m_rayEnd.m_y = sweepCenter->m_y;
-		probes[entryIndex].m_rayEnd.m_z = sweepCenter->m_z - sweepDistance;
+	for (axleIndex = 0; axleIndex < sizeOfArray(m_axleMidpoints); axleIndex++) {
+		GolVec3* sweepCenter = &m_axleMidpoints[axleIndex];
+		probes[axleIndex].m_rayStart.m_x = sweepCenter->m_x;
+		probes[axleIndex].m_rayStart.m_z = sweepCenter->m_z + sweepHeight;
+		probes[axleIndex].m_rayStart.m_y = sweepCenter->m_y;
+		probes[axleIndex].m_rayEnd.m_x = sweepCenter->m_x;
+		probes[axleIndex].m_rayEnd.m_y = sweepCenter->m_y;
+		probes[axleIndex].m_rayEnd.m_z = sweepCenter->m_z - sweepDistance;
 		entry->m_contactForce.m_x = 0.0f;
-		probes[entryIndex].m_flags &= ~(WheelProbe::c_flagContact | WheelProbe::c_flagHit);
+		probes[axleIndex].m_flags &= ~(WheelProbe::c_flagContact | WheelProbe::c_flagHit);
 		entry->m_contactForce.m_y = 0.0f;
 		entry->m_contactForce.m_z = 0.0f;
-		probes[entryIndex].m_hitDistanceSquared = -FLT_MAX;
+		probes[axleIndex].m_hitDistanceSquared = -FLT_MAX;
 		entry++;
 	}
 
@@ -1336,25 +1339,25 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	for (LegoU32 resourceIndex = 1; resourceIndex < m_collisionWorldCount; resourceIndex++) {
 		GolBoundedEntity* resource = m_collisionWorlds[resourceIndex];
 
-		entryIndex = 0;
 		entry = m_wheelProbes;
+		GolVec3* rayStart = &entry->m_rayStart;
 		GolVec3* hitPoint2 = &entry->m_hitPoint;
 		GolVec3* rayEnd = &entry->m_rayEnd;
 		do {
 			if (entry->m_flags & WheelProbe::c_flagHit) {
+				entryIndex++;
 				goto next2;
 			}
 			{
 				GolVec3 start;
-				resource->WorldToLocal(entry->m_rayStart, &start);
+				resource->WorldToLocal(*rayStart, &start);
 				resource->WorldToLocal(*rayEnd, &position);
 
-				GolVec3 hitPoint;
 				if (resource->IntersectSegment(&start, &position, collisionContext, &hitPoint, &hitRecord, NULL)) {
 					entry->m_flags |= WheelProbe::c_flagHit;
 					resource->LocalToWorld(hitPoint, hitPoint2);
 
-					GolVec3 collisionNormal = eventContext->m_normal;
+					collisionNormal = eventContext->m_normal;
 					resource->RotateToWorld(collisionNormal, &entry->m_contactForce);
 
 					if (entryIndex == 0) {
@@ -1375,19 +1378,20 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 					}
 				}
 			}
+			entryIndex++;
 		next2:
 			entry++;
+			rayStart = (GolVec3*)((char*)rayStart + sizeof(WheelProbe));
 			hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 			rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
-			entryIndex++;
 		} while (entryIndex < sizeOfArray(m_axleMidpoints));
+		entryIndex = 0;
 	}
 
 	GolBoundedEntity* trackWorld = m_collisionWorlds[0];
 	entry = m_wheelProbes;
 	GolVec3* rayEnd2 = &entry->m_rayEnd;
 	GolVec3* rayStart2 = &entry->m_rayStart;
-	entryIndex = 0;
 	GolVec3* hitPoint3 = &entry->m_hitPoint;
 	do {
 		if (!(entry->m_flags & WheelProbe::c_flagHit)) {
@@ -1426,9 +1430,9 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 		entryIndex++;
 	next3:
 		entry++;
+		hitPoint3 = (GolVec3*)((char*)hitPoint3 + sizeof(WheelProbe));
 		rayEnd2 = (GolVec3*)((char*)rayEnd2 + sizeof(WheelProbe));
 		rayStart2 = (GolVec3*)((char*)rayStart2 + sizeof(WheelProbe));
-		hitPoint3 = (GolVec3*)((char*)hitPoint3 + sizeof(WheelProbe));
 	} while (entryIndex < sizeOfArray(m_axleMidpoints));
 
 	if (selectedEntry == NULL) {
@@ -1496,13 +1500,15 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	delta.m_y = selectedEntry->m_hitPoint.m_y - selectedCenter->m_y;
 	delta.m_z = selectedEntry->m_hitPoint.m_z - selectedCenter->m_z + m_slideLift;
 
-	GolVec3 newPosition;
-	GolOrientedEntity* physicsEntity = &m_physicsEntity;
-	physicsEntity->GetPosition(&newPosition);
-	newPosition.m_x += delta.m_x;
-	newPosition.m_y += delta.m_y;
-	newPosition.m_z += delta.m_z;
-	physicsEntity->SetPosition(newPosition);
+	{
+		GolVec3 newPosition;
+		GolOrientedEntity* physicsEntity = &m_physicsEntity;
+		physicsEntity->GetPosition(&newPosition);
+		newPosition.m_x += delta.m_x;
+		newPosition.m_y += delta.m_y;
+		newPosition.m_z += delta.m_z;
+		physicsEntity->SetPosition(newPosition);
+	}
 
 	m_frontAxleMid.m_x += delta.m_x;
 	m_frontAxleMid.m_y += delta.m_y;
