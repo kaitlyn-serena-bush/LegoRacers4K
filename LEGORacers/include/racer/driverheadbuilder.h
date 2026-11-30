@@ -16,6 +16,11 @@ class DriverPartCatalog;
 // SIZE 0x50
 class DriverHeadBuilder {
 public:
+	enum {
+		// [library:config] LegoRacers4K: Build Driver's hat grid shows many hats at once (was 7).
+		c_hatModelCount = 40
+	};
+
 	// SIZE 0x18
 	struct LoadParams {
 		GdbPartLibrary* m_partLibrary;    // 0x00
@@ -50,8 +55,8 @@ private:
 	DriverPartCatalog* m_partCatalog;  // 0x08
 	GolExport* m_golExport;            // 0x0c
 	GolWorldDatabase* m_worldDatabase; // 0x10
-	GolModelBase* m_hatModels[7];      // 0x14
-	LegoBool32 m_hatModelUsed[7];      // 0x30
+	GolModelBase* m_hatModels[c_hatModelCount]; // 0x14 [library:config] was 7
+	LegoBool32 m_hatModelUsed[c_hatModelCount]; // 0x30
 	LegoS32 m_resourceIndex;           // 0x4c
 };
 

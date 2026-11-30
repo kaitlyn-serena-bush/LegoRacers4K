@@ -10,11 +10,18 @@
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
 #include "menu/portlayout.h"
+#include "audio/soundgroupbinding.h"
+#include "font/golfont.h"
+#include "input/inputdevice.h"
 #include "racer/drivercosmetics.h"
+#include "render/gold3drenderdevice.h"
 #include "save/memorycardsavegame.h"
 #include "save/saverecordlist.h"
 #include "surface/color.h"
 
+#include <SDL3/SDL_log.h>
+#include <SDL3/SDL_stdinc.h>
+#include <miniwin/miniwinapp.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(EditDriverScreen, 0x4774)
@@ -49,6 +56,15 @@ void EditDriverScreen::Reset()
 	m_cosmeticsDirty = 0;
 	m_pendingAnimTextId = 0;
 	m_savePending = 0;
+	m_portTab = 1; // [library:config] FACE first
+	m_portHoverTab = -1;
+	m_portHoverCell = -1;
+	m_portHoverPage = -1;
+	m_portScale = 1.0f;
+	m_portReady = FALSE;
+	for (LegoS32 i = 0; i < c_portTabs; i++) {
+		m_portChosen[i] = 0;
+	}
 
 	MenuGameScreen::Reset();
 }
@@ -180,6 +196,7 @@ LegoBool32 EditDriverScreen::Initialize(MenuGameContext* p_context, MenuScreenCr
 	LoadCosmetics();
 	PlayNextAnimation();
 	LayoutPort();
+	PortCreateGrids(); // [library:config]
 
 	return TRUE;
 }
@@ -370,10 +387,74 @@ void EditDriverScreen::Navigate()
 }
 
 // FUNCTION: LEGORACERS 0x0047da50
-LegoBool32 EditDriverScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::Event*, undefined4, undefined4)
+LegoBool32 EditDriverScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::Event* p_event, undefined4 p_x, undefined4 p_y)
 {
 	if (m_navPending) {
 		return TRUE;
+	}
+
+	// [library:config] LegoRacers4K: clicks on the tabs and the grid; the arrows (stick, d-pad) move
+	// the pick in the grid, Q / E and the shoulder buttons change tab.
+	if (m_portReady) {
+		LegoU32 key = p_event->m_keyCode;
+		if (key == InputDevice::c_sourceMouse) {
+			if (!p_event->m_isRepeat && PortClick(static_cast<LegoS32>(p_x), static_cast<LegoS32>(p_y))) {
+				return TRUE;
+			}
+		}
+		else {
+			LegoS32 dx = 0;
+			LegoS32 dy = 0;
+			LegoS32 tab = 0;
+			switch (key) {
+			case InputDevice::c_sourceKeyboard | 0xcd:
+			case InputDevice::c_sourceJoystickButton | 0x7:
+			case InputDevice::c_sourceJoystickButton | 0xa:
+			case InputDevice::c_sourceJoystickAxisButton | 0x0:
+				dx = 1;
+				break;
+			case InputDevice::c_sourceKeyboard | 0xcb:
+			case InputDevice::c_sourceJoystickButton | 0x9:
+			case InputDevice::c_sourceJoystickButton | 0xb:
+			case InputDevice::c_sourceJoystickAxisButton | 0x1:
+				dx = -1;
+				break;
+			case InputDevice::c_sourceKeyboard | 0xd0:
+			case InputDevice::c_sourceJoystickButton | 0x8:
+			case InputDevice::c_sourceJoystickAxisButton | 0x2:
+				dy = 1;
+				break;
+			case InputDevice::c_sourceKeyboard | 0xc8:
+			case InputDevice::c_sourceJoystickButton | 0x6:
+			case InputDevice::c_sourceJoystickAxisButton | 0x3:
+				dy = -1;
+				break;
+			case InputDevice::c_sourceKeyboard | 0x10: // Q
+			case InputDevice::c_sourceJoystickButton | 0x4:
+				tab = -1;
+				break;
+			case InputDevice::c_sourceKeyboard | 0x12: // E
+			case InputDevice::c_sourceJoystickButton | 0x5:
+				tab = 1;
+				break;
+			case InputDevice::c_sourceKeyboard | 0x32: // M
+			case InputDevice::c_sourceJoystickButton | 0x2:
+				if (!p_event->m_isRepeat) {
+					OnIconUnfocused(&m_randomButton);
+				}
+				return TRUE;
+			}
+			if (dx || dy) {
+				PortStep(dx, dy);
+				return TRUE;
+			}
+			if (tab) {
+				if (!p_event->m_isRepeat) {
+					PortSetTab((m_portTab + tab + c_portTabs) % c_portTabs);
+				}
+				return TRUE;
+			}
+		}
 	}
 
 	for (LegoS32 i = 0; i < 4; i++) {
@@ -435,17 +516,19 @@ void EditDriverScreen::OnWidgetValueChanged(MenuWidget* p_source)
 void EditDriverScreen::OnIconUnfocused(MenuWidget* p_source)
 {
 	if (p_source == &m_randomButton) {
+		// [library:config] LegoRacers4K: a random part on every tab's grid (the rows are hidden).
 		LegoS32 i;
 		for (i = 0; i < 4; i++) {
 			g_randomTableIndex = (g_randomTableIndex + 1) & 0x3ff;
 			LegoU16 random = g_randomTable[g_randomTableIndex];
-			m_cosmeticCarousels[i].SetSelection(static_cast<LegoS32>(random) % m_cosmeticCarousels[i].GetItemCount());
+			LegoS32 count = m_portGrids[i].GetItemCount();
+			if (count > 0) {
+				m_portChosen[i] = static_cast<LegoS32>(random) % count;
+				m_driverCosmetics.m_components[i] = static_cast<LegoU8>(m_portGrids[i].GetValue(m_portChosen[i]));
+			}
 		}
-
-		m_driverCosmetics.m_components[0] = static_cast<LegoU8>(m_cosmeticCarousels[0].GetSelectedValue());
-		m_driverCosmetics.m_components[1] = static_cast<LegoU8>(m_cosmeticCarousels[1].GetSelectedValue());
-		m_driverCosmetics.m_components[2] = static_cast<LegoU8>(m_cosmeticCarousels[2].GetSelectedValue());
-		m_driverCosmetics.m_components[3] = static_cast<LegoU8>(m_cosmeticCarousels[3].GetSelectedValue());
+		m_portGrids[m_portTab].ShowPage(m_portChosen[m_portTab] / c_portCells);
+		m_cosmeticsDirty = TRUE;
 
 		m_modelSlot.SetCosmetics(&m_driverCosmetics);
 	}
@@ -512,4 +595,383 @@ LegoBool32 EditDriverScreen::Update(undefined4 p_source)
 	}
 
 	return MenuGameScreen::Update(p_source);
+}
+
+// [library:config] LegoRacers4K: Build Driver's part tabs and grids (see editdriverscreen.h). Layout
+// in the 852 x 480 mock-up's units (narrower screens scale it down).
+namespace
+{
+const LegoU32 c_grey = 0xff9a9a9a;
+const LegoU32 c_white = 0xffffffff;
+const LegoU32 c_cellFill = 0x59000028;
+const LegoU32 c_cellLitFill = 0x29ffffff;
+const LegoS32 c_tabTop = 56;
+const LegoS32 c_tabWidth = 104;
+const LegoS32 c_tabGap = 6;
+const LegoS32 c_gridLeft = 24;
+const LegoS32 c_gridTop = 98;
+const LegoS32 c_cell = 66;
+const LegoS32 c_gap = 7;
+const LegoChar* const c_tabNames[4] = {"HAT", "FACE", "BODY", "LEGS"};
+
+LegoBool32 Inside(const Rect& p_rect, LegoS32 p_x, LegoS32 p_y)
+{
+	return p_x >= p_rect.m_left && p_x < p_rect.m_right && p_y >= p_rect.m_top && p_y < p_rect.m_bottom;
+}
+
+void Fill(const Rect& p_rect, LegoU32 p_color)
+{
+	MiniwinStill_Fill(
+		static_cast<LegoFloat>(p_rect.m_left),
+		static_cast<LegoFloat>(p_rect.m_top),
+		static_cast<LegoFloat>(p_rect.m_right),
+		static_cast<LegoFloat>(p_rect.m_bottom),
+		p_color
+	);
+}
+
+void Frame(const Rect& p_rect, LegoFloat p_width, LegoU32 p_color)
+{
+	LegoFloat l = static_cast<LegoFloat>(p_rect.m_left);
+	LegoFloat t = static_cast<LegoFloat>(p_rect.m_top);
+	LegoFloat r = static_cast<LegoFloat>(p_rect.m_right);
+	LegoFloat b = static_cast<LegoFloat>(p_rect.m_bottom);
+	MiniwinStill_Fill(l, t, r, t + p_width, p_color);
+	MiniwinStill_Fill(l, b - p_width, r, b, p_color);
+	MiniwinStill_Fill(l, t + p_width, l + p_width, b - p_width, p_color);
+	MiniwinStill_Fill(r - p_width, t + p_width, r, b - p_width, p_color);
+}
+
+void Arrow(const Rect& p_rect, LegoS32 p_dir, LegoU32 p_color)
+{
+	LegoFloat cx = static_cast<LegoFloat>(p_rect.m_left + p_rect.m_right) * 0.5f;
+	LegoFloat cy = static_cast<LegoFloat>(p_rect.m_top + p_rect.m_bottom) * 0.5f;
+	LegoFloat h = static_cast<LegoFloat>(p_rect.m_bottom - p_rect.m_top) * 0.3f;
+	LegoFloat w = h * 0.85f;
+	const LegoS32 c_steps = 12;
+	for (LegoS32 i = 0; i < c_steps; i++) {
+		LegoFloat f0 = static_cast<LegoFloat>(i) / c_steps;
+		LegoFloat f1 = static_cast<LegoFloat>(i + 1) / c_steps;
+		LegoFloat half = h * (1.0f - (f0 + f1) * 0.5f);
+		LegoFloat x0 = p_dir > 0 ? cx - w + 2.0f * w * f0 : cx + w - 2.0f * w * f1;
+		LegoFloat x1 = p_dir > 0 ? cx - w + 2.0f * w * f1 : cx + w - 2.0f * w * f0;
+		MiniwinStill_Fill(x0, cy - half, x1, cy + half, p_color);
+	}
+}
+} // namespace
+
+void EditDriverScreen::PortLayoutGrids()
+{
+	LegoS32 extra = MiniwinGetWideExtra();
+	LegoS32 left = -extra;
+	LegoFloat s = static_cast<LegoFloat>(640 + 2 * extra) / 852.0f;
+	if (s > 1.0f) {
+		s = 1.0f;
+	}
+	m_portScale = s;
+	LegoFloat top = (480.0f - 480.0f * s) * 0.5f;
+	auto X = [left, s](LegoFloat p_x) { return left + static_cast<LegoS32>(p_x * s + 0.5f); };
+	auto Y = [top, s](LegoFloat p_y) { return static_cast<LegoS32>(top + p_y * s + 0.5f); };
+	auto R = [&](LegoFloat p_l, LegoFloat p_t, LegoFloat p_w, LegoFloat p_h) {
+		Rect rect;
+		rect.m_left = X(p_l);
+		rect.m_top = Y(p_t);
+		rect.m_right = X(p_l + p_w);
+		rect.m_bottom = Y(p_t + p_h);
+		return rect;
+	};
+	for (LegoS32 i = 0; i < c_portTabs; i++) {
+		m_portTabRects[i] = R(static_cast<LegoFloat>(c_gridLeft + i * (c_tabWidth + c_tabGap)), c_tabTop, c_tabWidth, 30);
+	}
+	for (LegoS32 i = 0; i < c_portCells; i++) {
+		LegoS32 column = i % c_portColumns;
+		LegoS32 row = i / c_portColumns;
+		m_portCellRects[i] = R(
+			static_cast<LegoFloat>(c_gridLeft + column * (c_cell + c_gap)),
+			static_cast<LegoFloat>(c_gridTop + row * (c_cell + c_gap)),
+			c_cell,
+			c_cell
+		);
+	}
+	LegoFloat gridWidth = static_cast<LegoFloat>(c_portColumns * c_cell + (c_portColumns - 1) * c_gap);
+	LegoFloat gridBottom = static_cast<LegoFloat>(c_gridTop + c_portRows * c_cell + (c_portRows - 1) * c_gap);
+	LegoFloat middle = c_gridLeft + gridWidth * 0.5f;
+	m_portPageRects[0] = R(middle - 62, gridBottom + 4, 28, 28);
+	m_portPageRects[1] = R(middle + 34, gridBottom + 4, 28, 28);
+
+	// The preview, right-aligned with the screen's right side; the title centred over everything;
+	// MIX under the grid; BUILD CAR (or OK) in the bottom-right corner, opposite BACK (ESC).
+	// The preview keeps its shape and is sized to the layout (it reached BUILD CAR on 4:3 screens).
+	MenuWidget* frame = m_sceneView.GetFrame();
+	Rect frameRect = *frame->GetGlobalRect();
+	Rect viewRect = *m_sceneView.GetGlobalRect();
+	LegoS32 borderW = (frameRect.m_right - frameRect.m_left) - (viewRect.m_right - viewRect.m_left);
+	LegoS32 borderH = (frameRect.m_bottom - frameRect.m_top) - (viewRect.m_bottom - viewRect.m_top);
+	LegoFloat aspect = static_cast<LegoFloat>(viewRect.m_right - viewRect.m_left) /
+					   static_cast<LegoFloat>(viewRect.m_bottom - viewRect.m_top);
+	LegoS32 viewH = Y(392) - Y(62) - borderH;
+	LegoS32 viewW = static_cast<LegoS32>(static_cast<LegoFloat>(viewH) * aspect + 0.5f);
+	Rect newFrame = *frame->GetRect();
+	newFrame.m_right = newFrame.m_left + viewW + borderW;
+	newFrame.m_bottom = newFrame.m_top + viewH + borderH;
+	frame->SetRect(&newFrame);
+	PortLayout::MoveBy(frame, X(830) - newFrame.m_right, Y(62) - newFrame.m_top);
+	Rect sceneRect = *m_sceneView.GetRect();
+	sceneRect.m_right = sceneRect.m_left + viewW;
+	sceneRect.m_bottom = sceneRect.m_top + viewH;
+	m_sceneView.SetRect(&sceneRect);
+	m_sceneView.RefreshViewport();
+	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
+	const Rect* title = m_infoLabel.GetRect();
+	PortLayout::MoveBy(&m_infoLabel, 0, Y(30) - ((title->m_top + title->m_bottom) >> 1));
+	const Rect* mix = m_randomButton.GetRect();
+	PortLayout::MoveTo(&m_randomButton, X(c_gridLeft) - m_randomButton.GetImageWidth(), Y(gridBottom + 24) - ((mix->m_bottom - mix->m_top) >> 1));
+	const Rect* done = m_doneButton.GetRect();
+	LegoS32 doneRight = done->m_left + m_doneButton.GetLabelRect()->m_right;
+	PortLayout::MoveBy(&m_doneButton, X(830) - doneRight, m_backButton.GetRect()->m_bottom - done->m_bottom);
+}
+
+void EditDriverScreen::PortCreateGrids()
+{
+	// The four rows stay (they keep what the original code expects) but are not shown.
+	for (LegoS32 i = 0; i < c_portTabs; i++) {
+		m_cosmeticCarousels[i].ClearFlags(2);
+		m_cosmeticSelectors[i].ClearFlags(2);
+		m_cosmeticSelectors[i].Disable(0);
+	}
+	PortLayoutGrids();
+
+	MenuModelCarousel::CreateParams* binding = static_cast<MenuModelCarousel::CreateParams*>(GetBindingEntry(0xcd));
+	MenuStyleTable::CarouselStyle* style = static_cast<MenuStyleTable::CarouselStyle*>(GetStyleEntry(0x3b));
+	if (!binding || !style) {
+		return;
+	}
+	Rect gridRect;
+	gridRect.m_left = m_portCellRects[0].m_left;
+	gridRect.m_top = m_portCellRects[0].m_top;
+	gridRect.m_right = m_portCellRects[c_portCells - 1].m_right;
+	gridRect.m_bottom = m_portCellRects[c_portCells - 1].m_bottom;
+	Rect slots[c_portCells];
+	for (LegoS32 i = 0; i < c_portCells; i++) {
+		// A little bigger than the cell, so the parts fill it.
+		slots[i] = m_portCellRects[i];
+		LegoS32 grow = (slots[i].m_right - slots[i].m_left) / 10;
+		slots[i].m_left -= grow + gridRect.m_left;
+		slots[i].m_right += grow - gridRect.m_left;
+		slots[i].m_top -= grow + gridRect.m_top;
+		slots[i].m_bottom += grow - gridRect.m_top;
+	}
+	for (LegoS32 t = 0; t < c_portTabs; t++) {
+		MenuRacerCarousel::CreateParams params;
+		::memset(&params, 0, sizeof(params));
+		::memcpy(&params, binding, sizeof(MenuModelCarousel::CreateParams));
+		params.m_flags &= ~1; // no parent: the screen draws it over the cell backgrounds
+		params.m_parent = NULL;
+		params.m_parentId = 0;
+		ApplyWidgetDefaults(&params);
+		params.m_slotCount = c_portCells;
+		params.m_slotRects = slots;
+		params.m_focusedSlot = 0;
+		params.m_viewportIndex = 10 + t;
+		params.m_aspectScale = GetAspectScale();
+		params.m_rect = gridRect;
+		params.m_rect.m_left = 0;
+		params.m_rect.m_right = gridRect.m_right - gridRect.m_left;
+		params.m_context = m_context;
+		params.m_headBuilder = &m_headBuilder;
+		params.m_partType = static_cast<LegoU32>(t);
+		m_portGrids[t].CreateGrid(&params, style, &gridRect);
+		LegoS32 chosen = m_portGrids[t].FindValue(m_driverCosmetics.m_components[t]);
+		m_portChosen[t] = chosen >= 0 ? chosen : 0;
+		SDL_Log("Build driver: %s has %d parts", c_tabNames[t], static_cast<int>(m_portGrids[t].GetItemCount()));
+	}
+	m_portReady = TRUE;
+	m_portTab = -1;
+	PortSetTab(1);
+	m_doneButton.Select(4);
+}
+
+LegoS32 EditDriverScreen::PortPages(LegoS32 p_tab)
+{
+	return (m_portGrids[p_tab].GetItemCount() + c_portCells - 1) / c_portCells;
+}
+
+// Only the open tab's grid holds models (hats share a few models between all their cells).
+void EditDriverScreen::PortSetTab(LegoS32 p_tab)
+{
+	if (p_tab == m_portTab) {
+		return;
+	}
+	m_portTab = p_tab;
+	m_portGrids[p_tab].ShowPage(m_portChosen[p_tab] / c_portCells);
+	if (m_soundGroupBinding) {
+		m_soundGroupBinding->PlaySoundByIndex(6);
+	}
+}
+
+// The part goes on the driver at once (OnWidgetValueChanged for that row).
+void EditDriverScreen::PortPick(LegoS32 p_tab, LegoS32 p_item)
+{
+	PartGrid* grid = &m_portGrids[p_tab];
+	if (p_item < 0 || p_item >= grid->GetItemCount()) {
+		return;
+	}
+	m_portChosen[p_tab] = p_item;
+	LegoU32 value = static_cast<LegoU32>(grid->GetValue(p_item)) & 0xff;
+	m_driverCosmetics.m_components[p_tab] = static_cast<LegoU8>(value);
+	m_cosmeticsDirty = TRUE;
+	switch (p_tab) {
+	case 0:
+		m_modelSlot.SetHat(value);
+		m_pendingAnimTextId = 0x83;
+		break;
+	case 1:
+		m_modelSlot.SetFace(value, 0);
+		m_pendingAnimTextId = 0x83;
+		break;
+	case 2:
+		m_modelSlot.SetTorso(value);
+		m_pendingAnimTextId = 0x84;
+		break;
+	case 3:
+		m_modelSlot.SetLegs(value);
+		m_pendingAnimTextId = 0x85;
+		break;
+	}
+	if (m_soundGroupBinding) {
+		m_soundGroupBinding->PlaySoundByIndex(0x10);
+	}
+}
+
+// Arrows: a step across (wrapping into the next row) or a row up or down; the page follows.
+void EditDriverScreen::PortStep(LegoS32 p_dx, LegoS32 p_dy)
+{
+	PartGrid* grid = &m_portGrids[m_portTab];
+	LegoS32 count = grid->GetItemCount();
+	if (count == 0) {
+		return;
+	}
+	LegoS32 item = m_portChosen[m_portTab] + p_dx + p_dy * c_portColumns;
+	if (item < 0 || item >= count) {
+		item = p_dy ? m_portChosen[m_portTab] : (item + count) % count;
+	}
+	if (item / c_portCells != grid->GetPage()) {
+		grid->ShowPage(item / c_portCells);
+	}
+	PortPick(m_portTab, item);
+}
+
+void EditDriverScreen::PortUpdateHover(LegoS32 p_x, LegoS32 p_y)
+{
+	m_portHoverTab = -1;
+	m_portHoverCell = -1;
+	m_portHoverPage = -1;
+	for (LegoS32 i = 0; i < c_portTabs; i++) {
+		if (Inside(m_portTabRects[i], p_x, p_y)) {
+			m_portHoverTab = i;
+		}
+	}
+	PartGrid* grid = &m_portGrids[m_portTab];
+	for (LegoS32 i = 0; i < c_portCells; i++) {
+		if (Inside(m_portCellRects[i], p_x, p_y) && grid->GetPage() * c_portCells + i < grid->GetItemCount()) {
+			m_portHoverCell = i;
+		}
+	}
+	if (PortPages(m_portTab) > 1) {
+		for (LegoS32 i = 0; i < 2; i++) {
+			if (Inside(m_portPageRects[i], p_x, p_y)) {
+				m_portHoverPage = i;
+			}
+		}
+	}
+}
+
+LegoBool32 EditDriverScreen::PortClick(LegoS32 p_x, LegoS32 p_y)
+{
+	PortUpdateHover(p_x, p_y);
+	if (m_portHoverTab >= 0) {
+		PortSetTab(m_portHoverTab);
+		return TRUE;
+	}
+	PartGrid* grid = &m_portGrids[m_portTab];
+	if (m_portHoverCell >= 0) {
+		PortPick(m_portTab, grid->GetPage() * c_portCells + m_portHoverCell);
+		return TRUE;
+	}
+	if (m_portHoverPage >= 0) {
+		LegoS32 pages = PortPages(m_portTab);
+		grid->ShowPage((grid->GetPage() + (m_portHoverPage ? 1 : pages - 1)) % pages);
+		if (m_soundGroupBinding) {
+			m_soundGroupBinding->PlaySoundByIndex(6);
+		}
+		return TRUE;
+	}
+	return FALSE;
+}
+
+LegoBool32 EditDriverScreen::Draw(Rect* p_arg1, Rect* p_arg2)
+{
+	LegoBool32 result = MenuGameScreen::Draw(p_arg1, p_arg2);
+	if (!m_initialized || !m_portReady) {
+		return result;
+	}
+	if (m_cursor && m_cursor->IsCursorEnabled()) {
+		PortUpdateHover(m_cursor->m_cursorX + m_cursor->m_originX, m_cursor->m_cursorY + m_cursor->m_originY);
+	}
+	LegoFloat s = m_portScale;
+	GolFont* font = m_renderer->FindFontByName("font_ths");
+	auto text = [&](const LegoChar* p_text, LegoS32 p_centerX, LegoS32 p_middleY, LegoFloat p_size, LegoU32 p_color) {
+		if (!font) {
+			return;
+		}
+		LegoS32 width;
+		LegoS32 height;
+		font->MeasureString(p_text, &width, &height);
+		if (height <= 0) {
+			return;
+		}
+		LegoFloat scale = p_size * s / static_cast<LegoFloat>(height);
+		LegoS32 x = p_centerX - static_cast<LegoS32>(static_cast<LegoFloat>(width) * scale * 0.5f);
+		LegoS32 y = p_middleY - static_cast<LegoS32>(static_cast<LegoFloat>(height) * scale * 0.5f);
+		font->SetColor(p_color);
+		m_renderer->DrawCString(p_text, font, x, y, scale, scale, NULL, 0);
+	};
+
+	for (LegoS32 i = 0; i < c_portTabs; i++) {
+		const Rect& rect = m_portTabRects[i];
+		LegoBool32 on = m_portTab == i;
+		LegoBool32 bright = on || m_portHoverTab == i;
+		Fill(rect, on ? 0x24ffffff : c_cellFill);
+		Frame(rect, on ? 2.5f * s : 1.2f * s, on ? c_white : c_grey);
+		text(c_tabNames[i], (rect.m_left + rect.m_right) >> 1, (rect.m_top + rect.m_bottom) >> 1, 17.0f, bright ? c_white : c_grey);
+	}
+
+	PartGrid* grid = &m_portGrids[m_portTab];
+	LegoS32 first = grid->GetPage() * c_portCells;
+	for (LegoS32 i = 0; i < c_portCells; i++) {
+		const Rect& rect = m_portCellRects[i];
+		if (first + i >= grid->GetItemCount()) {
+			continue;
+		}
+		LegoBool32 on = first + i == m_portChosen[m_portTab];
+		LegoBool32 hover = i == m_portHoverCell;
+		Fill(rect, on ? c_cellLitFill : c_cellFill);
+		Frame(rect, on ? 3.0f * s : (hover ? 2.0f * s : 1.2f * s), on || hover ? c_white : c_grey);
+		if (m_portTab == 0 && grid->GetValue(first + i) == 0) {
+			text("NO HAT", (rect.m_left + rect.m_right) >> 1, (rect.m_top + rect.m_bottom) >> 1, 12.0f, on || hover ? c_white : c_grey);
+		}
+	}
+	grid->Draw();
+
+	LegoS32 pages = PortPages(m_portTab);
+	if (pages > 1) {
+		Arrow(m_portPageRects[0], -1, m_portHoverPage == 0 ? c_white : c_grey);
+		Arrow(m_portPageRects[1], 1, m_portHoverPage == 1 ? c_white : c_grey);
+		LegoChar label[16];
+		SDL_snprintf(label, sizeof(label), "%d / %d", static_cast<int>(grid->GetPage() + 1), static_cast<int>(pages));
+		const Rect& a = m_portPageRects[0];
+		const Rect& b = m_portPageRects[1];
+		text(label, (a.m_right + b.m_left) >> 1, (a.m_top + a.m_bottom) >> 1, 15.0f, c_white);
+	}
+	return result;
 }

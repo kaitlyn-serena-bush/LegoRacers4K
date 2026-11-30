@@ -280,7 +280,7 @@ void MenuRacerCarousel::SetSelection(undefined4 p_index)
 
 		if (!m_scrolling) {
 			if (!m_partType) {
-				::memset(m_headBuilder->GetHatModelUsedFlags(), 0, 7 * sizeof(LegoBool32));
+				::memset(m_headBuilder->GetHatModelUsedFlags(), 0, DriverHeadBuilder::c_hatModelCount * sizeof(LegoBool32));
 			}
 
 			for (LegoS32 i = 0; i < m_slotCount; i++) {
@@ -329,7 +329,7 @@ LegoS32 MenuRacerCarousel::ScrollNext()
 	}
 
 	if (!m_partType) {
-		::memset(m_headBuilder->GetHatModelUsedFlags(), 0, 7 * sizeof(LegoBool32));
+		::memset(m_headBuilder->GetHatModelUsedFlags(), 0, DriverHeadBuilder::c_hatModelCount * sizeof(LegoBool32));
 
 		for (LegoS32 i = 0; i < m_slotCount; i++) {
 			m_headBuilder->MarkHatModelUsed(m_items[i].m_model);
@@ -366,7 +366,7 @@ LegoS32 MenuRacerCarousel::ScrollPrevious()
 	}
 
 	if (!m_partType) {
-		::memset(m_headBuilder->GetHatModelUsedFlags(), 0, 7 * sizeof(LegoBool32));
+		::memset(m_headBuilder->GetHatModelUsedFlags(), 0, DriverHeadBuilder::c_hatModelCount * sizeof(LegoBool32));
 
 		for (LegoS32 i = 0; i < m_slotCount; i++) {
 			m_headBuilder->MarkHatModelUsed(m_items[i].m_model);

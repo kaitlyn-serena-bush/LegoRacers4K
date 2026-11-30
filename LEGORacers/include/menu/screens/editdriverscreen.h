@@ -11,6 +11,7 @@
 #include "menu/widgets/menuselector.h"
 #include "menu/widgets/menutextbutton.h"
 #include "menu/widgets/menutextlabel.h"
+#include "menu/widgets/partgrid.h"
 #include "racer/drivercosmetics.h"
 #include "racer/driverheadbuilder.h"
 
@@ -31,6 +32,7 @@ public:
 	void Navigate() override;                                                                        // vtable+0x84
 	LegoBool32 CanNavigate() override;                                                               // vtable+0x88
 	LegoBool32 Initialize(MenuGameContext*, MenuScreenCreateParams*) override;                       // vtable+0x8c
+	LegoBool32 Draw(Rect*, Rect*) override; // [library:config]
 
 	// SYNTHETIC: LEGORACERS 0x0047cf70
 	// EditDriverScreen::`scalar deleting destructor'
@@ -73,6 +75,34 @@ protected:
 	undefined m_unk0x476a[0x476c - 0x476a];   // 0x476a
 	LegoU32 m_nextViewportIndex;              // 0x476c
 	LegoU32 m_savePending;                    // 0x4770
+
+	// [library:config] LegoRacers4K: HAT / FACE / BODY / LEGS tabs, each a click grid of every part
+	// (the four part rows are hidden; see editdriverscreen.cpp).
+	enum {
+		c_portTabs = 4,
+		c_portColumns = 6,
+		c_portRows = 4,
+		c_portCells = c_portColumns * c_portRows
+	};
+	void PortCreateGrids();
+	void PortLayoutGrids();
+	void PortSetTab(LegoS32 p_tab);
+	void PortPick(LegoS32 p_tab, LegoS32 p_item);
+	void PortStep(LegoS32 p_dx, LegoS32 p_dy);
+	void PortUpdateHover(LegoS32 p_x, LegoS32 p_y);
+	LegoBool32 PortClick(LegoS32 p_x, LegoS32 p_y);
+	LegoS32 PortPages(LegoS32 p_tab);
+	PartGrid m_portGrids[c_portTabs];
+	LegoS32 m_portTab;
+	LegoS32 m_portChosen[c_portTabs]; // the item picked on each tab
+	Rect m_portTabRects[c_portTabs];
+	Rect m_portCellRects[c_portCells];
+	Rect m_portPageRects[2];
+	LegoS32 m_portHoverTab;
+	LegoS32 m_portHoverCell;
+	LegoS32 m_portHoverPage;
+	LegoFloat m_portScale;
+	LegoBool32 m_portReady;
 };
 
 #endif // EDITDRIVERSCREEN_H

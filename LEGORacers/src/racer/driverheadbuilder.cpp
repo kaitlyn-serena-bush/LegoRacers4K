@@ -71,7 +71,7 @@ LegoBool32 DriverHeadBuilder::ReleaseResources()
 
 	m_golExport->DestroyWorldDatabase(m_worldDatabase);
 
-	for (LegoS32 i = 0; i < 7; i++) {
+	for (LegoS32 i = 0; i < c_hatModelCount; i++) {
 		if (m_hatModels[i] != NULL) {
 			m_golExport->DestroyModel(m_hatModels[i]);
 		}
@@ -106,7 +106,7 @@ void DriverHeadBuilder::LoadHeadResource(LegoBool32 p_binary)
 // FUNCTION: LEGORACERS 0x00499290
 void DriverHeadBuilder::CreateHatModels()
 {
-	for (LegoS32 i = 0; i < 7; i++) {
+	for (LegoS32 i = 0; i < c_hatModelCount; i++) {
 		m_hatModels[i] = m_golExport->CreateModel();
 		if (m_hatModels[i] == NULL) {
 			GOL_FATALERROR(c_golErrorOutOfMemory);
@@ -121,7 +121,7 @@ void DriverHeadBuilder::CreateHatModels()
 // FUNCTION: LEGORACERS 0x004992f0
 void DriverHeadBuilder::MarkHatModelUsed(GolModelBase* p_model)
 {
-	for (LegoS32 i = 0; i < 7; i++) {
+	for (LegoS32 i = 0; i < c_hatModelCount; i++) {
 		if (m_hatModels[i] == p_model) {
 			m_hatModelUsed[i] = TRUE;
 			return;
@@ -135,7 +135,7 @@ GolModelBase* DriverHeadBuilder::LoadHatModel(LegoS32 p_index)
 	GolName name;
 	m_partCatalog->CopyHatName(p_index, name);
 
-	for (LegoS32 modelIndex = 0; modelIndex < 7; modelIndex++) {
+	for (LegoS32 modelIndex = 0; modelIndex < c_hatModelCount; modelIndex++) {
 		if (m_hatModelUsed[modelIndex] == 0) {
 			m_partLibrary->CopyPartToModel(m_renderer, m_hatModels[modelIndex], name);
 			m_hatModelUsed[modelIndex] = TRUE;
