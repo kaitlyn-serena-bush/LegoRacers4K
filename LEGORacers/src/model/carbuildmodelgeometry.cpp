@@ -32,11 +32,11 @@ DECOMP_SIZE_ASSERT(CarBuildModel::BuildPrimitive, 0x10)
 DECOMP_SIZE_ASSERT(CarBuildModel::BuildPrimitiveBounds, 0x18)
 DECOMP_SIZE_ASSERT(CarBuildModel::VertexUse, 0x04)
 
-// GLOBAL: LEGORACERS 0x004ceba4
-static CarBuildModel::BuildVertex* g_carBuildModelSortVertices;
-
 // GLOBAL: LEGORACERS 0x004c7674
-static CarBuildModel::VertexUse g_carBuildModelVertexUses[CarBuildModel::c_buildVertexCapacity];
+static CarBuildModel::VertexUse g_carBuildModelVertexUses[CarBuildModel::c_buildVertexCapacity] = {0};
+
+// GLOBAL: LEGORACERS 0x004ceba4
+static CarBuildModel::BuildVertex* g_carBuildModelSortVertices = NULL;
 
 // GLOBAL: LEGORACERS 0x004b480c
 static const LegoFloat g_carBuildModelNegativePlaneEpsilon = -0.0049999999f;
