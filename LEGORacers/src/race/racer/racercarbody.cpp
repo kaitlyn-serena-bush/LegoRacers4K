@@ -1249,7 +1249,7 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	RaceEventRecord* hitRecord;
 	GolVec3 direction;
 	GolVec3 up;
-	LegoU32 entryIndex = 0;
+	LegoU32 entryIndex;
 	LegoU32 axleIndex;
 	GolVec3* hitPoint2;
 	GolVec3* rayEnd;
@@ -1343,6 +1343,7 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 	for (LegoU32 resourceIndex = 1; resourceIndex < m_collisionWorldCount; resourceIndex++) {
 		GolBoundedEntity* resource = m_collisionWorlds[resourceIndex];
 
+		entryIndex = 0;
 		entry = m_wheelProbes;
 		hitPoint2 = &entry->m_hitPoint;
 		rayEnd = &entry->m_rayEnd;
@@ -1393,10 +1394,10 @@ void RacerCarBody::UpdateSlideContacts(LegoU32 p_elapsedMs)
 			rayEnd = (GolVec3*)((char*)rayEnd + sizeof(WheelProbe));
 			hitPoint2 = (GolVec3*)((char*)hitPoint2 + sizeof(WheelProbe));
 		} while (++entryIndex < sizeOfArray(m_axleMidpoints));
-		entryIndex = 0;
 	}
 
 	GolBoundedEntity* trackWorld = m_collisionWorlds[0];
+	entryIndex = 0;
 	entry = m_wheelProbes;
 	rayEnd = &entry->m_rayEnd;
 	rayStart = &entry->m_rayStart;
