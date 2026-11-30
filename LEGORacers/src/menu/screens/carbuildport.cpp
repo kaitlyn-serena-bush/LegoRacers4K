@@ -437,6 +437,16 @@ void CarBuildScreen::PortStepCell(LegoS32 p_delta)
 	PortSelectCell(shape % BrickGrid::c_cells);
 }
 
+// Arrow keys: a step across or a row down/up in the open tab's grid (wrapping).
+void CarBuildScreen::PortStepColumn(LegoS32 p_dx, LegoS32 p_dy)
+{
+	if (m_portTab == c_portTabBricks) {
+		PortStepCell(p_dx + p_dy * BrickGrid::c_columns);
+		return;
+	}
+	PortSetPaintColor((m_portPaintColor + p_dx + p_dy * 3 + 2 * c_portColors) % c_portColors);
+}
+
 void CarBuildScreen::PortSetTab(LegoS32 p_tab)
 {
 	if (p_tab == m_portTab) {
@@ -455,6 +465,13 @@ void CarBuildScreen::PortSetPaintColor(LegoS32 p_color)
 	m_portPaintColor = p_color; // the piece follows in PortRefreshGrid
 	m_soundGroupBinding->PlaySoundByIndex(6);
 	PortClearPaintPreview(); // the next hover shows it in the new colour
+}
+
+// The stored colour that paints piece p_index: the chassis (piece 0) is flagged so its own fixed
+// colours take the paint (CarBuildModel::c_paintFixedFlag); wheels are not pieces and keep theirs.
+LegoS32 CarBuildScreen::PortPaintValue(LegoS32 p_index) const
+{
+	return p_index == 0 ? (m_portPaintColor | CarBuildModel::c_paintFixedFlag) : m_portPaintColor;
 }
 
 void CarBuildScreen::PortSetPieceColor(LegoS32 p_index, LegoS32 p_color)
@@ -497,12 +514,13 @@ void CarBuildScreen::PortPaintHovered()
 	if (m_portPreviewIndex < 0 || m_mode != c_modeBrowse) {
 		return;
 	}
-	if (m_portPreviewOld == m_portPaintColor) {
+	LegoS32 value = PortPaintValue(m_portPreviewIndex);
+	if (m_portPreviewOld == value) {
 		m_soundGroupBinding->PlaySoundByIndex(18);
 		return;
 	}
-	PortPushHistory(m_portPreviewIndex, m_portPreviewOld, m_portPaintColor);
-	m_portPreviewOld = m_portPaintColor; // the preview is now the brick's own colour
+	PortPushHistory(m_portPreviewIndex, m_portPreviewOld, value);
+	m_portPreviewOld = value; // the preview is now the brick's own colour
 	m_portRedoCount = 0;
 	m_soundGroupBinding->PlaySoundByIndex(0x16);
 }
@@ -550,15 +568,16 @@ void CarBuildScreen::PortUpdateHover(LegoS32 p_x, LegoS32 p_y)
 		if (pick >= 0) {
 			m_portPreviewIndex = pick;
 			m_portPreviewOld = m_context->m_carBuildModel.GetPieceList().m_entries[pick].m_colorRecordIndex;
-			if (m_portPreviewOld != m_portPaintColor) {
-				PortSetPieceColor(pick, m_portPaintColor);
+			if (m_portPreviewOld != PortPaintValue(pick)) {
+				PortSetPieceColor(pick, PortPaintValue(pick));
 			}
 		}
 	}
 	else if (
-		pick >= 0 && m_context->m_carBuildModel.GetPieceList().m_entries[pick].m_colorRecordIndex != m_portPaintColor
+		pick >= 0 &&
+		m_context->m_carBuildModel.GetPieceList().m_entries[pick].m_colorRecordIndex != PortPaintValue(pick)
 	) {
-		PortSetPieceColor(pick, m_portPaintColor); // the paint colour changed under it
+		PortSetPieceColor(pick, PortPaintValue(pick)); // the paint colour changed under it
 	}
 }
 

@@ -1584,46 +1584,49 @@ LegoS32 CarModelScreenBase::CarPartPlacement::PickPlacedPiece(LegoFloat p_x, Leg
 
 	LegoS32 best = -1;
 	LegoFloat bestDepth = 0.0f;
-	for (LegoS32 i = 1; i < model->GetPlacedPieceCount(); i++) {
-		LegoPieceLibrary::PieceRecord* record;
-		LegoS32 x;
-		LegoS32 y;
-		LegoS32 height;
-		LegoS32 rotation;
-		LegoS32 color;
-		LegoS32 partType;
-		model->GetPieceInfo(i, &record, &x, &y, &height, &rotation, &color, &partType);
-		if (!record) {
-			continue;
-		}
-		LegoS32 width = (rotation & 1) ? record->GetHeight() : record->GetWidth();
-		LegoS32 depth = (rotation & 1) ? record->GetWidth() : record->GetHeight();
-		LegoS32 top = height + record->GetMaxCellValue();
-		GolVec3 corners[8];
-		LegoFloat nearest = 0.0f;
-		{
-			GolVec3 local;
-			local.m_x = static_cast<LegoFloat>(x) + static_cast<LegoFloat>(width) * 0.5f + offsetX;
-			local.m_y = static_cast<LegoFloat>(y) + static_cast<LegoFloat>(depth) * 0.5f + offsetY;
-			local.m_z = static_cast<LegoFloat>(height + top) * 0.5f * g_carBuildModelHeightScale + offsetZ;
-			GolVec3 world;
-			GolVec3 screen;
-			car->LocalToWorld(local, &world);
-			camera->ProjectToScreen(&world, &screen);
-			nearest = screen.m_z;
-		}
-		for (LegoS32 c = 0; c < 8; c++) {
-			GolVec3 local;
-			local.m_x = static_cast<LegoFloat>(x + ((c & 1) ? width : 0)) + offsetX;
-			local.m_y = static_cast<LegoFloat>(y + ((c & 2) ? depth : 0)) + offsetY;
-			local.m_z = static_cast<LegoFloat>((c & 4) ? top : height) * g_carBuildModelHeightScale + offsetZ;
-			GolVec3 world;
-			car->LocalToWorld(local, &world);
-			camera->ProjectToScreen(&world, &corners[c]);
-		}
-		if (InsideHull(corners, 8, p_x, p_y) && (best < 0 || nearest < bestDepth)) {
-			best = i;
-			bestDepth = nearest;
+	// Bricks first; the chassis (piece 0, a big box under them all) only where no brick is.
+	for (LegoS32 pass = 0; pass < 2 && best < 0; pass++) {
+		for (LegoS32 i = pass ? 0 : 1; i < (pass ? 1 : model->GetPlacedPieceCount()); i++) {
+			LegoPieceLibrary::PieceRecord* record;
+			LegoS32 x;
+			LegoS32 y;
+			LegoS32 height;
+			LegoS32 rotation;
+			LegoS32 color;
+			LegoS32 partType;
+			model->GetPieceInfo(i, &record, &x, &y, &height, &rotation, &color, &partType);
+			if (!record) {
+				continue;
+			}
+			LegoS32 width = (rotation & 1) ? record->GetHeight() : record->GetWidth();
+			LegoS32 depth = (rotation & 1) ? record->GetWidth() : record->GetHeight();
+			LegoS32 top = height + record->GetMaxCellValue();
+			GolVec3 corners[8];
+			LegoFloat nearest = 0.0f;
+			{
+				GolVec3 local;
+				local.m_x = static_cast<LegoFloat>(x) + static_cast<LegoFloat>(width) * 0.5f + offsetX;
+				local.m_y = static_cast<LegoFloat>(y) + static_cast<LegoFloat>(depth) * 0.5f + offsetY;
+				local.m_z = static_cast<LegoFloat>(height + top) * 0.5f * g_carBuildModelHeightScale + offsetZ;
+				GolVec3 world;
+				GolVec3 screen;
+				car->LocalToWorld(local, &world);
+				camera->ProjectToScreen(&world, &screen);
+				nearest = screen.m_z;
+			}
+			for (LegoS32 c = 0; c < 8; c++) {
+				GolVec3 local;
+				local.m_x = static_cast<LegoFloat>(x + ((c & 1) ? width : 0)) + offsetX;
+				local.m_y = static_cast<LegoFloat>(y + ((c & 2) ? depth : 0)) + offsetY;
+				local.m_z = static_cast<LegoFloat>((c & 4) ? top : height) * g_carBuildModelHeightScale + offsetZ;
+				GolVec3 world;
+				car->LocalToWorld(local, &world);
+				camera->ProjectToScreen(&world, &corners[c]);
+			}
+			if (InsideHull(corners, 8, p_x, p_y) && (best < 0 || nearest < bestDepth)) {
+				best = i;
+				bestDepth = nearest;
+			}
 		}
 	}
 	return best;

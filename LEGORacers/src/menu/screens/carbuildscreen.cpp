@@ -1079,20 +1079,29 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 		}
 		return TRUE;
 	case c_keyW:
-	case c_keyUp:
 		PortMove(c_carBuildKeyboardUp, p_event->m_isRepeat);
 		return TRUE;
 	case c_keyA:
-	case c_keyLeft:
 		PortMove(c_carBuildKeyboardLeft, p_event->m_isRepeat);
 		return TRUE;
 	case c_keyS:
-	case c_keyDown:
 		PortMove(c_carBuildKeyboardDown, p_event->m_isRepeat);
 		return TRUE;
 	case c_keyD:
-	case c_keyRight:
 		PortMove(c_carBuildKeyboardRight, p_event->m_isRepeat);
+		return TRUE;
+	// Arrow keys pick in the column (Master 11-30): bricks step 1 / a row, paints the same on 3 columns.
+	case c_keyLeft:
+		PortStepColumn(-1, 0);
+		return TRUE;
+	case c_keyRight:
+		PortStepColumn(1, 0);
+		return TRUE;
+	case c_keyUp:
+		PortStepColumn(0, -1);
+		return TRUE;
+	case c_keyDown:
+		PortStepColumn(0, 1);
 		return TRUE;
 	case c_keyQ:
 		if (!p_event->m_isRepeat) {

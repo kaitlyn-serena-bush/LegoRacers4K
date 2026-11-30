@@ -865,6 +865,10 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 	LegoBool32 hasNormalIndex = FALSE;
 	LegoS32 result = m_buildPrimitiveCount;
 
+	// [library:config] LegoRacers4K: a chassis painted in the build menu stores 0x80 | colour: its
+	// plain colour faces (fixed colour materials, not prints) take that colour.
+	LegoBool32 paintFixed = (p_colorRecordIndex & c_paintFixedFlag) != 0;
+	p_colorRecordIndex &= ~c_paintFixedFlag;
 	if (result < c_buildPrimitiveCapacity) {
 		LegoS32 colorMaterialIndex = m_colorTable->GetMaterialIndexForColorRecord(p_colorRecordIndex);
 		LegoFloat xOrigin = static_cast<LegoFloat>(p_x);
@@ -1041,6 +1045,13 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 				}
 				else {
 					primitive->m_materialIndex = static_cast<LegoU16>(colorMaterialIndex);
+				}
+				// [library:config] LegoRacers4K: painted chassis (see above).
+				// The build view's base texture uses the next material (+1); keep that step.
+				if (paintFixed && !hasTextureIndex && materialIndex >= 3 &&
+					m_colorTable->FindColorRecordIndexByMaterialIndex(materialIndex) >= 0) {
+					primitive->m_materialIndex =
+						static_cast<LegoU16>(colorMaterialIndex + (primitive->m_materialIndex - materialIndex));
 				}
 
 				LegoU16* vertexIndex = primitive->m_vertexIndices;

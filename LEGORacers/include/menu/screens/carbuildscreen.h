@@ -169,6 +169,8 @@ protected:
 	void PortRefreshGrid();
 	void PortSelectCell(LegoS32 p_cell);
 	void PortStepCell(LegoS32 p_delta);
+	void PortStepColumn(LegoS32 p_dx, LegoS32 p_dy);
+	LegoS32 PortPaintValue(LegoS32 p_index) const;
 	void PortSetTab(LegoS32 p_tab);
 	void PortSetPaintColor(LegoS32 p_color);
 	void PortUpdateHover(LegoS32 p_x, LegoS32 p_y);
