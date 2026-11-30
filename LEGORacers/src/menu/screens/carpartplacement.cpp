@@ -385,6 +385,7 @@ LegoFloat g_arcCosineTable[1024] = {
 	0.06254073232f, 0.0f,
 };
 
+
 // FUNCTION: LEGORACERS 0x004778f0
 CarModelScreenBase::CarPartPlacement::CarPartPlacement()
 {

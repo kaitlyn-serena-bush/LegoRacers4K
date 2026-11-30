@@ -29,6 +29,7 @@ extern LegoU16 g_randomTable[1024];
 extern LegoU32 g_randomTableIndex;
 extern const LegoFloat g_landingSoundMaxDistance;
 extern const LegoFloat g_landingSoundMinDistance;
+extern const LegoFloat g_wheelParticleVelocityScale;
 extern const LegoFloat g_curseChaseMinSpeed;
 extern const LegoFloat g_curseOrbitRadius;
 extern const LegoFloat g_curseHoverHeight;
@@ -508,15 +509,12 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 			StopSlideSkid();
 		}
 
-		LegoU32* fadeTimer = m_skidFadeTimers;
-		for (LegoU8* skidFlags = m_wheelSkidFlags; skidFlags < m_wheelSkidFlags + sizeOfArray(m_wheelSkidFlags);
-			 skidFlags++, fadeTimer++) {
-			if (*skidFlags & c_wheelSkidFading) {
-				LegoU32 elapsed = *fadeTimer + p_elapsedMs;
-				*fadeTimer = elapsed;
-				if (elapsed > 1000) {
-					*skidFlags &= ~c_wheelSkidFading;
-					*fadeTimer = 0;
+		for (LegoU32 i = 0; i < sizeOfArray(m_wheelSkidFlags); i++) {
+			if (m_wheelSkidFlags[i] & c_wheelSkidFading) {
+				m_skidFadeTimers[i] += p_elapsedMs;
+				if (m_skidFadeTimers[i] > 1000) {
+					m_wheelSkidFlags[i] &= ~c_wheelSkidFading;
+					m_skidFadeTimers[i] = 0;
 				}
 			}
 		}
@@ -536,22 +534,22 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 
 		SoundVector position;
 		GolVec3 velocity = m_racerPhysics->m_velocity;
-		velocity.m_x *= 0.6f;
-		velocity.m_y *= 0.6f;
-		velocity.m_z *= 0.6f;
+		velocity.m_x *= g_wheelParticleVelocityScale;
+		LegoFloat y = velocity.m_y;
+		y *= g_wheelParticleVelocityScale;
+		velocity.m_y = y;
+		LegoFloat z = velocity.m_z;
+		z *= g_wheelParticleVelocityScale;
+		velocity.m_z = z;
 
 		for (LegoS32 particleIndex = 0; particleIndex < 4; particleIndex++) {
 			if (m_wheelParticles[particleIndex]) {
 				static_cast<GolVec3&>(position) = m_racerPhysics->m_wheelProbes[particleIndex].m_wheelPosition;
 				CopyParticleOrientation(m_carEntity, m_wheelParticles[particleIndex]);
 
-				if (m_wheelParticles[particleIndex]->m_particle) {
-					m_wheelParticles[particleIndex]->m_particle->SetPosition(&position);
-				}
+				m_wheelParticles[particleIndex]->SetPosition(&position);
 
-				if (m_wheelParticles[particleIndex]->m_particle) {
-					m_wheelParticles[particleIndex]->m_particle->SetVelocity(&velocity);
-				}
+				m_wheelParticles[particleIndex]->SetVelocity(&velocity);
 			}
 		}
 
@@ -561,12 +559,15 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 
 		if (m_flags & c_flagAirborne) {
 			LegoU32 state = m_racer->m_physics.m_contactCount;
-			if (m_lastGroundedWheelCount < state) {
+			LegoU32 sweepOld0 = m_lastGroundedWheelCount;
+			if (sweepOld0 < state) {
+				LegoU32 diff = state - sweepOld0;
+				if (diff == 0) {
+				}
 				m_flags &= ~c_flagAirborne;
-
 				m_carEntity->GetPosition(&position);
 
-				switch (state - m_lastGroundedWheelCount) {
+				switch (diff) {
 				case 1:
 					m_racer->m_soundSource->PlaySpatialSoundById(
 						0x3f,
@@ -606,7 +607,8 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 		m_lastGroundedWheelCount = m_racer->m_physics.m_contactCount;
 
 		if (m_dustParticle) {
-			if (!m_dustParticle->m_particle || m_dustParticle->m_particle->GetSpawnedCount() >= 10) {
+			LegoBool32 finished = !m_dustParticle->m_particle || m_dustParticle->m_particle->GetSpawnedCount() >= 10;
+			if (finished) {
 				m_particleAnimation->FinishRef(m_dustParticle);
 				m_dustParticle = NULL;
 			}
@@ -621,18 +623,15 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 
 				CopyParticleOrientation(m_carEntity, m_dustParticle);
 
-				if (m_dustParticle->m_particle) {
-					m_dustParticle->m_particle->SetPosition(&position);
-				}
+				m_dustParticle->SetPosition(&position);
 
-				if (m_dustParticle->m_particle) {
-					m_dustParticle->m_particle->SetVelocity(&velocity);
-				}
+				m_dustParticle->SetVelocity(&velocity);
 			}
 		}
 
 		if (m_carSmokeParticle) {
-			if (!m_carSmokeParticle->m_particle || m_carSmokeParticle->m_particle->GetSpawnedCount() >= 4) {
+			LegoBool32 finished = !m_carSmokeParticle->m_particle || m_carSmokeParticle->m_particle->GetSpawnedCount() >= 4;
+			if (finished) {
 				m_particleAnimation->FinishRef(m_carSmokeParticle);
 				m_carSmokeParticle = NULL;
 			}
@@ -645,13 +644,9 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 
 				CopyParticleOrientation(m_carEntity, m_carSmokeParticle);
 
-				if (m_carSmokeParticle->m_particle) {
-					m_carSmokeParticle->m_particle->SetPosition(&position);
-				}
+				m_carSmokeParticle->SetPosition(&position);
 
-				if (m_carSmokeParticle->m_particle) {
-					m_carSmokeParticle->m_particle->SetVelocity(&velocity);
-				}
+				m_carSmokeParticle->SetVelocity(&velocity);
 			}
 		}
 
@@ -659,10 +654,11 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 			position.Clear();
 
 			g_randomTableIndex = (g_randomTableIndex + 1) & c_randomTableMask;
-			LegoBool32 chooseSecond = (g_randomTable[g_randomTableIndex] >> 1) & 1;
 			LegoBool32 found = FALSE;
+			LegoU32 randomByte = static_cast<LegoU8>(g_randomTable[g_randomTableIndex]);
 
 			for (LegoS32 tireIndex = 0; tireIndex < 4; tireIndex++) {
+				LegoBool32 chooseSecond = (randomByte >> 1) & 1;
 				if (m_wheelSkidFlags[tireIndex] & c_wheelSkidActive) {
 					if ((chooseSecond && !found) || (!chooseSecond && found)) {
 						static_cast<GolVec3&>(position) = m_racerPhysics->m_wheelProbes[tireIndex].m_wheelPosition;
@@ -673,13 +669,9 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 
 			CopyParticleOrientation(m_carEntity, m_tireSmokeParticle);
 
-			if (m_tireSmokeParticle->m_particle) {
-				m_tireSmokeParticle->m_particle->SetPosition(&position);
-			}
+			m_tireSmokeParticle->SetPosition(&position);
 
-			if (m_tireSmokeParticle->m_particle) {
-				m_tireSmokeParticle->m_particle->SetVelocity(&velocity);
-			}
+			m_tireSmokeParticle->SetVelocity(&velocity);
 		}
 		m_flags &= ~c_flagShadowVisible;
 	}
@@ -817,17 +809,18 @@ void CarVisuals::UpdateBodyLean(LegoS32 p_elapsedMs)
 		row0 = oldRow0;
 	}
 	else {
+		GolVec3 lean0;
 		LegoFloat value = m_pitchLean;
 		LegoFloat x = value;
 		x *= oldRow2.m_x;
-		oldRow0.m_x = x;
+		lean0.m_x = x;
 		LegoFloat y = oldRow2.m_y;
 		y *= value;
-		oldRow0.m_y = y;
+		lean0.m_y = y;
 		LegoFloat z = oldRow2.m_z;
 		z *= value;
-		oldRow0.m_z = z;
-		GolCameraBase::Add(&targetRow0, &oldRow0, &row0);
+		lean0.m_z = z;
+		GolCameraBase::Add(&targetRow0, &lean0, &row0);
 	}
 
 	GolVec3 row1;
@@ -835,17 +828,18 @@ void CarVisuals::UpdateBodyLean(LegoS32 p_elapsedMs)
 		row1 = oldRow1;
 	}
 	else {
+		GolVec3 lean1;
 		LegoFloat value = m_rollLean;
 		LegoFloat x = value;
 		x *= oldRow2.m_x;
-		oldRow1.m_x = x;
+		lean1.m_x = x;
 		LegoFloat y = oldRow2.m_y;
 		y *= value;
-		oldRow1.m_y = y;
+		lean1.m_y = y;
 		LegoFloat z = oldRow2.m_z;
 		z *= value;
-		oldRow1.m_z = z;
-		GolCameraBase::Add(&targetRow1, &oldRow1, &row1);
+		lean1.m_z = z;
+		GolCameraBase::Add(&targetRow1, &lean1, &row1);
 	}
 
 	m_bodyModelEntity->SetPosition(position);
@@ -1042,6 +1036,20 @@ done:
 	return;
 }
 
+inline LegoFloat DotVectors(const GolVec3& p_left, const GolVec3& p_right)
+{
+	LegoFloat result = p_left.m_z;
+	LegoFloat z = p_right.m_z;
+	result *= z;
+	LegoFloat y = p_left.m_y;
+	LegoFloat rightY = p_right.m_y;
+	y *= rightY;
+	result += y;
+	result += p_left.m_x * p_right.m_x;
+
+	return result;
+}
+
 // FUNCTION: LEGORACERS 0x0043f1e0
 void CarVisuals::UpdateSkidMarks(LegoU32 p_elapsedMs)
 {
@@ -1060,15 +1068,15 @@ void CarVisuals::UpdateSkidMarks(LegoU32 p_elapsedMs)
 					flags |= c_wheelSkidGrounded;
 					m_wheelSkidFlags[i] = flags;
 				}
-				else if (m_racerPhysics->m_wheelProbes[i].m_flags & RacerPhysics::WheelProbe::c_flagContact) {
-					flags &= ~c_wheelSkidGrounded;
-					m_wheelSkidFlags[i] = flags;
-				}
 				else {
-					LegoU32 elapsed = m_wheelAirTimers[i] + p_elapsedMs;
-					m_wheelAirTimers[i] = elapsed;
-					if (elapsed > 150) {
-						m_wheelSkidFlags[i] &= ~c_wheelSkidGrounded;
+					if (!(m_racerPhysics->m_wheelProbes[i].m_flags & RacerPhysics::WheelProbe::c_flagContact)) {
+						m_wheelAirTimers[i] += p_elapsedMs;
+						if (m_wheelAirTimers[i] > 150) {
+							m_wheelSkidFlags[i] &= ~c_wheelSkidGrounded;
+							m_wheelAirTimers[i] = 0;
+						}
+					}
+					else {
 						m_wheelAirTimers[i] = 0;
 					}
 				}
@@ -1100,7 +1108,7 @@ void CarVisuals::UpdateSkidMarks(LegoU32 p_elapsedMs)
 		GolVec3 slipDirection = m_racerPhysics->m_velocityDirection;
 		GolVec3 side;
 		m_carEntity->GetOrientationRow1(&side);
-		LegoFloat dot = GOLVECTOR3_DOT(side, slipDirection);
+		LegoFloat dot = DotVectors(slipDirection, side);
 		if (dot > 0.0f) {
 			m_wheelSkidFlags[0] &= ~c_wheelSkidActive;
 			m_wheelSkidFlags[2] &= ~c_wheelSkidActive;
@@ -1160,19 +1168,6 @@ void CarVisuals::UpdateSkidMarks(LegoU32 p_elapsedMs)
 			itemSlot++;
 		} while (i < sizeOfArray(m_skidMarks));
 	}
-}
-
-inline LegoFloat DotVectors(const GolVec3& p_left, const GolVec3& p_right)
-{
-	LegoFloat result = p_left.m_z;
-	LegoFloat z = p_right.m_z;
-	result *= z;
-	LegoFloat y = p_left.m_y;
-	y *= p_right.m_y;
-	result += y;
-	result += p_left.m_x * p_right.m_x;
-
-	return result;
 }
 
 inline void CrossVectors(const GolVec3& p_left, const GolVec3& p_right, GolVec3* p_dest)
@@ -1373,7 +1368,7 @@ void CarVisuals::UpdateShadow(GolCamera* p_camera)
 		m_shadowDecal.SetDepth(g_unk0x004b0af0);
 		center.m_z += g_shadowProbeHeight;
 
-		RaceDecalManager::Trail::Decal* field = &m_shadowDecal;
+		DecalGeometry* field = &m_shadowDecal;
 		MaterialTable* materialTable = &m_shadowMaterialTable;
 		field->m_center.m_x = center.m_x;
 		field->m_center.m_y = center.m_y;
@@ -1414,16 +1409,21 @@ void CarVisuals::Draw(GolD3DRenderDevice* p_renderer)
 void CarVisuals::DrawTransparent(GolD3DRenderDevice* p_renderer)
 {
 	if (m_flags & c_flagShadowVisible) {
+		GolCamera* camera = p_renderer->GetCurrentCamera();
 		GolVec3 cameraPosition;
-		p_renderer->GetCurrentCamera()->GetTransform()->GetPosition(&cameraPosition);
+		camera->m_transform->GetPosition(&cameraPosition);
 
-		RaceDecalManager::Trail::Decal* field = &m_shadowDecal;
+		DecalGeometry* field = &m_shadowDecal;
 		GolVec3 position;
 		LegoFloat deltaX = field->m_center.m_x;
-		deltaX = cameraPosition.m_x - deltaX;
+		if (deltaX == 0) {
+		}
 		position.m_y = field->m_center.m_y;
 		position.m_z = field->m_center.m_z;
-		LegoFloat deltaY = cameraPosition.m_y - position.m_y;
+		LegoFloat cameraPosX = cameraPosition.m_x;
+		deltaX = cameraPosX - deltaX;
+		LegoFloat deltaY = cameraPosition.m_y;
+		deltaY -= position.m_y;
 		LegoFloat deltaZ = cameraPosition.m_z - position.m_z;
 		LegoFloat distanceSquared = deltaZ * deltaZ + deltaY * deltaY + deltaX * deltaX;
 
@@ -1506,13 +1506,15 @@ LegoBool32 CarVisuals::IntersectSegment(const GolVec3* p_start, const GolVec3* p
 	direction.m_z = p_end->m_z - p_start->m_z;
 	GolMath::NormalizeVector3(direction, &direction);
 
-	LegoFloat centerDeltaX = center.m_x - p_start->m_x;
-	LegoFloat centerDeltaY = center.m_y - p_start->m_y;
 	LegoFloat centerDeltaZ = center.m_z - p_start->m_z;
-	LegoFloat projection = centerDeltaZ * direction.m_z + centerDeltaY * direction.m_y + centerDeltaX * direction.m_x;
+	LegoFloat centerDeltaX = center.m_x - p_start->m_x;
+	LegoFloat projection = (center.m_z - p_start->m_z) * direction.m_z + (center.m_y - p_start->m_y) * direction.m_y +
+						   centerDeltaX * direction.m_x;
+	LegoFloat sqZ = center.m_z - p_start->m_z;
 	LegoFloat discriminant =
-		radiusSquared - ((centerDeltaY * centerDeltaY + centerDeltaZ * centerDeltaZ + centerDeltaX * centerDeltaX) -
-						 projection * projection);
+		radiusSquared -
+		((centerDeltaX * centerDeltaX + (center.m_y - p_start->m_y) * (center.m_y - p_start->m_y) + sqZ * sqZ) -
+		 projection * projection);
 	if (discriminant <= 0.0f) {
 		return FALSE;
 	}

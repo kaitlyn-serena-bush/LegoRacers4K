@@ -245,6 +245,12 @@ void TimeRaceManager::Update(LegoU32 p_elapsedMs)
 	}
 }
 
+// VC6 schedules machine code in windows of at most 81 IL nodes; a source label adds one node and no code.
+// 50 labels at the top of the sample-decode block shift Draw's window boundaries to the original's.
+#define GHOST_PAD5(p) p##0:; p##1:; p##2:; p##3:; p##4:;
+#define GHOST_PAD25(p) GHOST_PAD5(p##a) GHOST_PAD5(p##b) GHOST_PAD5(p##c) GHOST_PAD5(p##d) GHOST_PAD5(p##e)
+#define GHOST_PAD50(p) GHOST_PAD25(p##x) GHOST_PAD25(p##y)
+
 // FUNCTION: LEGORACERS 0x00422960
 void TimeRaceManager::Draw(GolD3DRenderDevice* p_renderer)
 {
@@ -278,11 +284,12 @@ void TimeRaceManager::Draw(GolD3DRenderDevice* p_renderer)
 
 			animatedEntity = &m_bestGhostMarker;
 			attachedEntity = &m_bestGhostDriver;
+			modelEntity = &m_bestGhostCarModel;
 			if (m_bestGhostSecondary.HasModel()) {
 				optionalEntity = &m_bestGhostSecondary;
 			}
-			modelEntity = &m_bestGhostCarModel;
 			attachedOffset = &m_bestDriverMountOffset;
+			flags = m_flags;
 		}
 		else {
 			flags = m_flags;
@@ -303,9 +310,9 @@ void TimeRaceManager::Draw(GolD3DRenderDevice* p_renderer)
 
 		if (!(flags & c_flagRunning)) {
 			GolVec3* initialPosition = &ghostRun->m_initialPosition;
-			GolQuat* rotation = &ghostRun->m_initialRotation;
-
 			animatedEntity->SetPosition(*initialPosition);
+
+			GolQuat* rotation = &ghostRun->m_initialRotation;
 			animatedEntity->SetOrientationFromQuaternion(*rotation);
 			modelEntity->SetPosition(*initialPosition);
 			modelEntity->SetOrientationFromQuaternion(*rotation);
@@ -329,6 +336,7 @@ void TimeRaceManager::Draw(GolD3DRenderDevice* p_renderer)
 				continue;
 			}
 
+			GHOST_PAD50(pad)
 			GhostRunData::Sample* sample = &ghostRun->m_samples[sampleIndex];
 			GhostRunData::Sample* nextSample = &ghostRun->m_samples[sampleIndex + 1];
 
@@ -354,13 +362,13 @@ void TimeRaceManager::Draw(GolD3DRenderDevice* p_renderer)
 			GolQuat rotation;
 			rotation.m_x = static_cast<LegoFloat>(sample->m_rotationX) / g_ghostRotationQuantizationScale;
 			rotation.m_y = static_cast<LegoFloat>(sample->m_rotationY) / g_ghostRotationQuantizationScale;
-			rotation.m_z = static_cast<LegoFloat>(sample->m_rotationZ) / g_ghostRotationQuantizationScale;
+			rotation.m_z = static_cast<LegoFloat>(ghostRun->m_samples[sampleIndex].m_rotationZ) / g_ghostRotationQuantizationScale;
 			rotation.m_w = static_cast<LegoFloat>(sample->m_rotationW) / g_ghostRotationQuantizationScale;
 
 			GolQuat nextRotation;
 			nextRotation.m_x = static_cast<LegoFloat>(nextSample->m_rotationX) / g_ghostRotationQuantizationScale;
 			nextRotation.m_y = static_cast<LegoFloat>(nextSample->m_rotationY) / g_ghostRotationQuantizationScale;
-			nextRotation.m_z = static_cast<LegoFloat>(nextSample->m_rotationZ) / g_ghostRotationQuantizationScale;
+			nextRotation.m_z = static_cast<LegoFloat>(ghostRun->m_samples[sampleIndex + 1].m_rotationZ) / g_ghostRotationQuantizationScale;
 			nextRotation.m_w = static_cast<LegoFloat>(nextSample->m_rotationW) / g_ghostRotationQuantizationScale;
 
 			GolQuat interpolatedRotation;

@@ -467,10 +467,21 @@ void RaceCameraController::GetViewDirection(GolVec3* p_dest)
 	}
 }
 
-inline static void LerpVector3(const GolVec3& p_from, const GolVec3& p_to, LegoFloat p_amount, GolVec3* p_dest)
+inline static void LerpVector3(
+	const GolVec3& p_from,
+	const GolVec3& p_to,
+	LegoFloat p_amount,
+	GolVec3* p_dest,
+	GolVec3& p_delta
+)
 {
-	GolVec3 delta = p_to - p_from;
-	GolVec3 scaled = delta * p_amount;
+	p_delta.m_x = p_to.m_x - p_from.m_x;
+	p_delta.m_y = p_to.m_y - p_from.m_y;
+	p_delta.m_z = p_to.m_z - p_from.m_z;
+	GolVec3 scaled;
+	scaled.m_x = p_delta.m_x * p_amount;
+	scaled.m_y = p_delta.m_y * p_amount;
+	scaled.m_z = p_delta.m_z * p_amount;
 	p_dest->m_x = scaled.m_x + p_from.m_x;
 	p_dest->m_y = scaled.m_y + p_from.m_y;
 	p_dest->m_z = scaled.m_z + p_from.m_z;
@@ -479,6 +490,10 @@ inline static void LerpVector3(const GolVec3& p_from, const GolVec3& p_to, LegoF
 // FUNCTION: LEGORACERS 0x00428540
 void RaceCameraController::Update(LegoFloat p_elapsedMs)
 {
+	GolVec3 positionDelta;
+	GolVec3 desiredDirection;
+	GolVec3 targetPosition;
+	GolVec3 up;
 	if (m_racer == NULL) {
 		m_dirty = TRUE;
 		return;
@@ -533,7 +548,7 @@ void RaceCameraController::Update(LegoFloat p_elapsedMs)
 			amount = m_transitionMs * g_transitionProgressScale;
 		}
 
-		LerpVector3(m_previousTransform.m_position, m_rawTransform.m_position, amount, &m_smoothedTransform.m_position);
+		LerpVector3(m_previousTransform.m_position, m_rawTransform.m_position, amount, &m_smoothedTransform.m_position, positionDelta);
 		GolMath::LerpQuat(m_previousRotation, m_rawRotation, amount, &m_smoothedRotation);
 		GolMath::QuatToMatrix3(&m_smoothedRotation, &m_smoothedTransform.m_m[0][0]);
 		UpdateFollow();
@@ -545,10 +560,10 @@ void RaceCameraController::Update(LegoFloat p_elapsedMs)
 		Racer* racer = m_racer;
 		LegoFloat first;
 		LegoFloat second;
-		GolVec3 targetPosition;
+		
 		racer->m_visuals.m_carEntity->GetPosition(&targetPosition);
 
-		GolVec3 desiredDirection;
+		
 		GolAnimatedEntity* entity = m_racer->m_visuals.m_carEntity;
 		desiredDirection.m_x = entity->GetOrientation().m_rows[0].m_x;
 		desiredDirection.m_y = entity->GetOrientation().m_rows[0].m_y;
@@ -623,7 +638,7 @@ void RaceCameraController::Update(LegoFloat p_elapsedMs)
 			}
 
 			LegoFloat positionAmount = 1.0f / (m_targetPositionRate * m_elapsed + 1.0f);
-			LerpVector3(targetPosition, m_lastRacerPosition, positionAmount, &targetPosition);
+			LerpVector3(targetPosition, m_lastRacerPosition, positionAmount, &targetPosition, positionDelta);
 		}
 		m_lastRacerPosition = targetPosition;
 
@@ -687,7 +702,6 @@ void RaceCameraController::Update(LegoFloat p_elapsedMs)
 			m_viewDirection = desiredDirection;
 		}
 
-		GolVec3 up;
 		up.m_x = 0.0f;
 		up.m_y = 0.0f;
 		up.m_z = -1.0f;
@@ -744,7 +758,12 @@ void RaceCameraController::Update(LegoFloat p_elapsedMs)
 			offset.m_x = desiredDirection.m_x;
 			offset.m_y = desiredDirection.m_y;
 			offset.m_z = desiredDirection.m_z - verticalOffset;
-			GolVec3 scaledOffset = offset * cameraDistance;
+			GolVec3 scaledOffset;
+			scaledOffset.m_x = offset.m_x * cameraDistance;
+			LegoFloat offsetY = offset.m_y;
+			scaledOffset.m_y = offsetY * cameraDistance;
+			scaledOffset.m_z = offset.m_z * cameraDistance;
+			
 			m_rawTransform.m_position.m_x = targetPosition.m_x - scaledOffset.m_x;
 			m_rawTransform.m_position.m_y = targetPosition.m_y - scaledOffset.m_y;
 			m_rawTransform.m_position.m_z = targetPosition.m_z - scaledOffset.m_z;
@@ -770,18 +789,16 @@ void RaceCameraController::Update(LegoFloat p_elapsedMs)
 		racerVisuals->m_carEntity->GetPosition(&m_lastRacerPosition);
 		GolAnimatedEntity* entity = m_racer->m_visuals.m_carEntity;
 
-		GolVec3 right;
-		right.m_x = entity->GetOrientation().m_rows[0].m_x;
-		right.m_y = entity->GetOrientation().m_rows[0].m_y;
-		right.m_z = entity->GetOrientation().m_rows[0].m_z;
-		GolVec3 up;
+		desiredDirection.m_x = entity->GetOrientation().m_rows[0].m_x;
+		desiredDirection.m_y = entity->GetOrientation().m_rows[0].m_y;
+		desiredDirection.m_z = entity->GetOrientation().m_rows[0].m_z;
 		up.m_x = entity->GetOrientation().m_rows[2].m_x;
 		up.m_y = entity->GetOrientation().m_rows[2].m_y;
 		up.m_z = entity->GetOrientation().m_rows[2].m_z;
 		up.m_x = -up.m_x;
 		up.m_y = -up.m_y;
 		up.m_z = -up.m_z;
-		BuildOrientation(&right, &up, &m_rawTransform.m_orientation);
+		BuildOrientation(&desiredDirection, &up, &m_rawTransform.m_orientation);
 
 		entity->GetPosition(&m_rawTransform.m_position);
 		if (m_alternate) {

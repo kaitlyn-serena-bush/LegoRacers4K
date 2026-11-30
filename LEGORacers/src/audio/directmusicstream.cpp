@@ -25,7 +25,7 @@ typedef DWORD DirectMusicTimerCallbackData;
 #endif
 
 // FUNCTION: LEGORACERS 0x0041a110
-static void CALLBACK DirectMusicTimerCallback(
+void CALLBACK DirectMusicTimerCallback(
 	UINT,
 	UINT,
 	DirectMusicTimerCallbackData,

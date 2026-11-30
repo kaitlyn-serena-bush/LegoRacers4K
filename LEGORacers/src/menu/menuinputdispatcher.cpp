@@ -281,6 +281,11 @@ LegoS32 MenuInputDispatcher::ProcessInputEvents(MenuIcon*)
 			break;
 		case c_joystickButton1:
 			break;
+		case c_mouseButton0:
+		case c_mouseButton1:
+		case c_mouseButton2:
+		case c_mouseButton3:
+			;
 		default:
 			// [library:input] LegoRacers4K: Esc goes back at once: the back button acts on the
 			// press, without waiting for its press and release animations.

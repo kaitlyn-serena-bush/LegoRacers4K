@@ -51,7 +51,7 @@ private:
 	GolAnimatedEntity* m_entity;                  // 0x38
 	LegoEventQueue::Event* m_collisionEvent;      // 0x3c
 	LegoEventQueue* m_eventQueue;                 // 0x40
-	RaceDecalManager::Trail::Decal m_shadowDecal; // 0x44
+	DecalGeometry m_shadowDecal; // 0x44
 	ManagedMaterialTable m_shadowMaterialTable;   // 0x160
 	GolCollidableEntity* m_trackCollidable;       // 0x16c
 	SpatialSoundInstance* m_loopSound;            // 0x170

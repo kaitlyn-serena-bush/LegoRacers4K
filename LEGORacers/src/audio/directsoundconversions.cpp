@@ -52,6 +52,16 @@ GolListLink* GolListLink::InsertBefore(GolListLink* p_link)
 	return p_link;
 }
 
+// Same code as InsertBefore; the linker folds the two (/OPT:ICF).
+GolListLink* GolListLink::InsertAtEnd(GolListLink* p_link)
+{
+	m_prev = p_link->m_prev;
+	m_next = p_link;
+	p_link->m_prev->m_next = this;
+	p_link->m_prev = this;
+	return p_link;
+}
+
 // FUNCTION: LEGORACERS 0x004196e0
 GolListLink* GolListLink::NextValid()
 {

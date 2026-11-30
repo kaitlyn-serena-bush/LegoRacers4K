@@ -12,10 +12,10 @@
 
 #include <float.h>
 
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal, 0x11c)
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal::FloatBits, 0x04)
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal::ProjectedCoordinates, 0x08)
-DECOMP_SIZE_ASSERT(RaceDecalManager::Trail::Decal::ProjectedVertex, 0x20)
+DECOMP_SIZE_ASSERT(DecalGeometry, 0x11c)
+DECOMP_SIZE_ASSERT(DecalGeometry::FloatBits, 0x04)
+DECOMP_SIZE_ASSERT(DecalGeometry::ProjectedCoordinates, 0x08)
+DECOMP_SIZE_ASSERT(DecalGeometry::ProjectedVertex, 0x20)
 
 // GLOBAL: LEGORACERS 0x004c47a8
 GolVec3 g_decalQueryPoints[5];
@@ -57,9 +57,7 @@ LegoFloat g_decalVOffset;
 LegoFloat g_decalWOffset;
 
 // GLOBAL: LEGORACERS 0x004c3e28
-RaceDecalManager::Trail::Decal::ProjectedVertex g_decalProjectedVertices[76];
-
-DECOMP_SIZE_ASSERT(DecalGeometry, 0x114)
+DecalGeometry::ProjectedVertex g_decalProjectedVertices[76];
 
 // GLOBAL: LEGORACERS 0x004af90c
 const LegoFloat g_decalGeometryMaxFloat = FLT_MAX;
@@ -94,29 +92,26 @@ void GolBoundingShape::CollectLeavesAtPoints(GolVec3* p_points, LegoU32 p_pointC
 		dot += dotX;
 		dot += node->m_data.m_plane.m_distance;
 
-		LegoU32 nodeIndex;
 		if (dot < 0.0f && node->m_data.m_plane.m_backChild != TreeNode::c_invalidIndex) {
 			node->m_data.m_plane.m_backStamp = m_visitStamp;
-			nodeIndex = node->m_data.m_plane.m_backChild;
+			node = &m_nodes[node->m_data.m_plane.m_backChild];
 		}
 		else if (node->m_data.m_plane.m_frontChild == TreeNode::c_invalidIndex) {
 			node->m_data.m_plane.m_backStamp = m_visitStamp;
-			nodeIndex = node->m_data.m_plane.m_backChild;
+			node = &m_nodes[node->m_data.m_plane.m_backChild];
 		}
 		else {
 			node->m_data.m_plane.m_frontStamp = m_visitStamp;
-			nodeIndex = node->m_data.m_plane.m_frontChild;
+			node = &m_nodes[node->m_data.m_plane.m_frontChild];
 		}
-
-		node = &m_nodes[nodeIndex];
 	}
 
 	node->m_data.m_node.m_previous = NULL;
 	node->m_data.m_node.m_next = NULL;
 	if (node->m_nextLeafIndex == TreeNode::c_invalidIndex) {
-		TreeNode::Node* entry = &node->m_data.m_node;
-		m_lastVisibleLeaf = entry;
-		m_firstVisibleLeaf = entry;
+
+		m_lastVisibleLeaf = (&node->m_data.m_node);
+		m_firstVisibleLeaf = (&node->m_data.m_node);
 		return;
 	}
 
@@ -159,7 +154,7 @@ void GolBoundingShape::CollectLeavesAtPoints(GolVec3* p_points, LegoU32 p_pointC
 					continue;
 				}
 				LegoU32 i = 1;
-				if (count <= i) {
+				if (i >= count) {
 					continue;
 				}
 
@@ -325,7 +320,7 @@ void DecalGeometry::Destroy()
 }
 
 // FUNCTION: LEGORACERS 0x00414a30
-void RaceDecalManager::Trail::Decal::Project(GolCollidableEntity* p_collidable)
+void DecalGeometry::Project(GolCollidableEntity* p_collidable)
 {
 	ComputeQueryPoints();
 
@@ -344,7 +339,7 @@ void RaceDecalManager::Trail::Decal::Project(GolCollidableEntity* p_collidable)
 }
 
 // FUNCTION: LEGORACERS 0x00414a90
-void RaceDecalManager::Trail::Decal::BeginGeometry(GolModelBase* p_model)
+void DecalGeometry::BeginGeometry(GolModelBase* p_model)
 {
 	ComputeProjection();
 
@@ -368,13 +363,13 @@ void RaceDecalManager::Trail::Decal::BeginGeometry(GolModelBase* p_model)
 	m_batchTriangleCount = 0;
 
 	model = m_model;
-	model->SetDirty(TRUE);
 	model->GetMutableGroups()[0] = c_commandModelFlags;
+	model->SetDirty(TRUE);
 	m_groupIndex = 1;
 }
 
 // FUNCTION: LEGORACERS 0x00414b30
-void RaceDecalManager::Trail::Decal::ProcessGroups(
+void DecalGeometry::ProcessGroups(
 	GolModelBase* p_model,
 	LegoU32 p_firstCommand,
 	LegoU32 p_commandCount
@@ -382,17 +377,18 @@ void RaceDecalManager::Trail::Decal::ProcessGroups(
 {
 	LegoU32 start = p_firstCommand;
 	GolModelBase* model = p_model;
-	LegoU32 count = p_commandCount;
-	if (count == 0) {
-		count = model->GetGroupCount();
+	LegoU32 end;
+	if (p_commandCount == 0) {
+		end = start + model->GetGroupCount();
+	}
+	else {
+		end = start + p_commandCount;
 	}
 
 	LegoU32 enabled = 1;
-	LegoU32 end = start + count;
 	if (start < end) {
 		do {
-			LegoU32 command = model->GetMutableGroups()[start];
-			start++;
+			LegoU32 command = model->GetGroupAtOffset(start++ * sizeof(LegoU32));
 			LegoU32 commandType = command & c_commandMask;
 			if (commandType <= c_commandModelFlags) {
 				if (commandType != c_commandModelFlags) {
@@ -422,7 +418,7 @@ void RaceDecalManager::Trail::Decal::ProcessGroups(
 }
 
 // FUNCTION: LEGORACERS 0x00414c00
-void RaceDecalManager::Trail::Decal::EndGeometry(GolModelBase* p_model)
+void DecalGeometry::EndGeometry(GolModelBase* p_model)
 {
 	if (m_batchTriangleCount) {
 		FlushBatch();
@@ -446,7 +442,7 @@ void RaceDecalManager::Trail::Decal::EndGeometry(GolModelBase* p_model)
 }
 
 // FUNCTION: LEGORACERS 0x00414c90
-void RaceDecalManager::Trail::Decal::SetOrientation(GolVec3* p_normal, GolVec3* p_lengthAxis)
+void DecalGeometry::SetOrientation(GolVec3* p_normal, GolVec3* p_lengthAxis)
 {
 	GolVec3* normalized = &m_normal;
 	GolMath::NormalizeVector3(*p_normal, normalized);
@@ -489,7 +485,7 @@ void RaceDecalManager::Trail::Decal::SetOrientation(GolVec3* p_normal, GolVec3* 
 }
 
 // FUNCTION: LEGORACERS 0x00414d50
-void RaceDecalManager::Trail::Decal::ComputeProjection()
+void DecalGeometry::ComputeProjection()
 {
 	LegoFloat scaleX = m_width;
 	scaleX = g_decalMaxTextureCoordinate / scaleX;
@@ -548,13 +544,12 @@ void RaceDecalManager::Trail::Decal::ComputeProjection()
 }
 
 // FUNCTION: LEGORACERS 0x00414e40
-LegoU32 RaceDecalManager::Trail::Decal::TransformVertices(
+void DecalGeometry::TransformVertices(
 	LegoU32 p_destIndex,
 	LegoU32 p_firstVertex,
 	LegoU32 p_vertexCount
 )
 {
-	LegoU32 result = p_vertexCount;
 	LegoU32 vertexIndex = p_firstVertex;
 	ProjectedVertex* projected = &g_decalProjectedVertices[p_destIndex];
 	LegoU32 end = p_firstVertex + p_vertexCount;
@@ -579,7 +574,7 @@ LegoU32 RaceDecalManager::Trail::Decal::TransformVertices(
 
 		LegoU32 projectedXBits = projected->m_projected.m_x.m_bits;
 		projected->m_projected.m_y.m_float = g_decalVOffset + projected->m_projected.m_y.m_float;
-		result = ((projectedXBits >> 2) | (projected->m_projected.m_y.m_bits & c_clipYMinMask)) >> 29;
+		LegoU32 result = ((projectedXBits >> 2) | (projected->m_projected.m_y.m_bits & c_clipYMinMask)) >> 29;
 
 		LegoU32 projectedYBits = projected->m_projected.m_y.m_bits;
 		LegoU32 highFlags = (((c_floatOneBits - projectedYBits) & c_clipYMaxMask) |
@@ -590,26 +585,27 @@ LegoU32 RaceDecalManager::Trail::Decal::TransformVertices(
 		vertexIndex++;
 		projected++;
 	}
-
-	return result;
 }
 
 // FUNCTION: LEGORACERS 0x00414f40
-void RaceDecalManager::Trail::Decal::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
+void DecalGeometry::EmitPolygon(LegoU32 p_firstPolygon, LegoU32 p_polygonCount)
 {
+	LegoU32 previousOutside;
+	LegoS32 previousIndex;
+	LegoS32 i;
+	LegoU32 currentOutside;
 	LegoU8* indices = m_sourceIndexBytes + 4 * p_firstPolygon;
 	LegoU8* end = m_sourceIndexBytes + 4 * (p_firstPolygon + p_polygonCount);
 
 	while (indices < end) {
-		LegoU32 index0 = indices[0];
+		ProjectedVertex* vertex0 = &g_decalProjectedVertices[indices[0]];
 		LegoU32 index1 = indices[1];
-		LegoU32 index2 = indices[2];
-		ProjectedVertex* vertex0 = &g_decalProjectedVertices[index0];
 		ProjectedVertex* vertex1 = &g_decalProjectedVertices[index1];
+		LegoU32 index2 = indices[2];
 		ProjectedVertex* vertex2 = &g_decalProjectedVertices[index2];
-		LegoU32 flags0 = vertex0->m_clipFlags;
-		LegoU32 flags1 = vertex1->m_clipFlags;
 		LegoU32 flags2 = vertex2->m_clipFlags;
+		LegoU32 flags1 = vertex1->m_clipFlags;
+		LegoU32 flags0 = vertex0->m_clipFlags;
 
 		if (flags0 & flags1 & flags2) {
 			indices += 4;
@@ -629,226 +625,226 @@ void RaceDecalManager::Trail::Decal::EmitPolygon(LegoU32 p_firstPolygon, LegoU32
 
 		if (!combinedFlags) {
 			EmitTriangle(vertex0, vertex1, vertex2);
+			indices += 4;
+			continue;
 		}
-		else {
-			LegoU32 indicesA[16];
-			LegoU32 flagsA[16];
-			LegoU32 indicesB[16];
-			LegoU32 flagsB[16];
 
-			indicesA[0] = index0;
-			indicesA[1] = index1;
-			flagsA[0] = flags0;
-			flagsA[1] = flags1;
-			flagsA[2] = flags2;
-			indicesA[2] = index2;
+		LegoU32 indicesA[16];
+		LegoU32 flagsA[16];
+		LegoU32 indicesB[16];
+		LegoU32 flagsB[16];
 
-			LegoU32* inputIndices = indicesA;
-			LegoU32* inputFlags = flagsA;
-			LegoU32* outputIndices = indicesB;
-			LegoU32* outputFlags = flagsB;
-			LegoU32 generatedIndex = c_projectedVertexCount;
-			LegoS32 inputCount = 3;
-			LegoS32 outputCount = 0;
+		indicesA[0] = indices[0];
+		indicesA[1] = index1;
+		indicesA[2] = index2;
+		LegoU32 generatedIndex = c_projectedVertexCount;
+		LegoU32* inputIndices = indicesA;
+		flagsA[0] = vertex0->m_clipFlags;
+		flagsA[1] = vertex1->m_clipFlags;
+		flagsA[2] = vertex2->m_clipFlags;
+		LegoU32* outputIndices = indicesB;
+		LegoU32* outputFlags = flagsB;
+		LegoU32* inputFlags = flagsA;
+		LegoS32 inputCount = 3;
+		LegoS32 outputCount = 0;
 
-			if (combinedFlags & c_clipXMinFlag) {
-				LegoS32 previousIndex = inputCount - 1;
-				LegoU32 previousOutside = inputFlags[previousIndex] & c_clipXMinFlag;
+		if (combinedFlags & c_clipXMinFlag) {
+			previousIndex = inputCount - 1;
+			previousOutside = inputFlags[previousIndex] & c_clipXMinFlag;
 
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipXMinFlag;
+			for (i = 0; i < inputCount; i++) {
+				currentOutside = inputFlags[i] & c_clipXMinFlag;
 
-					if (currentOutside ^ previousOutside) {
-						ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
-						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
-						ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
-						outputIndices[outputCount] = generatedIndex;
-						LegoFloat amount = (previous->m_projected.m_x.m_float - 0.0f) /
-										   (previous->m_projected.m_x.m_float - current->m_projected.m_x.m_float);
-						generatedIndex++;
-						clipped->m_projected.m_x.m_float = 0.0f;
-						GolVec3 delta = (current->m_position - previous->m_position) * amount;
-						clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
-						clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
-						clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
-						clipped->m_projected.m_y.m_float =
-							(current->m_projected.m_y.m_float - previous->m_projected.m_y.m_float) * amount +
-							previous->m_projected.m_y.m_float;
-						LegoU32 projectedYBits = clipped->m_projected.m_y.m_bits;
-						outputFlags[outputCount] =
-							(((projectedYBits >> 1) & 0x40000000) |
-							 (~projectedYBits & (c_floatOneBits - projectedYBits) & c_clipYMaxMask)) >>
-							28;
-						outputCount++;
-					}
-
-					if (!currentOutside) {
-						outputIndices[outputCount] = inputIndices[i];
-						outputFlags[outputCount] = inputFlags[i];
-						outputCount++;
-					}
-
-					previousIndex = i;
-					previousOutside = currentOutside;
+				if (currentOutside ^ previousOutside) {
+					ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
+					ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
+					outputIndices[outputCount] = generatedIndex;
+					ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
+					LegoFloat amount = (previous->m_projected.m_x.m_float - 0.0f) /
+									   (previous->m_projected.m_x.m_float - current->m_projected.m_x.m_float);
+					generatedIndex++;
+					clipped->m_projected.m_x.m_float = 0.0f;
+					GolVec3 delta = (current->m_position - previous->m_position) * amount;
+					clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
+					clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
+					clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
+					clipped->m_projected.m_y.m_float =
+						(current->m_projected.m_y.m_float - previous->m_projected.m_y.m_float) * amount +
+						previous->m_projected.m_y.m_float;
+					LegoU32 projectedYBits = clipped->m_projected.m_y.m_bits;
+					outputFlags[outputCount] =
+						(((projectedYBits >> 1) & 0x40000000) |
+						 (~projectedYBits & (c_floatOneBits - projectedYBits) & c_clipYMaxMask)) >>
+						28;
+					outputCount++;
 				}
 
-				LegoU32* swapIndices = inputIndices;
-				inputIndices = outputIndices;
-				outputIndices = swapIndices;
-				LegoU32* swapFlags = inputFlags;
-				inputFlags = outputFlags;
-				outputFlags = swapFlags;
-				inputCount = outputCount;
-				outputCount = 0;
-			}
-
-			if ((combinedFlags & c_clipXMaxFlag) && inputCount > 0) {
-				LegoS32 previousIndex = inputCount - 1;
-				LegoU32 previousOutside = inputFlags[previousIndex] & c_clipXMaxFlag;
-
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipXMaxFlag;
-
-					if (currentOutside ^ previousOutside) {
-						ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
-						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
-						outputIndices[outputCount] = generatedIndex;
-						ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
-						LegoFloat amount = (1.0f - previous->m_projected.m_x.m_float) /
-										   (current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float);
-						generatedIndex++;
-						clipped->m_projected.m_x.m_float = g_decalMaxTextureCoordinate;
-						GolVec3 delta = (current->m_position - previous->m_position) * amount;
-						clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
-						clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
-						clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
-						clipped->m_projected.m_y.m_float =
-							(current->m_projected.m_y.m_float - previous->m_projected.m_y.m_float) * amount +
-							previous->m_projected.m_y.m_float;
-						LegoU32 projectedYBits = clipped->m_projected.m_y.m_bits;
-						outputFlags[outputCount] =
-							(((projectedYBits >> 1) & 0x40000000) |
-							 (~projectedYBits & (c_floatOneBits - projectedYBits) & c_clipYMaxMask)) >>
-							28;
-						outputCount++;
-					}
-
-					if (!currentOutside) {
-						outputIndices[outputCount] = inputIndices[i];
-						outputFlags[outputCount] = inputFlags[i];
-						outputCount++;
-					}
-
-					previousIndex = i;
-					previousOutside = currentOutside;
+				if (!currentOutside) {
+					outputIndices[outputCount] = inputIndices[i];
+					outputFlags[outputCount] = inputFlags[i];
+					outputCount++;
 				}
 
-				LegoU32* swapIndices = inputIndices;
-				inputIndices = outputIndices;
-				outputIndices = swapIndices;
-				LegoU32* swapFlags = inputFlags;
-				inputFlags = outputFlags;
-				outputFlags = swapFlags;
-				inputCount = outputCount;
-				outputCount = 0;
+				previousIndex = i;
+				previousOutside = currentOutside;
 			}
 
-			if ((combinedFlags & c_clipYMinFlag) && inputCount > 0) {
-				LegoS32 previousIndex = inputCount - 1;
-				LegoU32 previousOutside = inputFlags[previousIndex] & c_clipYMinFlag;
+			LegoU32* swapIndices = inputIndices;
+			inputIndices = outputIndices;
+			outputIndices = swapIndices;
+			LegoU32* swapFlags = inputFlags;
+			inputFlags = outputFlags;
+			outputFlags = swapFlags;
+			inputCount = outputCount;
+			outputCount = 0;
+		}
 
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipYMinFlag;
+		if ((combinedFlags & c_clipXMaxFlag) && inputCount > 0) { // port: bounds check
+			previousIndex = inputCount - 1;
+			previousOutside = inputFlags[previousIndex] & c_clipXMaxFlag;
 
-					if (currentOutside ^ previousOutside) {
-						outputIndices[outputCount] = generatedIndex;
-						ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
-						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
-						ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
-						LegoFloat amount = (previous->m_projected.m_y.m_float - 0.0f) /
-										   (previous->m_projected.m_y.m_float - current->m_projected.m_y.m_float);
-						generatedIndex++;
-						clipped->m_projected.m_y.m_float = 0.0f;
-						outputFlags[outputCount] = 0;
-						outputCount++;
-						GolVec3 delta = (current->m_position - previous->m_position) * amount;
-						clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
-						clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
-						clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
-						clipped->m_projected.m_x.m_float =
-							(current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float) * amount +
-							previous->m_projected.m_x.m_float;
-					}
+			for (i = 0; i < inputCount; i++) {
+				currentOutside = inputFlags[i] & c_clipXMaxFlag;
 
-					if (!currentOutside) {
-						outputIndices[outputCount] = inputIndices[i];
-						outputFlags[outputCount] = inputFlags[i];
-						outputCount++;
-					}
-
-					previousIndex = i;
-					previousOutside = currentOutside;
+				if (currentOutside ^ previousOutside) {
+					ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
+					ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
+					outputIndices[outputCount] = generatedIndex;
+					ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
+					LegoFloat amount = (1.0f - previous->m_projected.m_x.m_float) /
+									   (current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float);
+					generatedIndex++;
+					clipped->m_projected.m_x.m_float = g_decalMaxTextureCoordinate;
+					GolVec3 delta = (current->m_position - previous->m_position) * amount;
+					clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
+					clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
+					clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
+					clipped->m_projected.m_y.m_float =
+						(current->m_projected.m_y.m_float - previous->m_projected.m_y.m_float) * amount +
+						previous->m_projected.m_y.m_float;
+					LegoU32 projectedYBits = clipped->m_projected.m_y.m_bits;
+					outputFlags[outputCount] =
+						(((projectedYBits >> 1) & 0x40000000) |
+						 (~projectedYBits & (c_floatOneBits - projectedYBits) & c_clipYMaxMask)) >>
+						28;
+					outputCount++;
 				}
 
-				LegoU32* swapIndices = inputIndices;
-				inputIndices = outputIndices;
-				outputIndices = swapIndices;
-				LegoU32* swapFlags = inputFlags;
-				inputFlags = outputFlags;
-				outputFlags = swapFlags;
-				inputCount = outputCount;
-				outputCount = 0;
-			}
-
-			if ((combinedFlags & c_clipYMaxFlag) && inputCount > 0) {
-				LegoS32 previousIndex = inputCount - 1;
-				LegoU32 previousOutside = inputFlags[previousIndex] & c_clipYMaxFlag;
-
-				for (LegoS32 i = 0; i < inputCount; i++) {
-					LegoU32 currentOutside = inputFlags[i] & c_clipYMaxFlag;
-
-					if (currentOutside ^ previousOutside) {
-						ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
-						ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
-						ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
-						outputIndices[outputCount] = generatedIndex;
-						LegoFloat amount = (1.0f - previous->m_projected.m_y.m_float) /
-										   (current->m_projected.m_y.m_float - previous->m_projected.m_y.m_float);
-						generatedIndex++;
-						clipped->m_projected.m_y.m_float = g_decalMaxTextureCoordinate;
-						outputFlags[outputCount] = 0;
-						outputCount++;
-						GolVec3 delta = (current->m_position - previous->m_position) * amount;
-						clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
-						clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
-						clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
-						clipped->m_projected.m_x.m_float =
-							(current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float) * amount +
-							previous->m_projected.m_x.m_float;
-					}
-
-					if (!currentOutside) {
-						outputIndices[outputCount] = inputIndices[i];
-						outputFlags[outputCount] = inputFlags[i];
-						outputCount++;
-					}
-
-					previousIndex = i;
-					previousOutside = currentOutside;
+				if (!currentOutside) {
+					outputIndices[outputCount] = inputIndices[i];
+					outputFlags[outputCount] = inputFlags[i];
+					outputCount++;
 				}
 
-				inputIndices = outputIndices;
-				inputCount = outputCount;
+				previousIndex = i;
+				previousOutside = currentOutside;
 			}
 
-			ProjectedVertex* first = &g_decalProjectedVertices[inputIndices[0]];
-			for (LegoS32 i = 1; i < inputCount - 1; i++) {
-				EmitTriangle(
-					first,
-					&g_decalProjectedVertices[inputIndices[i]],
-					&g_decalProjectedVertices[inputIndices[i + 1]]
-				);
+			LegoU32* swapIndices = inputIndices;
+			inputIndices = outputIndices;
+			outputIndices = swapIndices;
+			LegoU32* swapFlags = inputFlags;
+			inputFlags = outputFlags;
+			outputFlags = swapFlags;
+			inputCount = outputCount;
+			outputCount = 0;
+		}
+
+		if ((combinedFlags & c_clipYMinFlag) && inputCount > 0) { // port: bounds check
+			previousIndex = inputCount - 1;
+			previousOutside = inputFlags[previousIndex] & c_clipYMinFlag;
+
+			for (i = 0; i < inputCount; i++) {
+				currentOutside = inputFlags[i] & c_clipYMinFlag;
+
+				if (currentOutside ^ previousOutside) {
+					ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
+					ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
+					outputIndices[outputCount] = generatedIndex;
+					ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
+					LegoFloat amount = (previous->m_projected.m_y.m_float - 0.0f) /
+									   (previous->m_projected.m_y.m_float - current->m_projected.m_y.m_float);
+					generatedIndex++;
+					clipped->m_projected.m_y.m_float = 0.0f;
+					GolVec3 delta = (current->m_position - previous->m_position) * amount;
+					clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
+					clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
+					clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
+					clipped->m_projected.m_x.m_float =
+						(current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float) * amount +
+						previous->m_projected.m_x.m_float;
+					outputFlags[outputCount] = 0;
+					outputCount++;
+				}
+
+				if (!currentOutside) {
+					outputIndices[outputCount] = inputIndices[i];
+					outputFlags[outputCount] = inputFlags[i];
+					outputCount++;
+				}
+
+				previousIndex = i;
+				previousOutside = currentOutside;
 			}
+
+			LegoU32* swapIndices = inputIndices;
+			inputIndices = outputIndices;
+			outputIndices = swapIndices;
+			LegoU32* swapFlags = inputFlags;
+			inputFlags = outputFlags;
+			outputFlags = swapFlags;
+			inputCount = outputCount;
+			outputCount = 0;
+		}
+
+		if ((combinedFlags & c_clipYMaxFlag) && inputCount > 0) { // port: bounds check
+			previousIndex = inputCount - 1;
+			previousOutside = inputFlags[previousIndex] & c_clipYMaxFlag;
+
+			for (i = 0; i < inputCount; i++) {
+				currentOutside = inputFlags[i] & c_clipYMaxFlag;
+
+				if (currentOutside ^ previousOutside) {
+					ProjectedVertex* previous = &g_decalProjectedVertices[inputIndices[previousIndex]];
+					ProjectedVertex* current = &g_decalProjectedVertices[inputIndices[i]];
+					outputIndices[outputCount] = generatedIndex;
+					ProjectedVertex* clipped = &g_decalProjectedVertices[generatedIndex];
+					LegoFloat amount = (1.0f - previous->m_projected.m_y.m_float) /
+									   (current->m_projected.m_y.m_float - previous->m_projected.m_y.m_float);
+					generatedIndex++;
+					clipped->m_projected.m_y.m_float = g_decalMaxTextureCoordinate;
+					GolVec3 delta = (current->m_position - previous->m_position) * amount;
+					clipped->m_position.m_x = delta.m_x + previous->m_position.m_x;
+					clipped->m_position.m_y = delta.m_y + previous->m_position.m_y;
+					clipped->m_position.m_z = delta.m_z + previous->m_position.m_z;
+					clipped->m_projected.m_x.m_float =
+						(current->m_projected.m_x.m_float - previous->m_projected.m_x.m_float) * amount +
+						previous->m_projected.m_x.m_float;
+					outputFlags[outputCount] = 0;
+					outputCount++;
+				}
+
+				if (!currentOutside) {
+					outputIndices[outputCount] = inputIndices[i];
+					outputFlags[outputCount] = inputFlags[i];
+					outputCount++;
+				}
+
+				previousIndex = i;
+				previousOutside = currentOutside;
+			}
+
+			inputIndices = outputIndices;
+			inputCount = outputCount;
+		}
+
+		ProjectedVertex* first = &g_decalProjectedVertices[inputIndices[0]];
+		for (i = 1; i < inputCount - 1; i++) {
+			EmitTriangle(
+				first,
+				&g_decalProjectedVertices[inputIndices[i]],
+				&g_decalProjectedVertices[inputIndices[i + 1]]
+			);
 		}
 
 		indices += 4;
@@ -856,7 +852,7 @@ void RaceDecalManager::Trail::Decal::EmitPolygon(LegoU32 p_firstPolygon, LegoU32
 }
 
 // FUNCTION: LEGORACERS 0x00415810
-void RaceDecalManager::Trail::Decal::EmitTriangle(
+void DecalGeometry::EmitTriangle(
 	ProjectedVertex* p_vertex0,
 	ProjectedVertex* p_vertex1,
 	ProjectedVertex* p_vertex2
@@ -899,7 +895,7 @@ void RaceDecalManager::Trail::Decal::EmitTriangle(
 }
 
 // FUNCTION: LEGORACERS 0x00415980
-void RaceDecalManager::Trail::Decal::FlushBatch()
+void DecalGeometry::FlushBatch()
 {
 	LegoU32 groupIndex = m_groupIndex;
 	LegoU32 vertexCount = m_batchVertexCount;
@@ -933,7 +929,7 @@ void DecalGeometry::Draw(GolRenderDevice* p_renderer)
 }
 
 // FUNCTION: LEGORACERS 0x00415a60
-GolVec3* RaceDecalManager::Trail::Decal::ComputeQueryPoints()
+GolVec3* DecalGeometry::ComputeQueryPoints()
 {
 	LegoFloat scratch[13];
 

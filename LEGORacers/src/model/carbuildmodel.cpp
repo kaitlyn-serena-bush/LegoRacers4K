@@ -845,7 +845,7 @@ void CarBuildModel::EndModelWrite(GolModelBase* p_model)
 }
 
 // FUNCTION: LEGORACERS 0x0049a450
-LegoS16 CarBuildModel::EmitPieceGeometry(
+void CarBuildModel::EmitPieceGeometry(
 	LegoPieceLibrary::PieceRecord* p_pieceRecord,
 	LegoS32 p_x,
 	LegoS32 p_y,
@@ -863,20 +863,16 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 	LegoS32 normalIndex = -1;
 	LegoBool32 hasTextureIndex = FALSE;
 	LegoBool32 hasNormalIndex = FALSE;
-	LegoS32 result = m_buildPrimitiveCount;
 
 	// [library:config] LegoRacers4K: a chassis painted in the build menu stores 0x80 | colour: its
 	// plain colour faces (fixed colour materials, not prints) take that colour.
 	LegoBool32 paintFixed = (p_colorRecordIndex & c_paintFixedFlag) != 0;
 	p_colorRecordIndex &= ~c_paintFixedFlag;
-	if (result < c_buildPrimitiveCapacity) {
+	if (m_buildPrimitiveCount < c_buildPrimitiveCapacity) {
 		LegoS32 colorMaterialIndex = m_colorTable->GetMaterialIndexForColorRecord(p_colorRecordIndex);
 		LegoFloat xOrigin = static_cast<LegoFloat>(p_x);
 		LegoFloat yOrigin = static_cast<LegoFloat>(p_y);
 		LegoFloat zOrigin = static_cast<LegoFloat>(p_height);
-		LegoS32 rotation = p_rotation & 3;
-		LegoPieceLibrary* library = p_pieceRecord->m_library;
-
 		BuildVertex vertex;
 		vertex.m_position.m_x = 0.0f;
 		vertex.m_position.m_y = 0.0f;
@@ -887,18 +883,21 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 		vertex.m_normalY = 0;
 		vertex.m_normalZ = 0;
 
+		p_rotation &= 3;
+		LegoPieceLibrary* library = p_pieceRecord->m_library;
+
 		LegoFloat width = static_cast<LegoFloat>(p_pieceRecord->GetWidth());
 		LegoFloat pieceHeight = static_cast<LegoFloat>(p_pieceRecord->GetHeight());
 		LegoS32 remaining = p_pieceRecord->m_indexCommandCount;
 		const LegoU16* cursor = library->GetIndexCursor(p_pieceRecord->m_indexOffset);
 
 		while (remaining != 0) {
-			LegoS32 primitiveCount = m_buildPrimitiveCount;
+
 			LegoU32 command = *cursor++;
 			LegoS32 mode = command & c_indexCommandModeMask;
 
 			if (mode == c_indexCommandQuad) {
-				m_buildPrimitiveCount = primitiveCount - 1;
+				m_buildPrimitiveCount = m_buildPrimitiveCount - 1;
 				primitive->m_vertexCount = 4;
 
 				LegoS32 coordinateIndex = *cursor++;
@@ -908,7 +907,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 
 				library->GetPosition(coordinateIndex, &sourceX, &sourceY, &sourceZ);
 
-				switch (rotation) {
+				switch (p_rotation) {
 				case 0:
 					vertex.m_position.m_x = sourceX + xOrigin;
 					vertex.m_position.m_y = sourceY + yOrigin;
@@ -967,7 +966,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 				LegoS8 normalY = static_cast<LegoS8>(normal[1]);
 				vertex.m_normalZ = static_cast<LegoS8>(normal[2]);
 
-				switch (rotation) {
+				switch (p_rotation) {
 				case 0:
 					vertex.m_normalX = normalX;
 					vertex.m_normalY = normalY;
@@ -1007,26 +1006,23 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 
 				if (m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
 					m_buildStatus |= c_buildStatusOverflow;
-					return static_cast<LegoS16>(m_buildPrimitiveCount);
+					return;
 				}
 				primitive->m_vertexIndices[3] = AddBuildVertex(&vertex);
-
-				LegoS32 newPrimitiveCount = m_buildPrimitiveCount + 1;
-				m_buildPrimitiveCount = newPrimitiveCount;
-				if (m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
+				if (++m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
 					m_buildStatus |= c_buildStatusOverflow;
-					return static_cast<LegoS16>(newPrimitiveCount);
+					return;
 				}
 			}
 			else {
-				primitive = &m_buildPrimitives[primitiveCount];
-				m_buildPrimitiveOrder[primitiveCount] = primitive;
+				primitive = &m_buildPrimitives[m_buildPrimitiveCount];
+				m_buildPrimitiveOrder[m_buildPrimitiveCount] = primitive;
 
 				hasTextureIndex = mode == c_indexCommandTextured;
 				hasNormalIndex = (command >> 14) & 1;
 				LegoBool32 hasSharedNormalIndex = (command >> 15) & 1;
 				LegoU16 commandFlags = command & c_buildPrimitiveCommandMask;
-				LegoU16 materialIndex = command & 0x07ff;
+				LegoU16 materialIndex = commandFlags & 0x07ff;
 
 				primitive->m_vertexCount = 3;
 				primitive->m_flags = c_buildPrimitiveInitialFlags;
@@ -1036,7 +1032,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 
 				if (materialIndex >= 3) {
 					if (!m_savedHasHighBasePiece && m_applyBaseTexture &&
-						(command & c_buildPrimitiveCommandTextureBit)) {
+						(commandFlags & c_buildPrimitiveCommandTextureBit)) {
 						primitive->m_materialIndex = materialIndex + 1;
 					}
 				}
@@ -1053,7 +1049,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 				}
 
 				LegoU16* vertexIndex = primitive->m_vertexIndices;
-				for (i = 0; i < 3; i++) {
+				for (i = 0; i < 3; i++, vertexIndex++) {
 					LegoS32 coordinateIndex = *cursor++;
 					if (!library->IsOriginPosition(coordinateIndex)) {
 						primitive->m_flags &= ~c_buildPrimitiveFlagAllOrigin;
@@ -1061,7 +1057,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 
 					library->GetPosition(coordinateIndex, &sourceX, &sourceY, &sourceZ);
 
-					switch (rotation) {
+					switch (p_rotation) {
 					case 0:
 						vertex.m_position.m_x = sourceX + xOrigin;
 						vertex.m_position.m_y = sourceY + yOrigin;
@@ -1102,7 +1098,7 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 					LegoS8 normalY = static_cast<LegoS8>(normal[1]);
 					vertex.m_normalZ = static_cast<LegoS8>(normal[2]);
 
-					switch (rotation) {
+					switch (p_rotation) {
 					case 0:
 						vertex.m_normalX = normalX;
 						vertex.m_normalY = normalY;
@@ -1141,25 +1137,21 @@ LegoS16 CarBuildModel::EmitPieceGeometry(
 					}
 
 					*vertexIndex = AddBuildVertex(&vertex);
-					vertexIndex++;
 				}
 
-				LegoS32 newPrimitiveCount = m_buildPrimitiveCount + 1;
-				m_buildPrimitiveCount = newPrimitiveCount;
-				if (m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
+				if (++m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
 					m_buildStatus |= c_buildStatusOverflow;
-					return static_cast<LegoS16>(newPrimitiveCount);
+					return;
 				}
 			}
 
 			remaining--;
 		}
 
-		return static_cast<LegoS16>(remaining);
+		return;
 	}
 
 	m_buildStatus |= c_buildStatusOverflow;
-	return static_cast<LegoS16>(result);
 }
 
 // FUNCTION: LEGORACERS 0x0049ad00
@@ -1174,7 +1166,7 @@ void CarBuildModel::FindHighBasePiece()
 }
 
 // FUNCTION: LEGORACERS 0x0049ad30
-LegoS16 CarBuildModel::EmitCellGeometry(
+void CarBuildModel::EmitCellGeometry(
 	LegoS32 p_x,
 	LegoS32 p_y,
 	LegoS32 p_height,
@@ -1194,7 +1186,7 @@ LegoS16 CarBuildModel::EmitCellGeometry(
 		colorRecordIndex = p_colorRecordIndex;
 	}
 
-	return EmitPieceGeometry(m_highBasePiece, p_x, p_y, 0, p_height, colorRecordIndex, 0);
+	EmitPieceGeometry(m_highBasePiece, p_x, p_y, 0, p_height, colorRecordIndex, 0);
 }
 
 // FUNCTION: LEGORACERS 0x0049ad80
@@ -1382,7 +1374,8 @@ LegoS32 CarBuildModel::BuildPieceModel(
 	m_buildPrimitiveCount = 0;
 	EmitPieceGeometry(pieceRecord, p_x, p_y, p_rotation, p_height, p_colorRecordIndex, 0);
 
-	if (m_savedHasHighBasePiece) {
+	LegoBool& saved = m_savedHasHighBasePiece;
+	if (saved) {
 		LegoS32 width;
 		LegoS32 height;
 		if (p_rotation & 1) {
@@ -1423,6 +1416,8 @@ LegoS32 CarBuildModel::BuildPieceModel(
 // FUNCTION: LEGORACERS 0x0049b340
 void CarBuildModel::ComputePieceBounds(LegoPieceLibrary::PieceRecord* p_pieceRecord, LegoS32 p_rotation)
 {
+	LegoBool32 hasExtraIndex = FALSE;
+	LegoBool32 hasTextureIndex = FALSE;
 	LegoPieceLibrary* library = p_pieceRecord->m_library;
 	const LegoU16* indexCursor = library->GetIndexCursor(p_pieceRecord->m_indexOffset);
 	LegoS32 indexCount = p_pieceRecord->m_indexCommandCount;
@@ -1447,8 +1442,7 @@ void CarBuildModel::ComputePieceBounds(LegoPieceLibrary::PieceRecord* p_pieceRec
 	LegoFloat maxY = minY;
 	LegoFloat maxZ = minZ;
 
-	LegoBool32 hasExtraIndex = FALSE;
-	LegoBool32 hasTextureIndex = FALSE;
+	LegoS32 remaining = indexCount;
 	do {
 		LegoU32 command = *indexCursor++;
 		LegoS32 mode = command & c_indexCommandModeMask;
@@ -1516,7 +1510,7 @@ void CarBuildModel::ComputePieceBounds(LegoPieceLibrary::PieceRecord* p_pieceRec
 				}
 			}
 		}
-	} while (--indexCount != 0);
+	} while (--remaining != 0);
 
 	LegoS32 rotation = p_rotation & 3;
 	if (rotation) {
@@ -1551,8 +1545,10 @@ void CarBuildModel::ComputePieceBounds(LegoPieceLibrary::PieceRecord* p_pieceRec
 		m_pieceMaxY = maxY;
 	}
 
-	m_pieceMinZ = minZ * 0.4f;
-	m_pieceMaxZ = maxZ * 0.4f;
+	LegoFloat zMin = minZ;
+	LegoFloat zMax = maxZ;
+	m_pieceMinZ = zMin * g_carBuildModelHeightScale;
+	m_pieceMaxZ = zMax * g_carBuildModelHeightScale;
 }
 
 // FUNCTION: LEGORACERS 0x0049b6f0
@@ -1924,20 +1920,32 @@ void CarBuildModel::BuildOverlay(LegoBool32 p_visible, LegoS32 p_height)
 // FUNCTION: LEGORACERS 0x0049c230
 void CarBuildModel::RefreshOverlay(Placement* p_placement, GolModelEntity* p_entity)
 {
+	LegoS32 i;
+	if (i == 0) {
+	}
+	LegoS32 j;
+	if (j == 0) {
+	}
+	LegoS32 y;
+	if (y == 0) {
+	}
 	GolModelBase* model = p_entity->GetModel(0);
-	::memset(m_overlayCells, 0, sizeof(m_overlayCells));
+	LegoU32* cells = (LegoU32*) m_overlayCells;
+	for (LegoS32 k = 0; k < 24; k++) {
+		cells[k] = 0;
+	}
 	UpdateOffset(TRUE);
 
 	LegoS32 x;
+	if (x == 0) {
+	}
 	LegoS32 entryHeight;
 	LegoPieceLibrary::PieceRecord* pieceRecord = p_placement->GetPieceRecord();
 	LegoS32 rotation;
 	if (pieceRecord != NULL) {
-		LegoS32 y;
 		p_placement->GetPlacement(&x, &y, &rotation);
-
-		LegoS32 colorRecordIndex = p_placement->GetColorRecordIndex();
 		LegoS32 partType = p_placement->GetPartType();
+		LegoS32 colorRecordIndex = p_placement->GetColorRecordIndex();
 		BuildPieceModel(p_entity, pieceRecord, x, y, 21, rotation, colorRecordIndex, 239);
 
 		LegoS32 width;
@@ -1955,27 +1963,26 @@ void CarBuildModel::RefreshOverlay(Placement* p_placement, GolModelEntity* p_ent
 			if (entryIndex < 0) {
 				p_placement->GetPlacement(&x, &y, &rotation);
 				m_overlayCells[x + 1][y + 1].m_flags |= c_overlayCellFlagOccupiedDraw;
-				BuildOverlay(FALSE, -1);
-				return;
-			}
-
-			LegoPieceLibrary::PieceRecord* overlayPieceRecord = pieceRecord;
-			if (rotation & 1) {
-				width = overlayPieceRecord->GetHeight();
-				height = overlayPieceRecord->GetWidth();
 			}
 			else {
-				width = overlayPieceRecord->GetWidth();
-				height = overlayPieceRecord->GetHeight();
-			}
+				LegoPieceLibrary::PieceRecord* overlayPieceRecord = pieceRecord;
+				if (rotation & 1) {
+					width = overlayPieceRecord->GetHeight();
+					height = overlayPieceRecord->GetWidth();
+				}
+				else {
+					width = overlayPieceRecord->GetWidth();
+					height = overlayPieceRecord->GetHeight();
+				}
 
-			for (LegoS32 i = 0; i < width; i++) {
-				for (LegoS32 j = 0; j < height; j++) {
-					LegoPieceLibrary::ShapeCell* cell = pieceRecord->GetCell(i, j, static_cast<LegoU8>(rotation));
-					if ((cell->m_first | cell->m_second) & 0x3f) {
-						m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagOccupied;
-						if (entryIndex != GetCellEntryIndex(x + i, y + j)) {
-							m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagDraw;
+				for (i = 0; i < width; i++) {
+					for (j = 0; j < height; j++) {
+						LegoPieceLibrary::ShapeCell* cell = pieceRecord->GetCell(i, j, static_cast<LegoU8>(rotation));
+						if ((cell->m_first | cell->m_second) & 0x3f) {
+							m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagOccupied;
+							if (entryIndex != GetCellEntryIndex(x + i, y + j)) {
+								m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagDraw;
+							}
 						}
 					}
 				}
@@ -1994,8 +2001,8 @@ void CarBuildModel::RefreshOverlay(Placement* p_placement, GolModelEntity* p_ent
 				height = overlayPieceRecord->GetHeight();
 			}
 
-			for (LegoS32 i = 0; i < width; i++) {
-				for (LegoS32 j = 0; j < height; j++) {
+			for (i = 0; i < width; i++) {
+				for (j = 0; j < height; j++) {
 					LegoPieceLibrary::ShapeCell* cell = pieceRecord->GetCell(i, j, static_cast<LegoU8>(rotation));
 					if ((cell->m_first | cell->m_second) & 0x3f) {
 						m_overlayCells[x + i + 1][y + j + 1].m_flags |= c_overlayCellFlagOccupied;
@@ -2004,9 +2011,9 @@ void CarBuildModel::RefreshOverlay(Placement* p_placement, GolModelEntity* p_ent
 						m_overlayCells[x + i + 1][y + j].m_flags |= c_overlayCellNeighborNegY;
 						m_overlayCells[x + i][y + j + 1].m_flags |= c_overlayCellNeighborNegX;
 
-						LegoS32 gridHeight = m_pieceGrid.m_entries[y + j + ((x + i) * m_pieceGrid.m_height)].m_height;
-						if (m_overlayHeight < gridHeight) {
-							m_overlayHeight = gridHeight;
+						entryHeight = m_pieceGrid.m_entries[y + j + ((x + i) * m_pieceGrid.m_height)].m_height;
+						if (m_overlayHeight < entryHeight) {
+							m_overlayHeight = entryHeight;
 						}
 					}
 				}
@@ -2110,6 +2117,7 @@ void CarBuildModel::ExportModel(GolModelBase* p_model, GolMaterialLibrary* p_mat
 	GolVec3 normal;
 	GolMaterialParams params;
 
+	GolModelMaterialTable* outputTable = outputModel->GetMaterialTable();
 	LegoS32 outputMaterialIndex = 0;
 	LegoS32 textureIndex = 0;
 	for (i = 0; i < materialCount; i++) {
@@ -2134,7 +2142,7 @@ void CarBuildModel::ExportModel(GolModelBase* p_model, GolMaterialLibrary* p_mat
 			}
 
 			outputMaterial->SetParams(m_renderer, params);
-			outputModel->GetMaterialTable()->SetEntry(outputMaterialIndex, outputMaterial);
+			outputTable->SetEntry(outputMaterialIndex, outputMaterial);
 			outputMaterialIndex++;
 		}
 	}

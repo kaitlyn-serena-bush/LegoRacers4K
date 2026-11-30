@@ -392,7 +392,7 @@ private:
 		LegoS32 p_delta
 	);
 	static LegoS32 ComparePrimitiveMaterial(const void* p_lhs, const void* p_rhs);
-	LegoS16 EmitPieceGeometry(
+	void EmitPieceGeometry(
 		LegoPieceLibrary::PieceRecord* p_pieceRecord,
 		LegoS32 p_x,
 		LegoS32 p_y,
@@ -401,7 +401,7 @@ private:
 		LegoS32 p_colorRecordIndex,
 		LegoU16 p_partIndex
 	);
-	LegoS16 EmitCellGeometry(
+	void EmitCellGeometry(
 		LegoS32 p_x,
 		LegoS32 p_y,
 		LegoS32 p_height,
