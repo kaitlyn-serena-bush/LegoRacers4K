@@ -7,7 +7,7 @@ GolBmpFile g_bmpFile;
 
 // $E4 is the CRT entry thunk (constructor $E1, then atexit setter $E3); $E2 is the atexit
 // destructor stub. Stock reccmp pairs a $E name in address order across all objects, so
-// LEGORACERS names every earlier $E2, $E4 and $E11 too (gdbpartvertexpool, golpalettedtextureglobal,
+// LEGORACERS names every earlier $E2, $E4 and $E11 too (gdbpartvertexpool, golfontbase,
 // directmusicstream, drivecontroller, racerphysics, racer, racestate, staticnullsoundinstance).
 // SYNTHETIC: LEGORACERS 0x0040a820
 // $E4

@@ -13,7 +13,6 @@
 #include "surface/gold3dtexture.h"
 #include "surface/golrendertarget.h"
 
-extern GolPalettedTexture g_palettedTexture;
 extern GolTgaFile g_tgaFile;
 extern GolBmpFile g_bmpFile;
 
@@ -24,6 +23,32 @@ extern GolBmpFile g_bmpFile;
 
 DECOMP_SIZE_ASSERT(GolFontBase, 0x40)
 
+// The shared paletted texture is defined at the top of this object in both originals: its
+// initializers come before GolFontBase's code (LEGORACERS 0x408b00-0x408bd0, GOLDP 0x1001de20),
+// and its .bss sits between g_glyphIndices and g_fontSourceImage (GOLDP 0x10063c50). VC6 orders this
+// object's .bss by a hash of each name, and these three names hash in that order.
+
+// GLOBAL: GOLDP 0x10063c50
+// GLOBAL: LEGORACERS 0x004c28e0
+GolPalettedTexture g_palettedTexture;
+
+// CRT entry thunk: calls the constructor, then jumps to the atexit setter. In this object the
+// compiler numbers it $E6 and the atexit destructor stub $E4; stock reccmp pairs $E names in
+// address order across objects, so GOLDP names golfont's and golimage's earlier $E4 too.
+// SYNTHETIC: LEGORACERS 0x00408b00
+// $E6
+
+// SYNTHETIC: GOLDP 0x1001de40
+// SYNTHETIC: LEGORACERS 0x00408b30
+// $E4
+
+// FUNCTION: GOLDP 0x10004f80
+// FUNCTION: LEGORACERS 0x00408b90
+void GolPalettedTexture::LoadFromImgFile(GolRenderDevice& p_renderer, GolImgFile* p_source)
+{
+	GolTexture::LoadFromImgFile(p_renderer, p_source);
+}
+
 // The characters of a font image, in order. Not referenced by either binary.
 // GLOBAL: GOLDP 0x1005cc98
 // GLOBAL: LEGORACERS 0x004be1e8
@@ -31,7 +56,7 @@ const LegoChar* g_fontCharacterSet = "!\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHI
 
 // GLOBAL: GOLDP 0x10063bd0
 // GLOBAL: LEGORACERS 0x004c2860
-static LegoU8 g_glyphIndexBuffer[0x80];
+static LegoU8 g_glyphIndices[0x80];
 
 // GLOBAL: GOLDP 0x10063c9c
 GolTexture* g_fontSourceImage;
@@ -763,12 +788,12 @@ void GolFontBase::DrawString(
 
 				while (lineStart < i) {
 					LegoU32 count = i - lineStart;
-					if (count > sizeOfArray(g_glyphIndexBuffer)) {
-						count = sizeOfArray(g_glyphIndexBuffer);
+					if (count > sizeOfArray(g_glyphIndices)) {
+						count = sizeOfArray(g_glyphIndices);
 					}
 
 					for (LegoU32 j = 0; j < count; j++) {
-						g_glyphIndexBuffer[j] = static_cast<LegoU8>(FindGlyphIndex(*p_string->FromCursor(lineStart)));
+						g_glyphIndices[j] = static_cast<LegoU8>(FindGlyphIndex(*p_string->FromCursor(lineStart)));
 						lineStart++;
 					}
 
@@ -849,7 +874,7 @@ void GolFontBase::DrawString(
 		for (; *cursor;) {
 			LegoU32 count = 0;
 
-			for (; *cursor && count < sizeOfArray(g_glyphIndexBuffer); count++, cursor++) {
+			for (; *cursor && count < sizeOfArray(g_glyphIndices); count++, cursor++) {
 				LegoS16 textChar = *cursor;
 				LegoS32 low = 0;
 				LegoS32 high = font->m_glyphCount - 1;
@@ -875,7 +900,7 @@ void GolFontBase::DrawString(
 					mid = 0;
 				}
 
-				g_glyphIndexBuffer[count] = static_cast<LegoU8>(mid);
+				g_glyphIndices[count] = static_cast<LegoU8>(mid);
 			}
 
 			p_x = font->DrawGlyphRun(count, p_renderer, p_x, p_y, p_scaleX, p_scaleY, p_rect, p_centered);
@@ -907,8 +932,8 @@ void GolFontBase::DrawString(
 
 		while (length > 0) {
 			LegoU32 count;
-			if (length > sizeOfArray(g_glyphIndexBuffer)) {
-				count = sizeOfArray(g_glyphIndexBuffer);
+			if (length > sizeOfArray(g_glyphIndices)) {
+				count = sizeOfArray(g_glyphIndices);
 				length -= count;
 			}
 			else {
@@ -942,7 +967,7 @@ void GolFontBase::DrawString(
 					mid = 0;
 				}
 
-				g_glyphIndexBuffer[i] = static_cast<LegoU8>(mid);
+				g_glyphIndices[i] = static_cast<LegoU8>(mid);
 			}
 
 			p_x = font->DrawGlyphRun(count, p_renderer, p_x, p_y, p_scaleX, p_scaleY, p_rect, p_centered);
@@ -1034,7 +1059,7 @@ LegoS32 GolFontBase::DrawGlyphRun(
 		result = p_x;
 
 		for (LegoU32 i = 0; i < p_count; i++) {
-			LegoU32 glyphIndex = g_glyphIndexBuffer[i];
+			LegoU32 glyphIndex = g_glyphIndices[i];
 			Rect destRect;
 			Rect sourceRect;
 			destRect.m_left = result;

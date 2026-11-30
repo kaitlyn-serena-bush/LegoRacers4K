@@ -103,7 +103,6 @@ set(GOLDP_COMMON_INLINE_EXPANSION_SOURCES
   common/src/golstream.cpp
   common/src/carshadowrenderstate.cpp
   common/src/golpalettedtexture.cpp
-  common/src/golpalettedtextureglobal.cpp
   common/src/goltextureimgfiles.cpp
   common/src/gdbvertexarray.cpp
   common/src/golerror.cpp
@@ -235,7 +234,6 @@ add_library(goldp SHARED
   GolDP/src/surface/goldisplaysurface.cpp
   common/src/gdbmodelindexarraybase.cpp
   GolDP/src/font/golfontlibrary.cpp
-  common/src/golpalettedtextureglobal.cpp
   common/src/golfontbase.cpp
   common/src/carshadowrenderstate.cpp
   common/src/goltextureimgfiles.cpp
@@ -345,7 +343,6 @@ add_executable(legoracers WIN32
   LEGORacers/src/model/gdbpartvertexpool.cpp
   common/src/golrenderdevicelight.cpp
   common/src/golsurface.cpp
-  common/src/golpalettedtextureglobal.cpp
   common/src/golfontbase.cpp
   common/src/carshadowrenderstate.cpp
   common/src/goltextureimgfiles.cpp
