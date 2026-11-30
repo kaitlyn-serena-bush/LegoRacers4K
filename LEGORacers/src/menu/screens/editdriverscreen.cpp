@@ -444,6 +444,7 @@ LegoBool32 EditDriverScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue
 				tab = 1;
 				break;
 			case InputDevice::c_sourceKeyboard | 0x32: // M
+			case InputDevice::c_sourceKeyboard | 0x13: // R
 			case InputDevice::c_sourceJoystickButton | 0x2:
 				if (!p_event->m_isRepeat) {
 					OnIconUnfocused(&m_randomButton);
@@ -706,7 +707,7 @@ void EditDriverScreen::PortLayoutGrids()
 	m_portPageRects[1] = R(middle + 34, gridBottom + 4, 28, 28);
 
 	// The preview, right-aligned with the screen's right side; the title centred over everything;
-	// MIX under the grid; BUILD CAR (or OK) in the bottom-right corner, opposite BACK (ESC).
+	// RANDOMIZE under the grid; BUILD CAR (or OK) in the bottom-right corner, opposite BACK (ESC).
 	// The preview keeps its shape and is sized to the layout (it reached BUILD CAR on 4:3 screens).
 	MenuWidget* frame = m_sceneView.GetFrame();
 	Rect frameRect = *frame->GetGlobalRect();
@@ -730,6 +731,12 @@ void EditDriverScreen::PortLayoutGrids()
 	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
 	const Rect* title = m_infoLabel.GetRect();
 	PortLayout::MoveBy(&m_infoLabel, 0, Y(30) - ((title->m_top + title->m_bottom) >> 1));
+	if (m_context->m_saveSystem.GetLanguageIndex() == 0) {
+		static GolString s_randomText;
+		static undefined2 s_randomBuffer[16];
+		PortLayout::SetAscii(&s_randomText, s_randomBuffer, "RANDOMIZE"); // was MIX (Master)
+		m_randomButton.SetText(&s_randomText);
+	}
 	const Rect* mix = m_randomButton.GetRect();
 	PortLayout::MoveTo(&m_randomButton, X(c_gridLeft) - m_randomButton.GetImageWidth(), Y(gridBottom + 24) - ((mix->m_bottom - mix->m_top) >> 1));
 	const Rect* done = m_doneButton.GetRect();
