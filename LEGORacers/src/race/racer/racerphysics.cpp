@@ -24,9 +24,8 @@ RacerPhysics::RouteCursorInstance RacerPhysics::g_routeProbeCursor;
 // GLOBAL: LEGORACERS 0x004c48e0
 GolMatrix34 RacerPhysics::g_routeProbeOrientation;
 
-// Compiler-generated flag that keeps g_routeProbeCursor's atexit destructor from running twice.
-// GLOBAL: LEGORACERS 0x004c4910
-// $S12
+// g_routeProbeCursor's atexit destructor is guarded by a compiler-generated flag ($S12, original 0x004c4910).
+// It has no annotation: several objects have their own $S12, so reccmp pairs the name with the wrong one.
 
 // GLOBAL: LEGORACERS 0x004b0430
 extern const LegoFloat g_surfaceSoundMinDistance = 30.0f;
