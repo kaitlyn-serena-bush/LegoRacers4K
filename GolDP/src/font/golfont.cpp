@@ -1,5 +1,6 @@
 #include "font/golfont.h"
 
+#include <SDL3/SDL_log.h>
 #include <cmath>
 #include <miniwin/hdtexture.h>
 #include <string>
@@ -456,6 +457,15 @@ void GolFont::ApplyHdFontCells()
 		&inkHeight
 	);
 	if (count != (int) m_glyphCount - 1 || hdHeight <= 0) {
+		if (count > 0) {
+			SDL_LogWarn(
+				SDL_LOG_CATEGORY_APPLICATION,
+				"HD font cells: %s has %d cells but the font has %d glyphs; keeping the original cells",
+				path->second.c_str(),
+				count,
+				(int) m_glyphCount - 1
+			);
+		}
 		return;
 	}
 

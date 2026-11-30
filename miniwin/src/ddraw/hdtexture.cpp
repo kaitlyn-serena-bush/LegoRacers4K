@@ -571,13 +571,20 @@ std::shared_ptr<HdImage> BuildVectorStrip(
 		std::vector<Uint8> m_rgba;
 	};
 	std::vector<Piece> pieces;
+	// [library:hd] A strip may have its own drawing of a glyph in glyphs/<strip name>/ (e.g. a
+	// compact N-tilde for FONTMENU, whose headroom above the capitals is small).
+	std::string stripName = p_key.substr(p_key.find_last_of('/') + 1);
 	bool ok = true;
 	for (unsigned codepoint : codepoints) {
 		char name[32];
 		SDL_snprintf(name, sizeof(name), "U+%04X.svg", codepoint);
-		std::string file = (vector / "glyphs" / name).string();
+		std::string file = (vector / "glyphs" / stripName / name).string();
 		size_t size = 0;
 		char* text = (char*) SDL_LoadFile(file.c_str(), &size);
+		if (!text) {
+			file = (vector / "glyphs" / name).string();
+			text = (char*) SDL_LoadFile(file.c_str(), &size);
+		}
 		if (!text && codepoint >= 1 && codepoint <= 9) {
 			// The FDBs list a second run of digits as codes 1-9.
 			SDL_snprintf(name, sizeof(name), "U+%04X.svg", '0' + codepoint);
