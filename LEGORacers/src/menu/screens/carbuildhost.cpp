@@ -380,7 +380,7 @@ void CarBuildScreen::PortExit(LegoS32 p_exit)
 	PortClearPaintPreview();
 	if (p_exit != c_portExitBack) {
 		if (!PortStoreName()) {
-			m_portNameFlashMs = 700;
+			m_portNameFlashMs = 4000; // the box turns red and a note asks for a name
 			PortSetTyping(TRUE);
 			m_soundGroupBinding->PlaySoundByIndex(18);
 			return;
@@ -496,4 +496,5 @@ void CarBuildScreen::OnChar(undefined4 p_char)
 	m_portName[m_portNameLength++] = static_cast<LegoChar>(ch);
 	m_portName[m_portNameLength] = '\0';
 	m_portCaretMs = 0;
+	m_portNameFlashMs = 0; // the "please enter a name" note goes once there is one
 }

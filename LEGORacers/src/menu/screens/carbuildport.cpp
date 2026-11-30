@@ -1178,29 +1178,31 @@ void CarBuildScreen::PortDrawHost(GolFont* p_font)
 	LegoFloat s = m_portScale;
 	const LegoFloat c_size = 17.0f * s;
 
-	// Bottom row, right to left: NAME & FINISH, TEST DRIVE, then the name box takes the rest.
-	static const LegoChar* const c_bottom[2] = {"TEST DRIVE", "NAME & FINISH"};
-	LegoS32 right = m_portBottomRects[1].m_right;
+	// Bottom row under the build window: TEST DRIVE on the left, FINISH on the right, the name box
+	// between them.
+	static const LegoChar* const c_bottom[2] = {"TEST DRIVE", "FINISH"};
 	LegoS32 gap = static_cast<LegoS32>(16.0f * s);
-	for (LegoS32 i = 1; i >= 0; i--) {
+	LegoS32 rowLeft = m_portNameRect.m_left > m_portBottomRects[0].m_left ? m_portBottomRects[0].m_left : m_portNameRect.m_left;
+	LegoS32 rowRight = m_portBottomRects[1].m_right;
+	for (LegoS32 i = 0; i < 2; i++) {
 		Rect& r = m_portBottomRects[i];
 		LegoS32 w = DrawWord(m_renderer, p_font, c_bottom[i], 0, FALSE, 0, c_size, c_white, FALSE);
-		r.m_right = right;
-		r.m_left = right - w;
+		r.m_left = i == 0 ? rowLeft : rowRight - w;
+		r.m_right = r.m_left + w;
 		DrawWord(
 			m_renderer,
 			p_font,
 			c_bottom[i],
-			r.m_right,
-			TRUE,
+			r.m_left,
+			FALSE,
 			(r.m_top + r.m_bottom) >> 1,
 			c_size,
 			m_portHoverBottom == i ? c_white : c_grey,
 			TRUE
 		);
-		right = r.m_left - gap;
 	}
-	m_portNameRect.m_right = right;
+	m_portNameRect.m_left = m_portBottomRects[0].m_right + gap;
+	m_portNameRect.m_right = m_portBottomRects[1].m_left - gap;
 
 	// The name box: white while typing, red while it asks for a name; a caret while typing.
 	const Rect& box = m_portNameRect;
@@ -1225,6 +1227,21 @@ void CarBuildScreen::PortDrawHost(GolFont* p_font)
 			static_cast<LegoFloat>(box.m_bottom) - 7.0f * s,
 			c_white
 		);
+	}
+
+	// FINISH or TEST DRIVE without a name: a note over the box asks for one.
+	if (m_portNameFlashMs) {
+		const LegoChar* c_ask = "PLEASE ENTER A NAME";
+		LegoS32 w = DrawWord(m_renderer, p_font, c_ask, 0, FALSE, 0, 15.0f * s, c_white, FALSE);
+		LegoS32 notePad = static_cast<LegoS32>(10.0f * s);
+		Rect note;
+		note.m_left = ((box.m_left + box.m_right) >> 1) - (w >> 1) - notePad;
+		note.m_right = note.m_left + w + 2 * notePad;
+		note.m_bottom = box.m_top - static_cast<LegoS32>(8.0f * s);
+		note.m_top = note.m_bottom - static_cast<LegoS32>(28.0f * s);
+		Fill(note, 0xf0060c3c);
+		Frame(note, 2.0f * s, 0xffe03030);
+		DrawWord(m_renderer, p_font, c_ask, note.m_left + notePad, FALSE, (note.m_top + note.m_bottom) >> 1, 15.0f * s, c_white, TRUE);
 	}
 
 	// BACK (ESC) in the real bottom-left corner, as on every screen: the menu font has brackets;
