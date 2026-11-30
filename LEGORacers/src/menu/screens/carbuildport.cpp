@@ -518,11 +518,24 @@ LegoBool32 CarBuildScreen::PortRemovePiece(LegoS32 p_index)
 		return FALSE;
 	}
 	CarBuildModel::PieceList::Entry removed = model->GetPieceList().m_entries[p_index];
-	if (!model->RemovePiece(p_index)) {
+	LegoPieceLibrary::PieceRecord* record;
+	LegoS32 x;
+	LegoS32 y;
+	LegoS32 height;
+	LegoS32 rotation;
+	LegoS32 color;
+	LegoS32 partType;
+	model->GetPieceInfo(p_index, &record, &x, &y, &height, &rotation, &color, &partType);
+	if (!record || !model->RemovePiece(p_index)) {
 		return FALSE;
 	}
 	model->UpdateOffset(TRUE);
 	model->RebuildModel(1, 127);
+	// Like Ctrl+Z: the brick lifts off into the hand (the view reset animates it), and the grid
+	// selection follows it.
+	m_partPlacement.LiftOffPiece(record, color, x, y, rotation);
+	PortSelectPiece(partType, record->m_pieceType, color);
+	m_nextMode = c_modeResetView;
 	if (m_portHistoryCount == c_portHistoryMax) {
 		::memmove(m_portHistory, m_portHistory + 1, sizeof(PortAction) * (c_portHistoryMax - 1));
 		m_portHistoryCount--;
@@ -546,7 +559,6 @@ void CarBuildScreen::PortRemoveAt(LegoS32 p_x, LegoS32 p_y)
 	LegoS32 pick = m_partPlacement.PickPlacedPiece(static_cast<LegoFloat>(p_x), static_cast<LegoFloat>(p_y));
 	if (pick > 0 && PortRemovePiece(pick)) {
 		m_portRedoCount = 0;
-		m_soundGroupBinding->PlaySoundByIndex(0x16);
 		return;
 	}
 	m_soundGroupBinding->PlaySoundByIndex(18);

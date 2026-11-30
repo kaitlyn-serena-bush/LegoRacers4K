@@ -1298,7 +1298,9 @@ void CarBuildScreen::PortRedo()
 			return;
 		}
 		m_portRedoCount--;
-		m_soundGroupBinding->PlaySoundByIndex(PortRemovePiece(entry.m_removeIndex) ? 0x16 : 18);
+		if (!PortRemovePiece(entry.m_removeIndex)) {
+			m_soundGroupBinding->PlaySoundByIndex(18);
+		}
 		return;
 	}
 	if (entry.m_paintIndex >= 0) {

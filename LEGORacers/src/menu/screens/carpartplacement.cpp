@@ -385,7 +385,6 @@ LegoFloat g_arcCosineTable[1024] = {
 	0.06254073232f, 0.0f,
 };
 
-
 // FUNCTION: LEGORACERS 0x004778f0
 CarModelScreenBase::CarPartPlacement::CarPartPlacement()
 {
@@ -1568,6 +1567,22 @@ LegoBool32 InsideHull(GolVec3* p_points, LegoS32 p_count, LegoFloat p_x, LegoFlo
 	return TRUE;
 }
 } // namespace
+
+void CarModelScreenBase::CarPartPlacement::LiftOffPiece(
+	LegoPieceLibrary::PieceRecord* p_record,
+	LegoS32 p_colorRecordIndex,
+	LegoS32 p_x,
+	LegoS32 p_y,
+	LegoS32 p_rotation
+)
+{
+	CarBuildModel* carModel = &m_context->m_carBuildModel;
+	m_placement.SetPiece(p_record, p_colorRecordIndex, 0);
+	m_placement.SetPlacement(p_x, p_y, p_rotation, 0);
+	carModel->RefreshOverlay(&m_placement, &m_pieceEntity);
+	m_context->m_saveSystem.GetActiveRecord().MarkCarModified();
+	m_soundGroupBinding->PlaySoundByIndex(13);
+}
 
 LegoS32 CarModelScreenBase::CarPartPlacement::PickPlacedPiece(LegoFloat p_x, LegoFloat p_y)
 {

@@ -109,6 +109,15 @@ public:
 		// screen point (-1: none).
 		void SetPieceHidden(LegoBool32 p_hidden) { m_portPieceHidden = p_hidden; }
 		LegoS32 PickPlacedPiece(LegoFloat p_x, LegoFloat p_y);
+		// [library:input] LegoRacers4K: a brick just taken off the car becomes the floating piece at
+		// its old spot (as UndoLastPiece does), so the view reset lifts it off.
+		void LiftOffPiece(
+			LegoPieceLibrary::PieceRecord* p_record,
+			LegoS32 p_colorRecordIndex,
+			LegoS32 p_x,
+			LegoS32 p_y,
+			LegoS32 p_rotation
+		);
 
 		// SYNTHETIC: LEGORACERS 0x004779b0
 		// CarModelScreenBase::CarPartPlacement::`scalar deleting destructor'
