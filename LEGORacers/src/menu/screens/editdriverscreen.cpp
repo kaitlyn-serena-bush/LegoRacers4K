@@ -36,6 +36,10 @@ LegoU16 g_idleAnimTextIds[8] = {0x74, 0x75, 0x76, 0xd3, 0x81, 0x82, 0x78, 0x79};
 // GLOBAL: LEGORACERS 0x004c20c8
 LegoU16 g_exitAnimTextIds[2] = {0x7c, 0x80};
 
+// Two more text IDs nothing references.
+// GLOBAL: LEGORACERS 0x004c20cc
+LegoU16 g_unk0x004c20cc[2] = {0x7e, 0x7f};
+
 // FUNCTION: LEGORACERS 0x0047ce30
 EditDriverScreen::EditDriverScreen()
 {

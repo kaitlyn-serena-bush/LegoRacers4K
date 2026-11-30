@@ -3,6 +3,7 @@
 #include "audio/soundgroupbinding.h"
 #include "audio/soundnode.h"
 #include "golhashtable.h"
+#include "golname.h"
 #include "golstream.h"
 #include "input/inputdevice.h"
 #include "menu/menugamecontext.h"
@@ -19,11 +20,8 @@
 
 DECOMP_SIZE_ASSERT(CarBuildScreen, 0x3c34)
 
-// GLOBAL: LEGORACERS 0x004c1d12
-LegoU16 g_carBuildTextIds[] = {0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0};
-
-// GLOBAL: LEGORACERS 0x004c1d38
-LegoChar g_carBuildHelpFontName[8] = {'f', 'o', 'n', 't', '_', 'h', 'l', 'p'};
+// GLOBAL: LEGORACERS 0x004c1d14
+LegoU16 g_carBuildTextIds[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0};
 
 // Defined in carmodelscreenbase.cpp, whose object holds them in the original (0x4c1d78)
 extern LegoS32 g_carBuildDragHorizontalOffsets[];
@@ -833,7 +831,7 @@ GolString* CarBuildScreen::GetHelpString(undefined4 p_index)
 		return NULL;
 	}
 
-	m_helpStrings.CopyStringByIndex(&m_tooltipText, g_carBuildTextIds[p_index]);
+	m_helpStrings.CopyStringByIndex(&m_tooltipText, g_carBuildTextIds[p_index - 1]);
 	return &m_tooltipText;
 }
 
@@ -844,8 +842,8 @@ GolFont* CarBuildScreen::GetHelpFont(undefined4 p_helpStringId)
 		return NULL;
 	}
 
-	LegoChar fontName[sizeof(g_carBuildHelpFontName)];
-	::memcpy(fontName, g_carBuildHelpFontName, sizeof(fontName));
+	GolName fontName;
+	::memcpy(fontName, "font_hlp", sizeof(fontName));
 	return m_renderer->FindFontByName(fontName);
 }
 
