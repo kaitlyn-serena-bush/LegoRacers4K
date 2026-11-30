@@ -8,7 +8,9 @@
 DECOMP_SIZE_ASSERT(RaceDialog, 0x68)
 
 extern LegoFloat g_cosineTable[1024];
-extern const LegoFloat g_selectedPulseAmplitude;
+
+// GLOBAL: LEGORACERS 0x004b02f0
+extern const LegoFloat g_selectedPulseAmplitude = -64.0f;
 
 // FUNCTION: LEGORACERS 0x00427160
 RaceDialog::RaceDialog()

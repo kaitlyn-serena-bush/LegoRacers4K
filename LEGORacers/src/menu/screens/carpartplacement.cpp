@@ -52,9 +52,6 @@ extern const LegoFloat g_pieceCommitHeight = 1.0f;
 
 extern LegoFloat g_viewAngleStep;
 
-// GLOBAL: LEGORACERS 0x004b02f0
-extern const LegoFloat g_selectedPulseAmplitude = -64.0f;
-
 // FUNCTION: LEGORACERS 0x004778f0
 CarModelScreenBase::CarPartPlacement::CarPartPlacement()
 {

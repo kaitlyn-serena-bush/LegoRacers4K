@@ -36,9 +36,6 @@ const LegoFloat g_unk0x004b1428 = 3.0f;
 // GLOBAL: LEGORACERS 0x004b1484
 const LegoFloat g_unk0x004b1484 = 3.0f;
 
-// GLOBAL: LEGORACERS 0x004b14a8
-extern const LegoFloat g_brickScalePercentBase = 100.0f;
-
 // GLOBAL: LEGORACERS 0x004b1628
 const LegoFloat g_dropGroundOffset = 1.0f;
 

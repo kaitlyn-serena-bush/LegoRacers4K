@@ -10,10 +10,10 @@
 #include <float.h>
 #include <math.h>
 
-extern const LegoFloat g_brickScalePercentBase;
 extern const LegoFloat g_ghostSampleFractionScale;
 
-extern const LegoFloat g_brickScalePercentBase;
+// GLOBAL: LEGORACERS 0x004b14a8
+extern const LegoFloat g_brickScalePercentBase = 100.0f;
 
 // GLOBAL: LEGORACERS 0x004b14ac
 const LegoFloat g_brickScale = 0.8f;
