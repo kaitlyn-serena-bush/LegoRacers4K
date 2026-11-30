@@ -50,8 +50,7 @@ extern const LegoFloat g_carPartHoverHeight = 1.2f;
 // GLOBAL: LEGORACERS 0x004b2ed8
 extern const LegoFloat g_pieceCommitHeight = 1.0f;
 
-// GLOBAL: LEGORACERS 0x004c7668
-LegoFloat g_viewAngleStep = g_twoPiPlacement * 0.125f;
+extern LegoFloat g_viewAngleStep;
 
 // GLOBAL: LEGORACERS 0x004b02f0
 extern const LegoFloat g_selectedPulseAmplitude = -64.0f;
@@ -1393,3 +1392,6 @@ void CarModelScreenBase::CarPartPlacement::GetViewPosition(GolVec3* p_dest, Lego
 	value += g_carPartCameraMaxPositions[p_index].m_z * m_carSizeBlend;
 	p_dest->m_z = value;
 }
+
+// GLOBAL: LEGORACERS 0x004c7668
+LegoFloat g_viewAngleStep = g_twoPiPlacement * 0.125f;

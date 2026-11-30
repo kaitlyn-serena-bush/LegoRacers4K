@@ -28,9 +28,6 @@ DECOMP_SIZE_ASSERT(MenuScreenFactory, 0x4)
 // GLOBAL: LEGORACERS 0x004b3510
 static const LegoFloat g_twoPiFactory = 6.2831855f;
 
-// GLOBAL: LEGORACERS 0x004c7670
-LegoFloat g_menuViewAngleStep = g_twoPiFactory * 0.125f;
-
 // FUNCTION: LEGORACERS 0x0047f4c0
 MenuScreenFactory::~MenuScreenFactory()
 {
@@ -169,6 +166,9 @@ MenuGameScreen* MenuScreenFactory::CreateScreen(LegoU16 p_menuId)
 
 	return screen;
 }
+
+// GLOBAL: LEGORACERS 0x004c7670
+LegoFloat g_menuViewAngleStep = g_twoPiFactory * 0.125f;
 
 // FUNCTION: LEGORACERS 0x0049eb10 FOLDED
 MenuScreenFactory::MenuScreenFactory()
