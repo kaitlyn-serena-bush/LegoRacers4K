@@ -12,6 +12,8 @@
 #include "menu/menuinputdispatcher.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
+#include "menu/portlayout.h"
+#include "save/saverecordlist.h"
 #include "world/golworlddatabase.h"
 
 #include <SDL3/SDL.h>
@@ -58,6 +60,7 @@ LegoBool32 CoopPickScreen::Destroy()
 		for (LegoU32 i = 0; i < sizeOfArray(g_acceptAllMapping); i++) {
 			g_acceptAllMapping[i] = 4;
 		}
+		g_acceptAllMapping[1] = 1; // [library:input] B goes back in the menus
 		InputManager* inputManager = m_context->m_context->m_golApp->GetInputManager();
 		for (LegoS32 i = 0; i < inputManager->GetJoystickCount(); i++) {
 			JoystickDevice* joystick = inputManager->GetJoystick(i);
@@ -85,7 +88,9 @@ void CoopPickScreen::Reset()
 static void PanelOrigin(LegoS32 p_panel, LegoS32 p_count, LegoS32* p_x, LegoS32* p_y)
 {
 	*p_x = (p_panel % 2) * 320;
-	*p_y = p_count <= 2 ? 120 : (p_panel / 2) * 240;
+	// [library:input] The 2x2 grid's bottom row sits 8 higher than half the screen so the shared
+	// controls line fits under it.
+	*p_y = p_count <= 2 ? 120 : (p_panel / 2) * 232;
 }
 
 void CoopPickScreen::CreateWidgets()
@@ -203,31 +208,11 @@ void CoopPickScreen::SetLine(LegoS32 p_panel, LegoS32 p_line, const char* p_text
 
 void CoopPickScreen::RefreshPanel(LegoS32 p_panel)
 {
-	char text[128];
-	LegoS32 preset = m_panelPresets[p_panel];
-
-	if (preset == c_coopPresetNone) {
-		SDL_snprintf(text, sizeof(text), "PLAYER %d", p_panel + 1);
+	// [library:input] LegoRacers4K: everything in a panel (player, device, racer name, READY) and
+	// the shared controls line are drawn in Draw(); the old text labels stay empty.
+	for (LegoS32 line = 0; line < c_lineCount; line++) {
+		SetLine(p_panel, line, "");
 	}
-	else if (preset < c_coopPresetKeyboard1) {
-		SDL_snprintf(text, sizeof(text), "PLAYER %d - GAMEPAD %d", p_panel + 1, preset + 1);
-	}
-	else {
-		SDL_snprintf(text, sizeof(text), "PLAYER %d - KEYS %d", p_panel + 1, preset - c_coopPresetKeyboard1 + 1);
-	}
-	SetLine(p_panel, 0, text);
-
-	SaveRecordList::Record* record = m_recordCursors[p_panel].GetSelectedRecord();
-	if (record) {
-		record->GetName(&m_lineStrings[p_panel][1]);
-		m_lines[p_panel][1].SetString(&m_lineStrings[p_panel][1], 0);
-	}
-
-	// [library:input] LegoRacers4K: the hints under the racer ("TO JOIN, PRESS ^", "< CHOOSE RACER >",
-	// "^ READY", "v LEAVE") are drawn in Draw() with real arrow shapes (the font has no arrows).
-	SetLine(p_panel, 2, "");
-	SetLine(p_panel, 3, "");
-	SetLine(p_panel, 4, "");
 }
 
 namespace
@@ -271,75 +256,207 @@ void FillArrow(LegoFloat p_cx, LegoFloat p_cy, LegoFloat p_size, LegoS32 p_dir, 
 }
 } // namespace
 
-// [library:input] LegoRacers4K: one hint row centred in a text line: optional arrow, words,
-// optional arrow ("< CHOOSE RACER >", "^ READY", "TO JOIN, PRESS ^").
-void CoopPickScreen::DrawHint(LegoS32 p_panel, LegoS32 p_row, LegoS32 p_before, const char* p_text, LegoS32 p_after)
+namespace
 {
-	GolFont* font = m_renderer ? m_renderer->FindFontByName("font_ths") : NULL;
-	if (!font) {
-		return;
+const LegoU32 c_textWhite = 0xffffffff;
+const LegoU32 c_textGrey = 0xff9aa4c0;
+const LegoU32 c_actYellow = 0xffffd200;
+const LegoU32 c_bandNavy = 0xd9000a33;
+const LegoU32 c_badgeText = 0xff0a1440;
+const LegoU32 c_emptyFill = 0xff000044; // the panel's own dark blue, hiding the model
+
+// Cap height and cap top of a font cell (from the font strips: FONT_THS caps are rows 71-233
+// of 288, FONTMENU rows 61-357 of 432).
+void CapMetrics(LegoBool32 p_big, LegoFloat* p_capRatio, LegoFloat* p_topRatio)
+{
+	*p_capRatio = p_big ? 296.0f / 432.0f : 162.0f / 288.0f;
+	*p_topRatio = p_big ? 61.0f / 432.0f : 71.0f / 288.0f;
+}
+} // namespace
+
+// [library:input] Text with its capital letters p_cap units tall, the caps' top at p_capTop.
+// p_align: 0 left edge at p_x, 1 centred on p_x, 2 right edge at p_x. Returns the text's width.
+LegoFloat CoopPickScreen::DrawPanelText(
+	const char* p_text,
+	LegoBool32 p_big,
+	LegoFloat p_x,
+	LegoFloat p_capTop,
+	LegoFloat p_cap,
+	LegoS32 p_align,
+	LegoU32 p_color,
+	LegoBool32 p_measureOnly
+)
+{
+	GolFont* font = NULL;
+	if (m_renderer) {
+		font = m_renderer->FindFontByName(p_big ? "fontmenu" : "font_ths");
+		if (!font && p_big) {
+			font = m_renderer->FindFontByName("font_ths");
+			p_big = FALSE;
+		}
+	}
+	if (!font || !p_text[0]) {
+		return 0.0f;
 	}
 	LegoS32 rawWidth = 0;
 	LegoS32 rawHeight = 0;
 	font->MeasureString(p_text, &rawWidth, &rawHeight);
 	if (rawHeight <= 0) {
-		return;
+		return 0.0f;
 	}
-	// Text c_hintHeight units tall (the panel's other lines are about that size).
-	const LegoFloat c_hintHeight = 13.0f;
-	LegoFloat scale = c_hintHeight / static_cast<LegoFloat>(rawHeight);
+	LegoFloat capRatio;
+	LegoFloat topRatio;
+	CapMetrics(p_big, &capRatio, &topRatio);
+	LegoFloat scale = p_cap / (static_cast<LegoFloat>(rawHeight) * capRatio);
 	LegoFloat width = static_cast<LegoFloat>(rawWidth) * scale;
-	LegoFloat height = c_hintHeight;
-	// Rows 0-2 under the racer's name, 16 units apart, clear of the panel's bottom edge.
-	const Rect* rect = m_lines[p_panel][2].GetRect();
-	LegoFloat size = height * 0.62f;
-	LegoFloat gap = size * 0.7f;
-	LegoFloat total = width;
-	total += p_before != c_hintArrowNone ? size + gap : 0.0f;
-	total += p_after != c_hintArrowNone ? size + gap : 0.0f;
-	LegoFloat x = static_cast<LegoFloat>(rect->m_left + rect->m_right) * 0.5f - total * 0.5f;
-	LegoFloat middle = static_cast<LegoFloat>(rect->m_top) + 6.0f + 16.0f * static_cast<LegoFloat>(p_row);
-	const LegoU32 c_white = 0xffffffff;
-	if (p_before != c_hintArrowNone) {
-		FillArrow(x + size * 0.5f, middle, size, p_before, c_white);
-		x += size + gap;
+	if (p_measureOnly) {
+		return width;
 	}
-	font->SetColor(c_white);
+	LegoFloat x = p_align == 1 ? p_x - width * 0.5f : (p_align == 2 ? p_x - width : p_x);
+	LegoFloat y = p_capTop - static_cast<LegoFloat>(rawHeight) * scale * topRatio;
+	font->SetColor(p_color);
 	m_renderer->DrawCString(
 		p_text,
 		font,
 		static_cast<LegoS32>(x + 0.5f),
-		static_cast<LegoS32>(middle - height * 0.5f + 0.5f),
+		static_cast<LegoS32>(y + 0.5f),
 		scale,
 		scale,
 		NULL,
 		0
 	);
-	x += width + gap;
-	if (p_after != c_hintArrowNone) {
-		FillArrow(x + size * 0.5f, middle, size, p_after, c_white);
-	}
+	return width;
 }
 
 LegoBool32 CoopPickScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 {
 	LegoBool32 result = RacerModelScreenBase::Draw(p_arg1, p_arg2);
+
+	// [library:input] LegoRacers4K (design review 2026-11-30): each panel shows who is in it, the
+	// racer and whether they are ready; the controls are listed once, in the footer.
 	for (LegoS32 panel = 0; panel < m_modelSlotCount && panel < c_panelCount; panel++) {
-		if (m_panelPresets[panel] == c_coopPresetNone) {
-			DrawHint(panel, 1, c_hintArrowNone, "TO JOIN, PRESS", c_hintArrowUp);
+		LegoS32 ox;
+		LegoS32 oy;
+		PanelOrigin(panel, m_modelSlotCount, &ox, &oy);
+		// The 3D view's blue frame.
+		LegoFloat fx = static_cast<LegoFloat>(ox + 20);
+		LegoFloat fy = static_cast<LegoFloat>(oy + 18);
+		LegoFloat fw = 280.0f;
+		LegoFloat fh = 203.0f;
+		LegoS32 preset = m_panelPresets[panel];
+
+		// Title row: PLAYER n, then the device in grey; READY badge on the right.
+		char title[24];
+		SDL_snprintf(title, sizeof(title), "PLAYER %d", panel + 1);
+		const LegoFloat c_titleCap = 13.0f;
+		LegoFloat titleTop = fy - 4.0f - c_titleCap;
+		LegoFloat titleWidth =
+			DrawPanelText(title, FALSE, fx, titleTop, c_titleCap, 0, preset == c_coopPresetNone ? c_textGrey : c_textWhite, FALSE);
+		// The device label makes room for the READY badge once the player is ready.
+		if (preset != c_coopPresetNone && !m_panelReady[panel]) {
+			char device[24];
+			if (preset < c_coopPresetKeyboard1) {
+				SDL_snprintf(device, sizeof(device), "GAMEPAD %d", preset + 1);
+			}
+			else {
+				SDL_snprintf(device, sizeof(device), "KEYS %d", preset - c_coopPresetKeyboard1 + 1);
+			}
+			DrawPanelText(device, FALSE, fx + titleWidth + 8.0f, fy - 4.0f - 10.0f, 10.0f, 0, c_textGrey, FALSE);
 		}
-		else if (m_panelReady[panel]) {
-			DrawHint(panel, 1, c_hintArrowNone, "READY!", c_hintArrowNone);
-			DrawHint(panel, 2, c_hintArrowDown, "NOT READY", c_hintArrowNone);
+		if (preset != c_coopPresetNone && m_panelReady[panel]) {
+			LegoFloat textWidth = DrawPanelText("READY", FALSE, 0.0f, 0.0f, 10.0f, 0, c_badgeText, TRUE);
+			LegoFloat right = fx + fw;
+			LegoFloat bottom = fy - 3.0f;
+			LegoFloat left = right - textWidth - 12.0f;
+			MiniwinStill_FillRounded(left, bottom - 15.0f, right, bottom, 3.0f, c_actYellow);
+			DrawPanelText("READY", FALSE, (left + right) * 0.5f, bottom - 15.0f + 2.5f, 10.0f, 1, c_badgeText, FALSE);
 		}
-		else {
-			DrawHint(panel, 0, c_hintArrowLeft, "CHOOSE RACER", c_hintArrowRight);
-			DrawHint(panel, 1, c_hintArrowUp, "READY", c_hintArrowNone);
-			DrawHint(panel, 2, c_hintArrowDown, "LEAVE", c_hintArrowNone);
+
+		if (preset == c_coopPresetNone) {
+			// Empty slot: no racer, just how to join.
+			MiniwinStill_Fill(fx + 2.0f, fy + 2.0f, fx + fw - 2.0f, fy + fh - 2.0f, c_emptyFill);
+			const LegoFloat c_cap = 13.0f;
+			LegoFloat cy = fy + fh * 0.5f;
+			LegoFloat pressW = DrawPanelText("PRESS", FALSE, 0.0f, 0.0f, c_cap, 0, c_textWhite, TRUE);
+			LegoFloat joinW = DrawPanelText("TO JOIN", FALSE, 0.0f, 0.0f, c_cap, 0, c_textWhite, TRUE);
+			LegoFloat total = pressW + 6.0f + 9.0f + 6.0f + joinW;
+			LegoFloat x = fx + fw * 0.5f - total * 0.5f;
+			DrawPanelText("PRESS", FALSE, x, cy - c_cap * 0.5f, c_cap, 0, c_textWhite, FALSE);
+			x += pressW + 6.0f;
+			FillArrow(x + 4.5f, cy, 9.0f, c_hintArrowUp, c_textWhite);
+			x += 9.0f + 6.0f;
+			DrawPanelText("TO JOIN", FALSE, x, cy - c_cap * 0.5f, c_cap, 0, c_textWhite, FALSE);
+			continue;
 		}
+
+		// Name band along the bottom of the frame.
+		LegoFloat bandTop = fy + fh - 34.0f;
+		LegoFloat bandBottom = fy + fh - 2.0f;
+		MiniwinStill_Fill(fx + 2.0f, bandTop, fx + fw - 2.0f, bandBottom, c_bandNavy);
+		SaveRecordList::Record* record = m_recordCursors[panel].GetSelectedRecord();
+		if (record) {
+			undefined2 nameChars[32];
+			::memset(nameChars, 0, sizeof(nameChars));
+			GolString nameString;
+			nameString.CopyFromBufSelection(nameChars, 32); // the string writes into nameChars
+			record->GetName(&nameString);
+			LegoChar name[64];
+			::memset(name, 0, sizeof(name));
+			nameString.CopyToString(name);
+			LegoFloat cap = 18.0f;
+			LegoFloat width = DrawPanelText(name, TRUE, 0.0f, 0.0f, cap, 0, c_textWhite, TRUE);
+			if (width > fw - 64.0f && width > 0.0f) {
+				cap *= (fw - 64.0f) / width;
+			}
+			DrawPanelText(name, TRUE, fx + fw * 0.5f, (bandTop + bandBottom) * 0.5f - cap * 0.5f, cap, 1, c_textWhite, FALSE);
+		}
+		if (!m_panelReady[panel]) {
+			LegoFloat cy = (bandTop + bandBottom) * 0.5f;
+			FillArrow(fx + 17.0f, cy, 14.0f, c_hintArrowLeft, c_actYellow);
+			FillArrow(fx + fw - 17.0f, cy, 14.0f, c_hintArrowRight, c_actYellow);
+		}
+	}
+
+	// Shared footer: BACK (ESC) in the usual bottom-left corner (same font and spot as every other
+	// menu), the controls in the bottom-right corner on the same line.
+	LegoFloat footBottom = 480.0f - static_cast<LegoFloat>(PortLayout::c_backMargin);
+	DrawPanelText("BACK (ESC)", TRUE, static_cast<LegoFloat>(PortLayout::ScreenLeft() + PortLayout::c_backMargin),
+		footBottom - 14.0f, 14.0f, 0, 0xffd0d0d0, FALSE);
+	const LegoFloat c_footCap = 11.0f;
+	LegoFloat footTop = footBottom - c_footCap;
+	struct Legend {
+		LegoS32 m_arrows[2];
+		const char* m_text;
+	};
+	const Legend c_legend[] = {
+		{{c_hintArrowLeft, c_hintArrowRight}, "CHANGE RACER"},
+		{{c_hintArrowUp, c_hintArrowNone}, "READY"},
+		{{c_hintArrowDown, c_hintArrowNone}, "LEAVE"},
+	};
+	LegoFloat total = 0.0f;
+	for (LegoU32 i = 0; i < sizeOfArray(c_legend); i++) {
+		total += (i ? 24.0f : 0.0f) + DrawPanelText(c_legend[i].m_text, FALSE, 0.0f, 0.0f, c_footCap, 0, c_textGrey, TRUE);
+		total += (c_legend[i].m_arrows[1] != c_hintArrowNone ? 2.0f * 9.0f + 3.0f : 9.0f) + 5.0f;
+	}
+	LegoFloat x = static_cast<LegoFloat>(640 + MiniwinGetWideExtra() - PortLayout::c_backMargin) - total;
+	LegoFloat cy = footTop + c_footCap * 0.5f;
+	for (LegoU32 i = 0; i < sizeOfArray(c_legend); i++) {
+		if (i) {
+			x += 24.0f;
+		}
+		for (LegoS32 a = 0; a < 2 && c_legend[i].m_arrows[a] != c_hintArrowNone; a++) {
+			if (a) {
+				x += 3.0f;
+			}
+			FillArrow(x + 4.5f, cy, 9.0f, c_legend[i].m_arrows[a], c_textWhite);
+			x += 9.0f;
+		}
+		x += 5.0f;
+		x += DrawPanelText(c_legend[i].m_text, FALSE, x, footTop, c_footCap, 0, c_textGrey, FALSE);
 	}
 	return result;
 }
+
 
 void CoopPickScreen::SetSlotDimmed(LegoS32 p_panel, LegoBool32 p_dimmed)
 {
@@ -510,7 +627,6 @@ LegoBool32 CoopPickScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::
 		if (!m_panelReady[panel]) {
 			m_panelReady[panel] = TRUE;
 			selected.SetSelectedRecord(panel, m_recordCursors[panel].GetSelectedRecord());
-			SetSlotDimmed(panel, TRUE);
 			PlayRandomNamedAnimation(panel);
 			RefreshPanel(panel);
 		}

@@ -42,7 +42,16 @@ private:
 	LegoS32 JoinPanel(LegoS32 p_preset); // [library:input] panel a new player joins on
 	void SetLine(LegoS32 p_panel, LegoS32 p_line, const char* p_text);
 	void RefreshPanel(LegoS32 p_panel);
-	void DrawHint(LegoS32 p_panel, LegoS32 p_row, LegoS32 p_before, const char* p_text, LegoS32 p_after);
+	LegoFloat DrawPanelText(
+		const char* p_text,
+		LegoBool32 p_big,
+		LegoFloat p_x,
+		LegoFloat p_capTop,
+		LegoFloat p_cap,
+		LegoS32 p_align,
+		LegoU32 p_color,
+		LegoBool32 p_measureOnly
+	); // [library:input]
 	void SetSlotDimmed(LegoS32 p_panel, LegoBool32 p_dimmed);
 	void ChangeRacer(LegoS32 p_panel, LegoBool32 p_next);
 
