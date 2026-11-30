@@ -790,42 +790,6 @@ bool MiniwinHdHasReplacement(const char* p_gamePath)
 	return !ResolveFile(KeyFromPath(p_gamePath)).empty();
 }
 
-bool MiniwinResolvePath(const char* p_path, char* p_resolved, size_t p_resolvedSize); // miniwin/windows.h
-
-bool MiniwinHdModelPath(const char* p_gamePath, char* p_out, size_t p_size)
-{
-	if (!p_gamePath || !*p_gamePath || !p_out || !p_size) {
-		return false;
-	}
-	std::string root;
-	{
-		HdState& state = State();
-		std::lock_guard<std::mutex> lock(state.m_mutex);
-		EnsureIndexed();
-		if (!state.m_enabled || state.m_root.empty()) {
-			return false;
-		}
-		root = state.m_root;
-	}
-	std::string relative = p_gamePath;
-	for (char& c : relative) {
-		if (c == '\\') {
-			c = '/';
-		}
-	}
-	std::string candidate = root + "/MODELS/" + relative;
-	char resolved[1024];
-	if (!MiniwinResolvePath(candidate.c_str(), resolved, sizeof(resolved))) {
-		return false;
-	}
-	std::error_code ec;
-	if (!fs::is_regular_file(fs::path(resolved), ec)) {
-		return false;
-	}
-	SDL_strlcpy(p_out, resolved, p_size);
-	return true;
-}
-
 namespace
 {
 const char c_variantGeneration[] = "miniwin.hd_variant_gen";

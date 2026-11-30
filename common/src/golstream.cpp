@@ -8,7 +8,6 @@
 #include "types.h"
 
 #include <ctype.h>
-#include <miniwin/hdtexture.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(GolStream, 0x30)
@@ -200,19 +199,6 @@ LegoS32 GolStream::BufferedOpen(const LegoChar* p_fileName, LegoS32 p_mode, Lego
 	LegoS32 isAbsolute = IsAbsolutePath(p_fileName);
 	LegoS32 result;
 
-	// [library:filesystem] LegoRacers4K: HD model replacements (<HD folder>/MODELS/<game path>)
-	// are opened from disk instead of the LEGO.JAM entry.
-	if (!isAbsolute && !(p_mode & (c_modeCreate | c_modeWrite))) {
-		BuildPathname(NULL, p_fileName);
-		char modelPath[1024];
-		if (MiniwinHdModelPath(g_pathBuffer, modelPath, sizeof(modelPath))) {
-			result = Open(modelPath);
-			if (result == e_ioSuccess) {
-				goto opened;
-			}
-		}
-	}
-
 	if (!isAbsolute) {
 		BuildPathname(NULL, p_fileName);
 		result = OpenFileSource();
@@ -243,7 +229,6 @@ LegoS32 GolStream::BufferedOpen(const LegoChar* p_fileName, LegoS32 p_mode, Lego
 		}
 	}
 
-opened:
 	if (result == e_ioSuccess) {
 		m_flags = c_flagOpen;
 
