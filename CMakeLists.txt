@@ -641,6 +641,8 @@ add_executable(legoracers WIN32
   LEGORacers/src/model/carbuildpiecegrid.cpp
   LEGORacers/src/model/legopiecelibrary.cpp
   LEGORacers/src/model/carbuildpiecelist.cpp
+  LEGORacers/src/menu/runtime/cutsceneevent.cpp
+  LEGORacers/src/menu/runtime/cutsceneeventlink.cpp
   LEGORacers/src/menu/runtime/cutsceneplayer.cpp
   LEGORacers/src/menu/runtime/cutscenevisual.cpp
   LEGORacers/src/menu/runtime/cutsceneimagevisual.cpp
