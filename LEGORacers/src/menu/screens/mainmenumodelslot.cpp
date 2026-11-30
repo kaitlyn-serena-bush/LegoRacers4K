@@ -146,9 +146,7 @@ LegoBool32 MainMenuModelSlot::Draw()
 	GolVec3 position;
 	m_driverEntity.GetPosition(&position);
 	m_driverEntity.SetPosition(position);
-	m_renderer->SetPortGloss(0.9f); // [library:3d] LegoRacers4K: shiny plastic title figure
 	m_renderer->DrawModelEntity(&m_driverEntity);
-	m_renderer->SetPortGloss(0.0f);
 
 	return TRUE;
 }
