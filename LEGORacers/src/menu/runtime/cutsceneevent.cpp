@@ -9,6 +9,7 @@
 #include "golworldentity.h"
 #include "menu/runtime/cutscenedefinition.h"
 #include "menu/runtime/cutsceneplayer.h"
+#include "race/raceconstants.h"
 
 DECOMP_SIZE_ASSERT(CutsceneEvent, 0x14)
 

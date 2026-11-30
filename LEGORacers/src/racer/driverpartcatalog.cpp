@@ -2,6 +2,7 @@
 
 #include "golbinparser.h"
 #include "golerror.h"
+#include "golname.h"
 
 #include <string.h>
 
@@ -9,22 +10,22 @@ DECOMP_SIZE_ASSERT(DriverPartCatalog, 0x764)
 DECOMP_SIZE_ASSERT(DriverPartCatalog::PcbTxtParser, 0x1fc)
 
 // GLOBAL: LEGORACERS 0x004b4888
-const LegoChar g_dfltName[] = "dflt";
+const GolName g_dfltName = "dflt";
 
 // GLOBAL: LEGORACERS 0x004b4890
-const LegoChar g_angryName[] = "angry";
+const GolName g_angryName = "angry";
 
 // GLOBAL: LEGORACERS 0x004b4898
-const LegoChar g_blinkName[] = "blink";
+const GolName g_blinkName = "blink";
 
 // GLOBAL: LEGORACERS 0x004b48a0
-const LegoChar g_happyName[] = "happy";
+const GolName g_happyName = "happy";
 
 // GLOBAL: LEGORACERS 0x004b48a8
-const LegoChar g_sadName[] = "sad";
+const GolName g_sadName = "sad";
 
 // GLOBAL: LEGORACERS 0x004b48b0
-const LegoChar g_suprzName[] = "suprz";
+const GolName g_suprzName = "suprz";
 
 // FUNCTION: LEGORACERS 0x00498700
 DriverPartCatalog::DriverPartCatalog()

@@ -6,6 +6,7 @@
 #include "golhashtable.h"
 #include "golmaterial.h"
 #include "golmodelbase.h"
+#include "golname.h"
 #include "golstring.h"
 #include "mabmaterialanimation.h"
 #include "mabmaterialframe.h"
@@ -30,34 +31,34 @@
 DECOMP_SIZE_ASSERT(AwardCinematicScreen, 0x7b0)
 
 // GLOBAL: LEGORACERS 0x004b2c0c
-const LegoChar g_dfltName[] = "dflt";
+const GolName g_dfltName = "dflt";
 
 // GLOBAL: LEGORACERS 0x004b2c14
-const LegoChar g_angryName[] = "angry";
+const GolName g_angryName = "angry";
 
 // GLOBAL: LEGORACERS 0x004b2c1c
-const LegoChar g_blinkName[] = "blink";
+const GolName g_blinkName = "blink";
 
 // GLOBAL: LEGORACERS 0x004b2c24
-const LegoChar g_happyName[] = "happy";
+const GolName g_happyName = "happy";
 
 // GLOBAL: LEGORACERS 0x004b2c2c
-const LegoChar g_sadName[] = "sad";
+const GolName g_sadName = "sad";
 
 // GLOBAL: LEGORACERS 0x004b2c34
-const LegoChar g_suprzName[] = "suprz";
+const GolName g_suprzName = "suprz";
 
 // GLOBAL: LEGORACERS 0x004b2c3c
-const LegoChar g_guy1Name[] = "guy1";
+const GolName g_guy1Name = "guy1";
 
 // GLOBAL: LEGORACERS 0x004b2c44
-const LegoChar g_swapName[] = "swap";
+const GolName g_swapName = "swap";
 
 // GLOBAL: LEGORACERS 0x004b2c4c
-const LegoChar g_plegName[] = "pleg";
+const GolName g_plegName = "pleg";
 
 // GLOBAL: LEGORACERS 0x004b2c54
-const LegoChar g_carbodyName[] = "carbody";
+const GolName g_carbodyName = "carbody";
 
 // FUNCTION: LEGORACERS 0x00475c30
 AwardCinematicScreen::AwardCinematicScreen() : m_driverModel(NULL)

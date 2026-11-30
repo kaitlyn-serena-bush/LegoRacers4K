@@ -14,6 +14,10 @@
 DECOMP_SIZE_ASSERT(MenuCarousel, 0x78)
 DECOMP_SIZE_ASSERT(MenuCarousel::CreateParams, 0x38)
 
+// 28 zero bytes nothing references, first in this object's .rdata in the original.
+// GLOBAL: LEGORACERS 0x004b23d4
+extern const LegoU32 g_unk0x004b23d4[7] = {0};
+
 
 // FUNCTION: LEGORACERS 0x0046c880
 MenuCarousel::MenuCarousel()
