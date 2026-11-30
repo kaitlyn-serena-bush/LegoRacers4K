@@ -25,15 +25,6 @@ LegoU32 g_silhouetteFlattenMask = 2;
 // GLOBAL: LEGORACERS 0x004be234
 const GolMatrix3 g_identityMatrix = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 
-// GLOBAL: LEGORACERS 0x004bef68
-LegoU32 g_silhouetteClearFlag = 1;
-
-// GLOBAL: LEGORACERS 0x004bef6c
-LegoU32 g_silhouetteFlattenFlag = 2;
-
-// GLOBAL: LEGORACERS 0x004c67f8
-CarShadowRenderState g_carShadowRenderState;
-
 // FUNCTION: LEGORACERS 0x00416030 FOLDED
 void CarShadowRenderState::Begin(GolD3DRenderDevice*, GolModelEntity*, LegoU32)
 {

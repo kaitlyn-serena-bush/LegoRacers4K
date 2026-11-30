@@ -331,6 +331,7 @@ add_executable(legoracers WIN32
   common/src/golsurface.cpp
   common/src/golpalettedtextureglobal.cpp
   common/src/golfontbase.cpp
+  LEGORacers/src/util/carshadowrenderstate.cpp
   common/src/goltextureimgfiles.cpp
   common/src/golimgfile.cpp
   common/src/golimgfilewriter.cpp
@@ -435,7 +436,6 @@ add_executable(legoracers WIN32
   LEGORacers/src/util/legoeventqueueevent.cpp
   LEGORacers/src/race/racer/racerrigidbody.cpp
   LEGORacers/src/util/legoeventqueuerigidbody.cpp
-  LEGORacers/src/util/carshadowrenderstate.cpp
   LEGORacers/src/save/savegame.cpp
   LEGORacers/src/menu/screens/saverecordcursor.cpp
   LEGORacers/src/save/savesystem.cpp

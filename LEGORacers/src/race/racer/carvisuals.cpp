@@ -48,10 +48,29 @@ extern const LegoFloat g_shadowFadeNearSquared;
 extern const LegoFloat g_shadowFadeFarSquared;
 extern const LegoFloat g_lookAtDotBehind;
 extern const LegoFloat g_lookAtDotBeside;
-extern LegoU32 g_silhouetteClearFlag;
-extern LegoU32 g_silhouetteFlattenFlag;
-extern LegoU32 g_raceLapCount;
-extern LegoFloat g_cursePhaseScale;
+
+// Original object: these statics open the carvisuals object (initializers at LEGORACERS 0x43d540-0x43d590).
+
+// GLOBAL: LEGORACERS 0x004c67f8
+CarShadowRenderState g_carShadowRenderState;
+
+// GLOBAL: LEGORACERS 0x004bef68
+LegoU32 g_silhouetteClearFlag = 1;
+
+// GLOBAL: LEGORACERS 0x004bef6c
+LegoU32 g_silhouetteFlattenFlag = 2;
+
+// GLOBAL: LEGORACERS 0x004bef70
+LegoU32 g_raceLapCount = 3;
+
+// Angular rate in radians per millisecond for a frequency in cycles per second.
+inline LegoFloat RadiansPerMillisecond(LegoFloat p_frequency)
+{
+	return p_frequency * 6.2831855f / 1000.0f;
+}
+
+// GLOBAL: LEGORACERS 0x004c6b34
+LegoFloat g_cursePhaseScale = RadiansPerMillisecond(1.0f);
 
 // FUNCTION: LEGORACERS 0x0043d5a0
 CarVisuals::CarVisuals()
