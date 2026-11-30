@@ -246,6 +246,12 @@ LegoS32 MenuInputDispatcher::ProcessInputEvents(MenuIcon*)
 			continue;
 		}
 
+		// [library:input] LegoRacers4K: a gamepad's B button goes back, like Esc (the menu
+		// button mapping keeps B as button 1; every other pad button selects).
+		if (item->m_keyCode == c_joystickButton1) {
+			item->m_keyCode = InputDevice::c_sourceKeyboard | 0x01;
+		}
+
 		switch (item->m_keyCode) {
 		case c_keyboardLeftShift:
 		case c_keyboardRightShift:

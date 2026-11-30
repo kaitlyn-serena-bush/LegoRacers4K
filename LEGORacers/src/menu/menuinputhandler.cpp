@@ -126,6 +126,9 @@ void MenuInputHandler::MapAllJoystickButtons()
 			for (LegoS32 j = 0; j < joystick->GetButtonCountFast(); j++) {
 				m_unk0x004[j] = 4;
 			}
+			// [library:input] LegoRacers4K: B (SDL east button) goes back instead of selecting;
+			// MenuInputDispatcher::ProcessInputEvents turns it into Esc.
+			m_unk0x004[1] = 1;
 
 			joystick->SetEventMappings(m_unk0x004, NULL);
 		}
