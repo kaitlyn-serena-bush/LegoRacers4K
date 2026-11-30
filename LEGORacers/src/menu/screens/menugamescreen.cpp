@@ -363,18 +363,6 @@ LegoBool32 MenuGameScreen::CanNavigate()
 	return TRUE;
 }
 
-// FUNCTION: LEGORACERS 0x004804f0 FOLDED
-LegoBool32 MenuGameScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4)
-{
-	return m_navPending;
-}
-
-// FUNCTION: LEGORACERS 0x004804f0 FOLDED
-LegoBool32 MenuGameScreen::HandleKeyUp(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4)
-{
-	return m_navPending;
-}
-
 // FUNCTION: LEGORACERS 0x00480440
 LegoBool32 MenuGameScreen::IsMenuMusicPlaying(MenuGameContext* p_context)
 {
@@ -404,6 +392,18 @@ void MenuGameScreen::StopMenuMusic(MenuGameContext* p_context)
 		p_context->m_modelBuilder.GetMusicGroup()->DestroyMusicInstance(p_context->m_modelBuilder.GetMusicInstance());
 		p_context->m_modelBuilder.SetMusicInstance(NULL);
 	}
+}
+
+// FUNCTION: LEGORACERS 0x004804f0 FOLDED
+LegoBool32 MenuGameScreen::HandleKeyDown(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4)
+{
+	return m_navPending;
+}
+
+// FUNCTION: LEGORACERS 0x004804f0 FOLDED
+LegoBool32 MenuGameScreen::HandleKeyUp(MenuWidget*, InputEventQueue::Event*, undefined4, undefined4)
+{
+	return m_navPending;
 }
 
 // FUNCTION: LEGORACERS 0x00480500 FOLDED
