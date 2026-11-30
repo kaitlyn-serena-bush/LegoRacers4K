@@ -134,7 +134,7 @@ void OilSlickAction::Update(LegoU32 p_elapsedMs)
 		LegoS32 distance = static_cast<LegoU32>(g_randomTable[g_randomTableIndex]) % c_randomBubbleOffsetRange;
 
 		LegoFloat angle = static_cast<LegoFloat>(phase);
-		angle *= 0.01f;
+		angle /= 100.0f;
 		LegoFloat offset = static_cast<LegoFloat>(distance);
 		GolVec3 position;
 		m_worldEntity.GetPosition(&position);
