@@ -17,17 +17,9 @@ LegoU16 g_carBuildTextIds[] = {0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0};
 // GLOBAL: LEGORACERS 0x004c1d38
 LegoChar g_carBuildHelpFontName[8] = {'f', 'o', 'n', 't', '_', 'h', 'l', 'p'};
 
-// GLOBAL: LEGORACERS 0x004c1d78
-LegoS32 g_carBuildDragHorizontalOffsets[] = {-1, -1, 0,  1,  1,  1,  0,  -1, -1, -1, -1, 0,  1,  1,  1,  0,
-												   0,  -1, -1, -1, 0,  1,  1,  1,  1,  0,  -1, -1, -1, 0,  1,  1,
-												   1,  1,  0,  -1, -1, -1, 0,  1,  1,  1,  1,  0,  -1, -1, -1, 0,
-												   0,  1,  1,  1,  0,  -1, -1, -1, -1, 0,  1,  1,  1,  0,  -1, -1};
-
-// GLOBAL: LEGORACERS 0x004c1e78
-LegoS32 g_carBuildDragVerticalOffsets[] = {0,  1,  1,  1,  0,  -1, -1, -1, -1, 0,  1,  1,  1,  0,  -1, -1,
-												 -1, -1, 0,  1,  1,  1,  0,  -1, -1, -1, -1, 0,  1,  1,  1,  0,
-												 0,  -1, -1, -1, 0,  1,  1,  1,  1,  0,  -1, -1, -1, 0,  1,  1,
-												 1,  1,  0,  -1, -1, -1, 0,  1,  1,  1,  1,  0,  -1, -1, -1, 0};
+// Defined in carmodelscreenbase.cpp, whose object holds them in the original (0x4c1d78)
+extern LegoS32 g_carBuildDragHorizontalOffsets[];
+extern LegoS32 g_carBuildDragVerticalOffsets[];
 
 // FUNCTION: LEGORACERS 0x004736b0
 CarBuildScreen::CarBuildScreen()
