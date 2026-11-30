@@ -354,7 +354,7 @@ void LightningAction::UpdateSound(LegoU32 p_elapsedMs)
 		case c_stateRampIn:
 			m_sound->SetFrequencyScale(
 				1.0f -
-				static_cast<LegoFloat>(static_cast<LegoS32>(m_stateTimerMs)) * 0.002f * g_lightningFrequencyRampScale
+				static_cast<LegoFloat>(static_cast<LegoS32>(m_stateTimerMs)) / 500.0f * g_lightningFrequencyRampScale
 			);
 			break;
 		case c_stateSustain:
@@ -362,7 +362,7 @@ void LightningAction::UpdateSound(LegoU32 p_elapsedMs)
 			break;
 		case c_stateFade:
 			m_sound->SetFrequencyScale(
-				1.0f - static_cast<LegoFloat>(static_cast<LegoS32>(c_fadeDurationMs - m_stateTimerMs)) * 0.002f *
+				1.0f - static_cast<LegoFloat>(static_cast<LegoS32>(c_fadeDurationMs - m_stateTimerMs)) / 500.0f *
 						   g_lightningFrequencyRampScale
 			);
 			break;
@@ -463,10 +463,10 @@ void LightningAction::UpdateBoltPath()
 	GolVec3 direction = m_source->m_forward;
 	if (m_state == c_stateRampIn) {
 		m_boltLength =
-			(1.0f - static_cast<LegoFloat>(static_cast<LegoS32>(m_stateTimerMs)) * 0.002f) * g_lightningRange;
+			(1.0f - static_cast<LegoFloat>(static_cast<LegoS32>(m_stateTimerMs)) / 500.0f) * g_lightningRange;
 	}
 	else if (m_state == c_stateFade) {
-		LegoFloat amount = static_cast<LegoFloat>(static_cast<LegoS32>(m_stateTimerMs)) * 0.002f;
+		LegoFloat amount = static_cast<LegoFloat>(static_cast<LegoS32>(m_stateTimerMs)) / 500.0f;
 		m_boltLength = amount * g_lightningRange;
 	}
 	else {

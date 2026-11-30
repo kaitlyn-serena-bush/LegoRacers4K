@@ -284,7 +284,7 @@ void GhostHazard::Update(undefined4 p_elapsedMs)
 			}
 
 			LegoFloat phase = static_cast<LegoFloat>(static_cast<LegoS32>(m_soundJitterMs));
-			phase *= 0.002f;
+			phase /= 500.0f;
 			phase *= 3.1415927f;
 			phase *= -162.97466f;
 			LegoS32 index = 0xffffff00 - static_cast<LegoS32>(phase);

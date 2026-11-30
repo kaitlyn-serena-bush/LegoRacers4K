@@ -306,7 +306,7 @@ void WarpAction::DrawTransparent(GolD3DRenderDevice* p_renderer)
 
 	GolVec3 position;
 	LegoFloat phase = static_cast<LegoFloat>(static_cast<LegoS32>(m_stateTimerMs));
-	phase *= 0.002f;
+	phase /= 500.0f;
 	phase *= 3.1415927f;
 	phase *= -162.97466f;
 	LegoS32 tableIndex = (0xffffff00 - static_cast<LegoS32>(phase)) & 0x3ff;

@@ -159,7 +159,7 @@ void RaceDialog::Draw()
 	DrawBackdrop();
 
 	if (m_selecting) {
-		LegoFloat blinkPhase = static_cast<LegoFloat>(static_cast<LegoS32>(m_blinkMs)) * 0.002f;
+		LegoFloat blinkPhase = static_cast<LegoFloat>(static_cast<LegoS32>(m_blinkMs)) / 500.0f;
 		blinkPhase *= 6.2831855f;
 		blinkPhase *= -162.97466f;
 
