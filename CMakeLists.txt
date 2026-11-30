@@ -654,12 +654,13 @@ add_executable(legoracers WIN32
   LEGORacers/src/menu/runtime/cutscenecolorevent.cpp
   LEGORacers/src/race/racer/racerouterecord.cpp
   LEGORacers/src/race/racer/routecursor.cpp
+  # No code in the original LR (all dead); its .bss sits between legopiecelibrary's and videoplayer's (0x4cebb0).
+  common/src/golcpu.cpp
   LEGORacers/src/video/videoplayer.cpp
   # No address-mapped functions; position unconstrained.
   common/src/gdbmodelindexarraybase.cpp
   common/src/goltransformbase.cpp
   common/src/gdbmodelindexarray.cpp
-  common/src/golcpu.cpp
   LEGORacers/src/save/memorycardfile.cpp
   LEGORacers/src/app/guids.cpp
   util/decomp.cpp

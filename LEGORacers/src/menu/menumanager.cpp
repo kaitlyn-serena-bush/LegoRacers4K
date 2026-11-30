@@ -57,22 +57,27 @@ const LegoFloat g_menuManagerMaxFloat = FLT_MAX;
 // GLOBAL: LEGORACERS 0x004beb78
 LegoFloat g_menuViewportParams[7] = {0.04f, 0.04f, 0.04f, 0.04f, 0.39f, 0.4f, 0.04f};
 
-// GLOBAL: LEGORACERS 0x004c4918
-MenuManager* g_menuManager = NULL;
-
-// GLOBAL: LEGORACERS 0x004c4928
-DisplayDriverGuid g_displayDriverGuid = {0};
-
 extern LegoU16 g_randomTable[1024];
 extern LegoU32 g_randomTableIndex;
 
 DECOMP_SIZE_ASSERT(RaceModeRunner, 0x37b8)
 
-// GLOBAL: LEGORACERS 0x004c4914
-RaceModeRunner* g_raceModeRunner = NULL;
+// The original's .bss holds these in declaration order, so all of them have explicit zero initializers
+// (VC6 orders uninitialized globals by a hash of the name). g_raceModeRunner (0x4c4914) is racemoderunner.cpp's:
+// this object's .bss is 8-aligned (g_displayDriverGuid), so it starts at 0x4c4918.
+
+// GLOBAL: LEGORACERS 0x004c4918
+MenuManager* g_menuManager = NULL;
 
 // GLOBAL: LEGORACERS 0x004c491c
-LegoChar g_raceNameBuffer[9];
+LegoChar g_raceNameBuffer[9] = {0};
+
+// GLOBAL: LEGORACERS 0x004c4928
+DisplayDriverGuid g_displayDriverGuid = {0};
+
+// Unreferenced: the original reserves these 0x100 bytes after g_displayDriverGuid.
+// GLOBAL: LEGORACERS 0x004c4938
+undefined g_unk0x004c4938[0x100] = {0};
 
 // FUNCTION: LEGORACERS 0x0042c1b0
 RaceModeRunner::RaceModeRunner()

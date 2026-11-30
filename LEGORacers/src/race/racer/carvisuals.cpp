@@ -125,7 +125,7 @@ inline LegoFloat RadiansPerMillisecond(LegoFloat p_frequency)
 }
 
 // GLOBAL: LEGORACERS 0x004c6b34
-LegoFloat g_cursePhaseScale = RadiansPerMillisecond(1.0f);
+LegoFloat g_cursePhaseRate = RadiansPerMillisecond(1.0f);
 
 // FUNCTION: LEGORACERS 0x0043d5a0
 CarVisuals::CarVisuals()
@@ -1281,7 +1281,7 @@ void CarVisuals::UpdateCurseEntity(LegoU32 p_elapsedMs)
 		m_curseBlendMs -= p_elapsedMs;
 	}
 
-	LegoFloat phase = static_cast<LegoFloat>(m_cursePhaseMs) * g_cursePhaseScale;
+	LegoFloat phase = static_cast<LegoFloat>(m_cursePhaseMs) * g_cursePhaseRate;
 	LegoFloat indexPhase = phase;
 	indexPhase *= -162.97466f;
 	LegoS32 tableIndex = (0xffffff00 - static_cast<LegoS32>(indexPhase)) & c_randomTableMask;

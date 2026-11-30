@@ -119,8 +119,9 @@ LegoFloat g_carBodySavedSlideBankAngle = 0.0f;
 // GLOBAL: LEGORACERS 0x004c6ea8
 GolVec3 g_carBodyContactForce = {0};
 
+// A float array, not a GolMatrix3: the original's copy is only 4-aligned (0x4c6eb4).
 // GLOBAL: LEGORACERS 0x004c6eb4
-GolMatrix3 g_carBodySavedInverseInertia = {0};
+LegoFloat g_carBodySavedInverseInertia[3][3] = {0};
 
 // GLOBAL: LEGORACERS 0x004c6ed8
 GolVec3 g_carBodySavedAngularVelocity = {0};
@@ -1950,15 +1951,15 @@ void RacerCarBody::SaveState()
 
 	entity->CopyOrientation(&self->m_savedOrientation);
 
-	g_carBodySavedInverseInertia.m_m[0][0] = self->m_worldInverseInertia.m_m[0][0];
-	g_carBodySavedInverseInertia.m_m[0][1] = self->m_worldInverseInertia.m_m[0][1];
-	g_carBodySavedInverseInertia.m_m[0][2] = self->m_worldInverseInertia.m_m[0][2];
-	g_carBodySavedInverseInertia.m_m[1][0] = self->m_worldInverseInertia.m_m[1][0];
-	g_carBodySavedInverseInertia.m_m[1][1] = self->m_worldInverseInertia.m_m[1][1];
-	g_carBodySavedInverseInertia.m_m[1][2] = self->m_worldInverseInertia.m_m[1][2];
-	g_carBodySavedInverseInertia.m_m[2][0] = self->m_worldInverseInertia.m_m[2][0];
-	g_carBodySavedInverseInertia.m_m[2][1] = self->m_worldInverseInertia.m_m[2][1];
-	g_carBodySavedInverseInertia.m_m[2][2] = self->m_worldInverseInertia.m_m[2][2];
+	g_carBodySavedInverseInertia[0][0] = self->m_worldInverseInertia.m_m[0][0];
+	g_carBodySavedInverseInertia[0][1] = self->m_worldInverseInertia.m_m[0][1];
+	g_carBodySavedInverseInertia[0][2] = self->m_worldInverseInertia.m_m[0][2];
+	g_carBodySavedInverseInertia[1][0] = self->m_worldInverseInertia.m_m[1][0];
+	g_carBodySavedInverseInertia[1][1] = self->m_worldInverseInertia.m_m[1][1];
+	g_carBodySavedInverseInertia[1][2] = self->m_worldInverseInertia.m_m[1][2];
+	g_carBodySavedInverseInertia[2][0] = self->m_worldInverseInertia.m_m[2][0];
+	g_carBodySavedInverseInertia[2][1] = self->m_worldInverseInertia.m_m[2][1];
+	g_carBodySavedInverseInertia[2][2] = self->m_worldInverseInertia.m_m[2][2];
 	g_carBodySavedAngularVelocity = self->m_angularVelocity;
 	g_carBodySavedAngularMomentum = self->m_angularMomentum;
 	g_carBodySavedSlideLift = self->m_slideLift;
@@ -2002,15 +2003,15 @@ void RacerCarBody::RestoreState()
 
 	entity->SetOrientationMatrix(self->m_savedOrientation);
 
-	self->m_worldInverseInertia.m_m[0][0] = g_carBodySavedInverseInertia.m_m[0][0];
-	self->m_worldInverseInertia.m_m[0][1] = g_carBodySavedInverseInertia.m_m[0][1];
-	self->m_worldInverseInertia.m_m[0][2] = g_carBodySavedInverseInertia.m_m[0][2];
-	self->m_worldInverseInertia.m_m[1][0] = g_carBodySavedInverseInertia.m_m[1][0];
-	self->m_worldInverseInertia.m_m[1][1] = g_carBodySavedInverseInertia.m_m[1][1];
-	self->m_worldInverseInertia.m_m[1][2] = g_carBodySavedInverseInertia.m_m[1][2];
-	self->m_worldInverseInertia.m_m[2][0] = g_carBodySavedInverseInertia.m_m[2][0];
-	self->m_worldInverseInertia.m_m[2][1] = g_carBodySavedInverseInertia.m_m[2][1];
-	self->m_worldInverseInertia.m_m[2][2] = g_carBodySavedInverseInertia.m_m[2][2];
+	self->m_worldInverseInertia.m_m[0][0] = g_carBodySavedInverseInertia[0][0];
+	self->m_worldInverseInertia.m_m[0][1] = g_carBodySavedInverseInertia[0][1];
+	self->m_worldInverseInertia.m_m[0][2] = g_carBodySavedInverseInertia[0][2];
+	self->m_worldInverseInertia.m_m[1][0] = g_carBodySavedInverseInertia[1][0];
+	self->m_worldInverseInertia.m_m[1][1] = g_carBodySavedInverseInertia[1][1];
+	self->m_worldInverseInertia.m_m[1][2] = g_carBodySavedInverseInertia[1][2];
+	self->m_worldInverseInertia.m_m[2][0] = g_carBodySavedInverseInertia[2][0];
+	self->m_worldInverseInertia.m_m[2][1] = g_carBodySavedInverseInertia[2][1];
+	self->m_worldInverseInertia.m_m[2][2] = g_carBodySavedInverseInertia[2][2];
 	self->m_angularVelocity = g_carBodySavedAngularVelocity;
 	self->m_angularMomentum = g_carBodySavedAngularMomentum;
 	self->m_slideLift = g_carBodySavedSlideLift;

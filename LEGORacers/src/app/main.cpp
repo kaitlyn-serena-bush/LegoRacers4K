@@ -21,10 +21,10 @@ extern HINSTANCE g_hPrevInstance;
 LegoChar g_commandLine[256];
 
 // GLOBAL: LEGORACERS 0x004c6fe8
-LegoS32 g_argc;
+LegoS32 g_argc = 0;
 
 // GLOBAL: LEGORACERS 0x004c6fec
-LegoChar* g_argv[32];
+LegoChar* g_argv[32] = {0};
 
 // FUNCTION: LEGORACERS 0x00449ce0
 void SplitCommand()

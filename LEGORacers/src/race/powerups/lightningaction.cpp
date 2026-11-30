@@ -17,9 +17,9 @@
 extern const LegoFloat g_lightningRange;
 
 // GLOBAL: LEGORACERS 0x004c7600
-LegoFloat g_lightningReach = g_lightningRange * 4.0f;
+LegoFloat g_lightningBoltReach = g_lightningRange * 4.0f;
 
-// g_lightningReach's .CRT$XCU initializer-table slot (points to $E11).
+// g_lightningBoltReach's .CRT$XCU initializer-table slot (points to $E11).
 // Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
 // GLOBAL: LEGORACERS 0x004be05c
 // $S12
@@ -91,10 +91,10 @@ const LegoFloat g_lightningFlashWidth = 8.0f;
 const LegoFloat g_lightningFlashHeight = 8.0f;
 
 // GLOBAL: LEGORACERS 0x004c7604
-LegoFloat g_lightningReachSquared = g_lightningReach * g_lightningReach;
+LegoFloat g_lightningBoltReachSquared = g_lightningBoltReach * g_lightningBoltReach;
 
 // GLOBAL: LEGORACERS 0x004c7608
-GolVec3 g_beamSegmentOffsets[5];
+GolVec3 g_beamSegmentOffsets[5] = {0};
 
 extern LegoU16 g_randomTable[1024];
 
@@ -540,7 +540,7 @@ void LightningAction::FindVictim()
 		&position,
 		&m_source->m_forward,
 		g_lightningChainMinDistanceSquared,
-		g_lightningReachSquared,
+		g_lightningBoltReachSquared,
 		g_lightningChainConeCosine
 	);
 
@@ -567,7 +567,7 @@ void LightningAction::FindVictim()
 			&position,
 			&m_source->m_forward,
 			g_lightningChainMinDistanceSquared,
-			g_lightningReachSquared,
+			g_lightningBoltReachSquared,
 			g_lightningChainConeCosine
 		);
 	}

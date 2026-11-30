@@ -19,7 +19,7 @@ DECOMP_SIZE_ASSERT(SaveDirectory, 0x108)
 LegoChar g_saveCurrentDirectory[256];
 
 // GLOBAL: LEGORACERS 0x004c74f4
-LegoChar g_saveFileName[256];
+LegoChar g_saveFileName[256] = {0};
 
 // FUNCTION: LEGORACERS 0x00450eb0
 SaveDirectory::SaveDirectory()

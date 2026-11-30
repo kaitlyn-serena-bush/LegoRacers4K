@@ -85,10 +85,10 @@ LegoFloat g_proximitySoundMaxDistanceSquared = g_proximitySoundMaxDistance * g_p
 // $S12
 
 // GLOBAL: LEGORACERS 0x004c67ac
-undefined4 g_unk0x004c67ac;
+undefined4 g_unk0x004c67ac = 0;
 
 // GLOBAL: LEGORACERS 0x004c67b0
-RaceState::RacerProgressEntry RaceState::g_racerProgressEntries[RaceState::c_racerProgressEntryCount];
+RaceState::RacerProgressEntry RaceState::g_racerProgressEntries[RaceState::c_racerProgressEntryCount] = {0};
 
 DECOMP_SIZE_ASSERT(RaceRouteRecord, 0x48)
 DECOMP_SIZE_ASSERT(Racer::StandingsDeltaEntry, 0x0c)
