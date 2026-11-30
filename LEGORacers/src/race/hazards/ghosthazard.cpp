@@ -28,12 +28,6 @@ extern LegoFloat g_cosineTable[1024];
 extern LegoU16 g_randomTable[1024];
 extern LegoU32 g_randomTableIndex;
 
-// GLOBAL: LEGORACERS 0x004b43a4
-const LegoChar g_ghostlyName[] = "ghostly";
-
-// GLOBAL: LEGORACERS 0x004b43ac
-const LegoChar g_gtrailName[] = "gtrail";
-
 // GLOBAL: LEGORACERS 0x004b43b8
 const LegoChar g_ghsttrlName[] = "ghsttrl";
 

@@ -14,18 +14,6 @@
 
 DECOMP_SIZE_ASSERT(RocketHazard, 0x5c)
 
-// GLOBAL: LEGORACERS 0x004b4548
-extern const LegoFloat g_rocketInactiveModelDistance = -1.0f;
-
-// GLOBAL: LEGORACERS 0x004b454c
-const LegoChar g_mmrocofName[] = "mmrocof";
-
-// GLOBAL: LEGORACERS 0x004b4554
-const LegoChar g_mmroconName[] = "mmrocon";
-
-// GLOBAL: LEGORACERS 0x004b455c
-const LegoChar g_mmroccName[] = "mmrocc";
-
 // GLOBAL: LEGORACERS 0x004b4568
 extern const LegoFloat g_rocketTriggerRadius = 350.0f;
 

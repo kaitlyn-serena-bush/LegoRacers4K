@@ -25,18 +25,6 @@
 #include <string.h>
 
 extern LegoFloat g_cosineTable[1024];
-// GLOBAL: LEGORACERS 0x004b0ac0
-extern const LegoFloat g_hiddenModelDistance = -1.0f;
-
-// GLOBAL: LEGORACERS 0x004b0ac4
-const LegoChar g_tiresmkName[] = "tiresmk";
-
-// GLOBAL: LEGORACERS 0x004b0acc
-const LegoChar g_dustName[] = "dust";
-
-// GLOBAL: LEGORACERS 0x004b0ad4
-const LegoChar g_carsmkeName[] = "carsmke";
-
 // GLOBAL: LEGORACERS 0x004b0ae8
 extern const LegoFloat g_landingSoundMinDistance = 30.0f;
 
@@ -685,7 +673,7 @@ void CarVisuals::Update(LegoU32 p_elapsedMs)
 					break;
 				}
 
-				m_particleAnimation->SpawnParticle("carland", &position, NULL, NULL);
+				m_particleAnimation->SpawnParticle(g_carlandName, &position, NULL, NULL);
 			}
 		}
 		m_lastGroundedWheelCount = m_racer->m_physics.m_contactCount;

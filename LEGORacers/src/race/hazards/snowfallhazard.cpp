@@ -26,9 +26,6 @@ inline GolVec3 CrossVectors(const GolVec3& p_left, const GolVec3& p_right)
 	return result;
 }
 
-// GLOBAL: LEGORACERS 0x004b4610
-const LegoChar g_snowName[] = "snow";
-
 // GLOBAL: LEGORACERS 0x004b461c
 extern const LegoFloat g_snowfallCameraForwardScale = 100.0f;
 
