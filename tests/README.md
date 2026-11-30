@@ -24,3 +24,9 @@ a game installation and a display (Xvfb works), about two minutes in all:
 ```bash
 DISPLAY=:99 python3 tests/controls/binding_e2e.py --exe build/LEGORacers --path <gamedir> -- --renderer opengl3
 ```
+
+## Menu path tests
+
+`paths/run_paths.py` walks every menu path a player can take (build, single player, multiplayer,
+options, pause menu, back/Esc at each step) in the real game, headless, and checks where each walk
+ends. The map of paths and how to run them: `paths/README.md`.

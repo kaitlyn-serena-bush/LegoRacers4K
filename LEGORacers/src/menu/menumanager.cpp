@@ -1,5 +1,7 @@
 #include "menu/menumanager.h"
 
+#include "app/pathprobe.h" // [library:config]
+
 #include "app/cheatflags.h"
 #include "app/coopcontrols.h"
 #include "app/screenshotfile.h"
@@ -666,6 +668,7 @@ void MenuManager::OpenScreen(LegoU16 p_menuId)
 	m_activeScreen = m_screenFactory.CreateScreen(p_menuId);
 	m_inputDispatcher.SetActiveScreen(m_activeScreen);
 	m_activeScreen->Initialize(&m_gameContext, &m_screenCreateParams);
+	PathProbe_Screen(p_menuId); // [library:config]
 }
 
 // FUNCTION: LEGORACERS 0x0042d510

@@ -2,6 +2,7 @@
 
 #include "app/coopcontrols.h" // [library:input]
 #include "app/golapp.h"
+#include "app/pathprobe.h" // [library:config]
 #include "app/screenshotfile.h"
 #include "audio/musicgroup.h"
 #include "audio/musicinstance.h"
@@ -470,6 +471,7 @@ void RaceSession::Run()
 
 	m_state = 1;
 	m_renderer->VTable0x44();
+	PathProbe_Race(1); // [library:config]
 
 	while (m_running) {
 		if (!m_golApp->Tick(this)) {
@@ -551,6 +553,8 @@ void RaceSession::Run()
 		}
 	}
 
+	PathProbe_Race(0); // [library:config]
+	PathProbe_RacePause(0);
 	m_renderer->VTable0xf4();
 	m_renderer->VTable0x38();
 	m_renderer->VTable0x48();
@@ -2853,6 +2857,7 @@ void RaceSession::OpenPauseDialog()
 	// (this is the single choke point for ESC pause, the time-race end dialog and
 	// nested confirms).
 	MiniwinTouch_NotifyRaceDialog();
+	PathProbe_RacePause(1); // [library:config]
 
 	LegoU32 playerIndex = 0;
 	if (m_context->m_playerCount > 0) {
@@ -2995,6 +3000,7 @@ void RaceSession::ProcessPauseDialog()
 	}
 	else {
 		m_pauseState = 0;
+		PathProbe_RacePause(0); // [library:config]
 
 		for (LegoU32 i = 0; i < m_context->m_playerCount; i++) {
 			m_playerControls[i].m_input.m_enabled = TRUE;

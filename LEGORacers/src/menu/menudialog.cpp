@@ -1,5 +1,7 @@
 #include "menu/menudialog.h"
 
+#include "app/pathprobe.h" // [library:config]
+
 #include "font/golfont.h"
 #include "golerror.h"
 #include "menu/menuinputdispatcher.h"
@@ -99,6 +101,7 @@ MenuDialog::DialogScreen* MenuDialog::OpenDialog(
 	entry->Initialize(&createParams);
 	m_inputDispatcher->SetActiveScreen(entry);
 	m_openCount++;
+	PathProbe_Dialogs(m_openCount); // [library:config]
 
 	return entry;
 }
@@ -114,6 +117,7 @@ void MenuDialog::CloseTop()
 {
 	m_openCount--;
 	m_entries[m_openCount].Destroy();
+	PathProbe_Dialogs(m_openCount); // [library:config]
 
 	if (m_openCount > 0) {
 		m_inputDispatcher->SetActiveScreen(&m_entries[m_openCount]);

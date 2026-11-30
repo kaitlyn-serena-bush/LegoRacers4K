@@ -17,6 +17,7 @@
 
 #include "app/legoracers.h"
 #include "app/main.h"
+#include "app/pathprobe.h"
 #include "decomp.h"
 #include "golerror.h"
 #include "types.h"
@@ -701,6 +702,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
 	PumpAutoKeys();
 	PumpAutoTouch();
+	PathProbe_Pump();
 	SDL_Delay(1);
 	return SDL_APP_CONTINUE;
 }
