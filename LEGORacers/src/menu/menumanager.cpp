@@ -284,6 +284,14 @@ LegoS32 MenuManager::Initialize(LegoRacers::Context* p_context)
 	m_renderer->SetViewportRect(7, g_menuViewportParams);
 
 	m_gameContext.m_menuStack.Allocate(16); // [library:input] deeper versus flow (4 player screens)
+	// [library:config] LegoRacers4K dev/test hook: RACERS_OPEN_MENU=<menu id> opens that screen
+	// first, once (e.g. 0x16 for the circuit podium), so headless tests can check one screen.
+	static LegoBool32 s_testMenuOpened = FALSE;
+	const char* testMenu = SDL_getenv("RACERS_OPEN_MENU");
+	if (testMenu && !s_testMenuOpened) {
+		s_testMenuOpened = TRUE;
+		m_gameContext.m_context->m_nextMenuId = static_cast<LegoU16>(SDL_strtol(testMenu, NULL, 0));
+	}
 	m_gameContext.m_menuStack.Push(m_gameContext.m_context->m_nextMenuId);
 
 	if (flag && HasPendingMemoryCardSaves()) {

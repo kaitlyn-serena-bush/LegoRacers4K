@@ -4,6 +4,8 @@
 #include "render/gold3drenderdevice.h"
 #include "surface/golrendertarget.h"
 
+#include <miniwin/miniwinapp.h>
+
 DECOMP_SIZE_ASSERT(MenuAnimationList::Entry, 0x18)
 DECOMP_SIZE_ASSERT(MenuAnimationList::Entry::DrawScratch, 0x78)
 
@@ -106,6 +108,12 @@ void MenuAnimationList::Entry::Draw(GolD3DRenderDevice* p_renderer)
 		scratch.m_rect.m_bottom = renderTargetInfo->GetHeight();
 		renderTargetInfo = p_renderer->GetRenderTargetInfo();
 		scratch.m_rect.m_right = renderTargetInfo->GetWidth();
+
+		// [library:3d] Widescreen: a full-screen fade covers the side areas too, not only the
+		// centred 4:3 square (e.g. the fade at the end of a race).
+		LegoS32 wideExtra = MiniwinGetWideExtra();
+		scratch.m_rect.m_left -= wideExtra;
+		scratch.m_rect.m_right += wideExtra;
 	}
 
 	if (!(m_flags & c_flagFadeOut)) {

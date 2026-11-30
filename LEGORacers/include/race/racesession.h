@@ -188,6 +188,8 @@ private:
 	void UpdateCountdownState();
 	void UpdateRacingState();
 	void UpdateFinishedState();
+	LegoBool32 IsRaceOverForResults();
+	LegoBool32 IsPlayerRacer(Racer* p_racer);
 	void UpdateResultsState();
 	void UpdateHuds();
 	void Draw();

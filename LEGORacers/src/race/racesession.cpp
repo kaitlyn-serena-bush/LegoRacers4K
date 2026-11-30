@@ -1975,6 +1975,18 @@ void RaceSession::UpdateCountdownState()
 
 	m_powerupManager.SetBricksAudible();
 
+	// [library:config] LegoRacers4K dev/test hook: RACERS_AUTOPILOT=N hands the first N human racers
+	// to the CPU driver at the start, so headless tests can run whole races and circuits.
+	const char* autopilot = SDL_getenv("RACERS_AUTOPILOT");
+	if (!m_demoMode && autopilot) {
+		LegoU32 count = static_cast<LegoU32>(SDL_atoi(autopilot));
+		for (LegoU32 p = 0; p < m_context->m_playerCount && p < count; p++) {
+			if (m_playerControls[p].m_racer) {
+				m_playerControls[p].EnterAiControl();
+			}
+		}
+	}
+
 	if (m_timeRaceManager) {
 		m_timeRaceManager->AttachRacer(m_raceState.m_playerRacers[0]);
 	}
@@ -2037,7 +2049,9 @@ void RaceSession::UpdateRacingState()
 			m_finishedCount++;
 			racer->SetStandingsPosition(m_finishedCount);
 
-			if (racer->m_controlMode != Racer::c_controlAi || (m_demoMode && racerIndex == 0)) {
+			// [library:config] LegoRacers4K: a human is a racer in m_playerRacers (the original asked
+			// whether the racer was CPU-driven, which a human under the CPU driver also is).
+			if (IsPlayerRacer(racer) || (m_demoMode && racerIndex == 0)) {
 				LegoU32 playerIndex = 0;
 				Racer** playerRacer = m_raceState.m_playerRacers;
 				while (*playerRacer != racer && playerIndex < m_context->m_playerCount) {
@@ -2097,16 +2111,59 @@ void RaceSession::UpdateRacingState()
 	}
 }
 
+// [library:config] LegoRacers4K: is p_racer one of the human players' racers?
+LegoBool32 RaceSession::IsPlayerRacer(Racer* p_racer)
+{
+	for (LegoU32 i = 0; i < m_context->m_playerCount; i++) {
+		if (m_raceState.m_playerRacers[i] == p_racer) {
+			return TRUE;
+		}
+	}
+
+	return FALSE;
+}
+
+// [library:config] LegoRacers4K: the race's results (circuit standings, the end of the race) wait
+// until every human player has finished, or until every racer but the last has (5th of 6),
+// whichever comes first. With one player this is the moment they finish, as in the original.
+LegoBool32 RaceSession::IsRaceOverForResults()
+{
+	if (m_demoMode || m_returnToGarage || m_timeRaceManager) {
+		return TRUE;
+	}
+
+	if (m_context->m_racerCount && m_finishedCount + 1 >= m_context->m_racerCount) {
+		return TRUE;
+	}
+
+	for (LegoU32 i = 0; i < m_context->m_playerCount; i++) {
+		Racer* racer = m_raceState.m_playerRacers[i];
+		if (racer && !(racer->m_flags & Racer::c_flagFinished)) {
+			return FALSE;
+		}
+	}
+
+	return TRUE;
+}
+
 // FUNCTION: LEGORACERS 0x00434eb0
 void RaceSession::UpdateFinishedState()
 {
-	if (m_elapsedMs > 9000) {
+	// [library:config] LegoRacers4K: the results timers (standings at 5 s, the end at 10 s) run from
+	// the moment the race is over for the results (IsRaceOverForResults), not from the first human
+	// finish; until then the race goes on and later finishers are handled below.
+	LegoBool32 resultsDue = IsRaceOverForResults();
+	if (!resultsDue) {
+		m_elapsedMs = 0;
+	}
+
+	if (resultsDue && m_elapsedMs > 9000) {
 		if (!m_animationList.HasActive() && !m_standings) {
 			m_animationList.Activate(1000, FALSE, NULL, NULL);
 		}
 	}
 
-	if (m_timeRaceManager && m_elapsedMs > 9500) {
+	if (resultsDue && m_timeRaceManager && m_elapsedMs > 9500) {
 		if (m_pauseState != 2) {
 			m_pauseState = 2;
 			OpenPauseDialog();
@@ -2114,7 +2171,7 @@ void RaceSession::UpdateFinishedState()
 		return;
 	}
 
-	if (m_elapsedMs >= 10000) {
+	if (resultsDue && m_elapsedMs >= 10000) {
 		m_elapsedMs = 0;
 		m_state = 5;
 
@@ -2149,10 +2206,16 @@ void RaceSession::UpdateFinishedState()
 			m_finishedCount++;
 			racer->SetStandingsPosition(m_finishedCount);
 
-			if (racer->m_controlMode != Racer::c_controlAi) {
+			if (IsPlayerRacer(racer)) {
 				LegoU32 playerIndex = 0;
 				while (m_raceState.m_playerRacers[playerIndex] != racer && playerIndex < m_context->m_playerCount) {
 					playerIndex++;
+				}
+
+				// [library:config] LegoRacers4K: every human who finishes gets the FINISH banner, not
+				// only the first.
+				if (playerIndex < m_context->m_playerCount) {
+					m_huds[playerIndex].ShowFinish();
 				}
 
 				if (m_playerControls[playerIndex].m_racer) {
