@@ -8,8 +8,8 @@
 
 #include <string.h>
 
-extern GolBmpFile g_textureBmpFile;
-extern GolTgaFile g_textureTgaFile;
+extern GolBmpFile g_bmpFile;
+extern GolTgaFile g_tgaFile;
 
 // FUNCTION: LEGORACERS 0x004146a0
 void GolTextureList::LoadTextures()
@@ -69,9 +69,9 @@ void GolTextureList::LoadTextures()
 		textureName[sizeof(GolName)] = '\0';
 
 		LegoU8 textureFlags = static_cast<LegoU8>(texture->m_textureFlags);
-		GolImgFile* imageFile = &g_textureBmpFile;
+		GolImgFile* imageFile = &g_bmpFile;
 		if (!(textureFlags & GolTexture::c_textureFlagBmpSource)) {
-			imageFile = &g_textureTgaFile;
+			imageFile = &g_tgaFile;
 		}
 
 		imageFile->Open(textureName);

@@ -3,7 +3,7 @@
 
 // GLOBAL: GOLDP 0x10064280
 // GLOBAL: LEGORACERS 0x004c2f10
-GolBmpFile g_textureBmpFile;
+GolBmpFile g_bmpFile;
 
 // $E4 is the CRT entry thunk (constructor $E1, then atexit setter $E3); $E2 is the atexit
 // destructor stub. Stock reccmp pairs a $E name in address order across all objects, so
@@ -18,9 +18,9 @@ GolBmpFile g_textureBmpFile;
 
 // GLOBAL: GOLDP 0x10063ca0
 // GLOBAL: LEGORACERS 0x004c2930
-GolTgaFile g_textureTgaFile;
+GolTgaFile g_tgaFile;
 
-// g_textureTgaFile's atexit destructor stub. GOLDP also names gold3dtexture's earlier $E7.
+// g_tgaFile's atexit destructor stub. GOLDP also names gold3dtexture's earlier $E7.
 
 // SYNTHETIC: GOLDP 0x1001f1c0
 // SYNTHETIC: LEGORACERS 0x0040a890

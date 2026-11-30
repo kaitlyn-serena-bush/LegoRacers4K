@@ -17,8 +17,8 @@ DECOMP_SIZE_ASSERT(ColorBGR, 0x3)
 DECOMP_SIZE_ASSERT(FColorRGB, 0xc)
 
 extern const ColorRGBA g_transparentBlack;
-extern GolTgaFile g_textureTgaFile;
-extern GolBmpFile g_textureBmpFile;
+extern GolTgaFile g_tgaFile;
+extern GolBmpFile g_bmpFile;
 
 // GLOBAL: GOLDP 0x10062b18
 static GolImgFile g_tileImgFile;
@@ -55,9 +55,9 @@ void GolImage::Load()
 	imageName.m_name[1] = m_name[1];
 	imageName.m_chars[8] = 0;
 
-	GolImgFile* imageFile = &g_textureTgaFile;
+	GolImgFile* imageFile = &g_tgaFile;
 	if (!(m_flags & GolTexture::c_textureFlagTgaSource)) {
-		imageFile = &g_textureBmpFile;
+		imageFile = &g_bmpFile;
 	}
 
 	m_stateFlags = (m_stateFlags & ~(c_stateFlatShaded | c_stateFlagBit2)) | c_stateHasContent;

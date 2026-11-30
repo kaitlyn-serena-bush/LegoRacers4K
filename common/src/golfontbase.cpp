@@ -14,8 +14,8 @@
 #include "surface/golrendertarget.h"
 
 extern GolPalettedTexture g_palettedTexture;
-extern GolTgaFile g_textureTgaFile;
-extern GolBmpFile g_textureBmpFile;
+extern GolTgaFile g_tgaFile;
+extern GolBmpFile g_bmpFile;
 
 #include <math.h>
 #include <stdio.h>
@@ -109,9 +109,9 @@ void GolFontBase::Load(const LegoChar* p_name, GolD3DRenderDevice* p_renderer)
 {
 	GolSurfaceFormat textureFormat;
 
-	GolImgFile* imageFile = &g_textureTgaFile;
+	GolImgFile* imageFile = &g_tgaFile;
 	if (!(m_flags & c_flagTgaSource)) {
-		imageFile = &g_textureBmpFile;
+		imageFile = &g_bmpFile;
 	}
 
 	imageFile->Open(p_name);

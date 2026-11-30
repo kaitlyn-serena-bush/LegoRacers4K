@@ -11,28 +11,28 @@ DECOMP_SIZE_ASSERT(GolBinParser, 0x650)
 
 // GLOBAL: GOLDP 0x10065b54
 // GLOBAL: LEGORACERS 0x004c706c
-extern const FloatConstant g_floatConst4096(4096.0f);
+extern const FloatConstant g_k4096(4096.0f);
 
 // GLOBAL: GOLDP 0x10065b58
 // GLOBAL: LEGORACERS 0x004c7070
-const LegoFloat g_dequantize4096 = 1.0f / g_floatConst4096.m_value;
+const LegoFloat g_dequant4096 = 1.0f / g_k4096.m_value;
 
 // GLOBAL: GOLDP 0x10065b5c
 // GLOBAL: LEGORACERS 0x004c7074
-extern const FloatConstant g_floatConst32(32.0f);
+extern const FloatConstant g_k32(32.0f);
 
 // GLOBAL: GOLDP 0x10065b60
 // GLOBAL: LEGORACERS 0x004c7078
-const LegoFloat g_dequantize32 = 1.0f / g_floatConst32.m_value;
+const LegoFloat g_dequant32 = 1.0f / g_k32.m_value;
 
-// g_dequantize32's .CRT$XCU initializer-table slot (points to $E11).
+// g_dequant32's .CRT$XCU initializer-table slot (points to $E11).
 // Stock reccmp pairs $S names in address order across objects; see racerphysics.cpp.
 // GLOBAL: LEGORACERS 0x004be04c
 // $S12
 
 // GLOBAL: GOLDP 0x10065b64
 // GLOBAL: LEGORACERS 0x004c707c
-const LegoFloat g_dequantize127 = 1.0f / g_floatConst127;
+const LegoFloat g_dequant127 = 1.0f / g_floatConst127;
 
 // GLOBAL: GOLDP 0x1005f030
 // GLOBAL: LEGORACERS 0x004c182c
@@ -361,7 +361,7 @@ GolFileParser::ParserTokenType GolBinParser::GetNextToken()
 				return e_syntaxerror;
 			}
 
-			m_lastFloat = g_dequantize4096 * (LegoS16) (m_readBuffer[0] + ((m_readBuffer[1] << 8)));
+			m_lastFloat = g_dequant4096 * (LegoS16) (m_readBuffer[0] + ((m_readBuffer[1] << 8)));
 			m_currentToken = e_float;
 			return (GolFileParser::ParserTokenType) m_currentToken;
 
@@ -370,7 +370,7 @@ GolFileParser::ParserTokenType GolBinParser::GetNextToken()
 				return e_syntaxerror;
 			}
 
-			m_lastFloat = g_dequantize32 * (LegoS16) (m_readBuffer[0] + ((m_readBuffer[1] << 8)));
+			m_lastFloat = g_dequant32 * (LegoS16) (m_readBuffer[0] + ((m_readBuffer[1] << 8)));
 			m_currentToken = e_float;
 			return (GolFileParser::ParserTokenType) m_currentToken;
 
@@ -388,7 +388,7 @@ GolFileParser::ParserTokenType GolBinParser::GetNextToken()
 				return e_syntaxerror;
 			}
 
-			m_lastFloat = g_dequantize127 * (LegoU8) (m_readBuffer[0]);
+			m_lastFloat = g_dequant127 * (LegoU8) (m_readBuffer[0]);
 			m_currentToken = e_float;
 			return (GolFileParser::ParserTokenType) m_currentToken;
 

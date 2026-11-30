@@ -15,9 +15,9 @@ DECOMP_SIZE_ASSERT(GolTextureSource, 0x04)
 DECOMP_SIZE_ASSERT(GolTextureList, 0x20)
 DECOMP_SIZE_ASSERT(GolTextureList::TdbTxtParser, 0x1fc)
 
-extern GolTgaFile g_textureTgaFile;
+extern GolTgaFile g_tgaFile;
 
-extern GolBmpFile g_textureBmpFile;
+extern GolBmpFile g_bmpFile;
 
 // GLOBAL: GOLDP 0x1005cf0c
 undefined4 g_loadTexturesImmediately = 1;
@@ -218,9 +218,9 @@ void GolTextureList::LoadTextures()
 		textureName[sizeof(GolName)] = '\0';
 
 		LegoU8 textureFlags = static_cast<LegoU8>(texture->m_textureFlags);
-		GolImgFile* imageFile = &g_textureBmpFile;
+		GolImgFile* imageFile = &g_bmpFile;
 		if (!(textureFlags & GolTexture::c_textureFlagBmpSource)) {
-			imageFile = &g_textureTgaFile;
+			imageFile = &g_tgaFile;
 		}
 
 		imageFile->Open(textureName);
