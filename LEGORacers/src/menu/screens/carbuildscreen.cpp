@@ -71,6 +71,11 @@ void CarBuildScreen::Reset()
 	m_portScale = 1.0f;
 	m_portShapeCount = 0;
 	m_portPendingPaint = -1;
+	m_portHelpOpen = FALSE;
+	m_portHelpHover = FALSE;
+	m_portHelpMouseHeld = FALSE;
+	m_portOriginX = 0.0f;
+	m_portOriginY = 0.0f;
 	CarModelScreenBase::Reset();
 }
 
@@ -593,6 +598,11 @@ LegoBool32 CarBuildScreen::HandleKeyDown(
 	undefined4 p_cursorY
 )
 {
+	// [library:config] The help sheet takes every key and click while it is open.
+	if (!m_navPending && PortHelpKey(p_event)) {
+		return TRUE;
+	}
+
 	// [library:input] Ctrl+Z / Ctrl+Y also come during an animation (they wait for it to end).
 	LegoU32 keyLow = p_event->m_keyCode & 0xff;
 	LegoBool32 undoKey = (p_event->m_keyCode & InputDevice::c_sourceMask) == InputDevice::c_sourceKeyboard &&
@@ -639,6 +649,9 @@ LegoBool32 CarBuildScreen::HandleKeyUp(
 	}
 	if (p_event->m_keyCode == c_carBuildMouseButton1) {
 		m_portRightHeld = FALSE; // [library:input] right button let go
+	}
+	if (p_event->m_keyCode == c_carBuildMouseButton0 || p_event->m_keyCode == c_carBuildMouseButton1) {
+		m_portHelpMouseHeld = FALSE; // [library:config] the click that closed the help sheet is over
 	}
 	if (p_event->m_keyCode == (InputDevice::c_sourceKeyboard | 0x2a) ||
 		p_event->m_keyCode == (InputDevice::c_sourceKeyboard | 0x36)) { // [library:input] Shift let go
@@ -894,7 +907,7 @@ LegoBool32 CarBuildScreen::Update(undefined4 p_elapsed)
 		if (m_navPending) {
 			PortClearPaintPreview(); // never save a preview colour
 		}
-		else if (m_cursor && m_cursor->IsCursorEnabled()) {
+		else if (m_cursor && m_cursor->IsCursorEnabled() && !m_portHelpOpen) {
 			PortUpdateHover(m_cursor->m_cursorX + m_cursor->m_originX, m_cursor->m_cursorY + m_cursor->m_originY);
 		}
 		if (m_portPendingPaint >= 0 && m_mode == c_modeBrowse) {
@@ -1356,7 +1369,8 @@ void CarBuildScreen::PortFollowMouse()
 	LegoBool32 moved = x != m_portLastX || y != m_portLastY;
 	m_portLastX = x;
 	m_portLastY = y;
-	if (!inside || !moved || m_mode != c_modeBrowse || !m_cursor->IsCursorEnabled() || m_portTab == c_portTabPaint) {
+	if (!inside || !moved || m_mode != c_modeBrowse || !m_cursor->IsCursorEnabled() || m_portTab == c_portTabPaint ||
+		m_portHelpOpen) {
 		return;
 	}
 	if (m_partPlacement.FollowScreenPoint(static_cast<LegoFloat>(x), static_cast<LegoFloat>(y))) {
@@ -1365,8 +1379,8 @@ void CarBuildScreen::PortFollowMouse()
 }
 
 // Pads (all of them): stick / d-pad move the piece, A places, B undoes, Y redoes, X rotates,
-// LB / RB step bricks (or paints), LT / RT turn grid pages, the right stick turns the camera, Back / Start
-// finish.
+// LB / RB step bricks (or paints), LT / RT turn grid pages, the left stick's click switches tab, the right
+// stick turns the camera and its click opens the help sheet, Back / Start finish.
 void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
 {
 	LegoU32 buttons = 0;
@@ -1413,6 +1427,17 @@ void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
 	LegoU32 pressed = buttons & ~m_portPadButtons;
 	m_portPadButtons = buttons;
 	if (m_navPending || m_dialog->GetOpenCount() > 0) {
+		return;
+	}
+	// Pressing the right stick opens the help sheet; while it is open, any button closes it.
+	if (m_portHelpOpen) {
+		if (pressed) {
+			PortSetHelp(FALSE);
+		}
+		return;
+	}
+	if (pressed & (1u << SDL_GAMEPAD_BUTTON_RIGHT_STICK)) {
+		PortSetHelp(TRUE);
 		return;
 	}
 

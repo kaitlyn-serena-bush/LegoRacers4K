@@ -7,12 +7,14 @@
 #include "font/golfont.h"
 #include "golfontbase.h"
 #include "golmaterial.h"
+#include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/portlayout.h"
 #include "menu/screens/carbuildscreen.h"
 #include "render/gold3drenderdevice.h"
 
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_stdinc.h>
 #include <miniwin/miniwinapp.h>
 #include <string.h>
@@ -294,6 +296,8 @@ void CarBuildScreen::PortLayoutColumn()
 	}
 	m_portScale = s;
 	LegoFloat top = (480.0f - 480.0f * s) * 0.5f;
+	m_portOriginX = static_cast<LegoFloat>(left);
+	m_portOriginY = top;
 	auto X = [left, s](LegoFloat p_x) { return left + static_cast<LegoS32>(p_x * s + 0.5f); };
 	auto Y = [top, s](LegoFloat p_y) { return static_cast<LegoS32>(top + p_y * s + 0.5f); };
 	auto R = [&](LegoFloat p_l, LegoFloat p_t, LegoFloat p_w, LegoFloat p_h) {
@@ -308,6 +312,9 @@ void CarBuildScreen::PortLayoutColumn()
 	// Tabs.
 	m_portTabRects[0] = R(c_columnCenter - 112, 10, 108, 32);
 	m_portTabRects[1] = R(c_columnCenter + 4, 10, 108, 32);
+
+	// HELP, right-aligned with the build window, level with the tabs.
+	m_portHelpRect = R(830 - 120, 10, 120, 32);
 
 	// Grid.
 	LegoFloat gridWidth = static_cast<LegoFloat>(BrickGrid::c_columns * c_cell + (BrickGrid::c_columns - 1) * c_gap);
@@ -586,6 +593,7 @@ void CarBuildScreen::PortUpdateHover(LegoS32 p_x, LegoS32 p_y)
 	m_portHoverTab = -1;
 	m_portHoverSwatch = -1;
 	m_portHoverPage = -1;
+	m_portHelpHover = Inside(m_portHelpRect, p_x, p_y);
 	for (LegoS32 i = 0; i < 2; i++) {
 		if (Inside(m_portTabRects[i], p_x, p_y)) {
 			m_portHoverTab = i;
@@ -639,6 +647,10 @@ void CarBuildScreen::PortUpdateHover(LegoS32 p_x, LegoS32 p_y)
 LegoBool32 CarBuildScreen::PortClickColumn(LegoS32 p_x, LegoS32 p_y)
 {
 	PortUpdateHover(p_x, p_y);
+	if (m_portHelpHover) {
+		PortSetHelp(TRUE);
+		return TRUE;
+	}
 	if (m_portHoverTab >= 0) {
 		PortSetTab(m_portHoverTab);
 		return TRUE;
@@ -722,6 +734,33 @@ void CarBuildScreen::PortDrawColumn()
 		text(c_tabNames[i], center, middle, 19.0f, bright ? c_white : c_grey);
 	}
 
+	// HELP: a word, grey, white under the mouse, with its key in a cap like the help sheet's (the
+	// font has no brackets), right-aligned with the build window.
+	if (font && !m_portHelpOpen) {
+		LegoS32 middle = (m_portHelpRect.m_top + m_portHelpRect.m_bottom) >> 1;
+		LegoU32 color = m_portHelpHover ? c_white : c_grey;
+		LegoS32 width;
+		LegoS32 height;
+		font->MeasureString("F1", &width, &height);
+		LegoFloat capScale = height > 0 ? 13.0f * s / static_cast<LegoFloat>(height) : 1.0f;
+		LegoS32 capText = static_cast<LegoS32>(static_cast<LegoFloat>(width) * capScale);
+		LegoS32 pad = static_cast<LegoS32>(5.0f * s + 0.5f);
+		Rect cap;
+		cap.m_right = m_portHelpRect.m_right;
+		cap.m_left = cap.m_right - capText - 2 * pad;
+		cap.m_top = middle - static_cast<LegoS32>(11.0f * s);
+		cap.m_bottom = middle + static_cast<LegoS32>(11.0f * s);
+		Fill(cap, c_cellFill);
+		Frame(cap, 1.5f * s, color);
+		text("F1", (cap.m_left + cap.m_right) >> 1, middle, 13.0f, color);
+		font->MeasureString("HELP", &width, &height);
+		LegoFloat scale = height > 0 ? 19.0f * s / static_cast<LegoFloat>(height) : 1.0f;
+		LegoS32 wordWidth = static_cast<LegoS32>(static_cast<LegoFloat>(width) * scale);
+		LegoS32 gap = static_cast<LegoS32>(8.0f * s);
+		text("HELP", cap.m_left - gap - wordWidth / 2, middle, 19.0f, color);
+		m_portHelpRect.m_left = cap.m_left - gap - wordWidth; // the click area is the word and the cap
+	}
+
 	if (m_portTab == c_portTabPaint) {
 		for (LegoS32 i = 0; i < c_portColors; i++) {
 			const Rect& rect = m_portSwatchRects[i];
@@ -767,6 +806,237 @@ LegoBool32 CarBuildScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 	LegoBool32 result = CarModelScreenBase::Draw(p_arg1, p_arg2);
 	if (m_portGrid.IsCreated()) {
 		PortDrawColumn();
+		if (m_portHelpOpen) {
+			PortDrawHelp();
+		}
 	}
 	return result;
+}
+
+// [library:config] LegoRacers4K: the help sheet. Every control of this screen, by device. To add a
+// control (or a whole section, for example when the chassis moves into this screen), add a row or a
+// section here; the sheet lays itself out. Keys: caps separated by spaces, '_' is a space inside a
+// cap, and "+" "/" "OR" are drawn between caps as plain words.
+namespace
+{
+struct HelpRow {
+	const LegoChar* m_keys;
+	const LegoChar* m_action;
+};
+struct HelpSection {
+	const LegoChar* m_title;
+	const HelpRow* m_rows;
+	LegoS32 m_rowCount;
+};
+
+const HelpRow c_helpMouse[] = {
+	{"MOVE_THE_MOUSE", "THE BRICK FOLLOWS IT"},
+	{"LEFT_CLICK", "PLACE THE BRICK"},
+	{"RIGHT_CLICK", "TAKE A BRICK OFF"},
+	{"SHIFT + DRAG", "TURN THE CAMERA"},
+	{"CLICK_A_BRICK", "PICK IT FROM THE GRID"},
+	{"PAINT_TAB + CLICK", "PAINT A BRICK"},
+	{"CLICK_HELP", "THIS SHEET"},
+};
+const HelpRow c_helpKeys[] = {
+	{"W A S D", "MOVE THE BRICK"},
+	{"ARROW_KEYS", "PICK IN THE GRID"},
+	{"Q / E", "TURN THE BRICK"},
+	{"SPACE OR ENTER", "PLACE OR PAINT"},
+	{"CTRL + Z", "UNDO"},
+	{"CTRL + Y", "REDO"},
+	{"TAB / SHIFT + TAB", "CHANGE BRICK OR COLOUR"},
+	{"B / P", "BRICKS / PAINT TAB"},
+	{"F1 OR H", "THIS SHEET"},
+	{"ESC", "BACK"},
+};
+const HelpRow c_helpPad[] = {
+	{"LEFT_STICK OR D-PAD", "MOVE THE BRICK"},
+	{"RIGHT_STICK", "TURN THE CAMERA"},
+	{"A", "PLACE OR PAINT"},
+	{"X", "TURN THE BRICK"},
+	{"B / Y", "UNDO / REDO"},
+	{"LB / RB", "CHANGE BRICK OR COLOUR"},
+	{"LT / RT", "TURN THE GRID PAGE"},
+	{"PRESS_LEFT_STICK", "BRICKS / PAINT TAB"},
+	{"PRESS_RIGHT_STICK", "THIS SHEET"},
+	{"BACK OR START", "BACK"},
+};
+const HelpSection c_helpSections[] = {
+	{"MOUSE", c_helpMouse, sizeof(c_helpMouse) / sizeof(c_helpMouse[0])},
+	{"KEYBOARD", c_helpKeys, sizeof(c_helpKeys) / sizeof(c_helpKeys[0])},
+	{"CONTROLLER", c_helpPad, sizeof(c_helpPad) / sizeof(c_helpPad[0])},
+};
+const LegoS32 c_helpSectionCount = sizeof(c_helpSections) / sizeof(c_helpSections[0]);
+
+LegoBool32 IsHelpJoiner(const LegoChar* p_token)
+{
+	return ::strcmp(p_token, "+") == 0 || ::strcmp(p_token, "/") == 0 || ::strcmp(p_token, "OR") == 0;
+}
+} // namespace
+
+void CarBuildScreen::PortSetHelp(LegoBool32 p_open)
+{
+	if (m_portHelpOpen == p_open) {
+		return;
+	}
+	m_portHelpOpen = p_open;
+	m_portHelpHover = FALSE;
+	SDL_Log("Build car: help sheet %s", p_open ? "opened" : "closed");
+	if (p_open) {
+		PortClearPaintPreview();
+		m_portHoverCell = -1;
+		m_portHoverTab = -1;
+		m_portHoverSwatch = -1;
+		m_portHoverPage = -1;
+	}
+	m_soundGroupBinding->PlaySoundByIndex(6);
+}
+
+// F1 / H open the sheet; while it is open every key and click is its own, and Esc, F1, H or a click
+// close it at once (the key that closes it does nothing else).
+LegoBool32 CarBuildScreen::PortHelpKey(InputEventQueue::Event* p_event)
+{
+	const LegoU32 c_keyF1 = InputDevice::c_sourceKeyboard | 0x3b;
+	const LegoU32 c_keyH = InputDevice::c_sourceKeyboard | 0x23;
+	LegoU32 key = p_event->m_keyCode;
+	LegoU32 source = key & InputDevice::c_sourceMask;
+	if (!m_portHelpOpen) {
+		if (m_portHelpMouseHeld && source == InputDevice::c_sourceMouse) {
+			return TRUE; // the click that closed the sheet does nothing else, however often it arrives
+		}
+		if ((key == c_keyF1 || key == c_keyH) && !p_event->m_isRepeat && m_dialog->GetOpenCount() == 0) {
+			PortSetHelp(TRUE);
+			return TRUE;
+		}
+		return FALSE;
+	}
+	if (p_event->m_isRepeat) {
+		return TRUE;
+	}
+	if (source == InputDevice::c_sourceMouse) {
+		if (key == c_carBuildMouseButton0 || key == c_carBuildMouseButton1) {
+			PortSetHelp(FALSE);
+			m_portHelpMouseHeld = TRUE;
+		}
+		return TRUE;
+	}
+	if (source == InputDevice::c_sourceKeyboard) {
+		LegoU32 low = key & 0xff;
+		if (low == 0x01 || key == c_keyF1 || key == c_keyH || low == 0x1c || low == 0x39 || low == 0x9c) {
+			PortSetHelp(FALSE); // Esc, F1, H, Enter, Space
+		}
+		return TRUE;
+	}
+	return TRUE; // pad events: PortUpdatePads closes it
+}
+
+void CarBuildScreen::PortDrawHelp()
+{
+	GolFont* font = m_renderer->FindFontByName("font_ths");
+	if (!font) {
+		return;
+	}
+	LegoFloat s = m_portScale;
+	auto X = [&](LegoFloat p_x) { return static_cast<LegoS32>(m_portOriginX + p_x * s + 0.5f); };
+	auto Y = [&](LegoFloat p_y) { return static_cast<LegoS32>(m_portOriginY + p_y * s + 0.5f); };
+	// Left-aligned (or centred) text whose letters are p_size layout pixels high; returns its width.
+	auto text = [&](const LegoChar* p_text, LegoS32 p_x, LegoS32 p_middleY, LegoFloat p_size, LegoU32 p_color,
+					LegoBool32 p_center, LegoBool32 p_draw) {
+		LegoS32 width;
+		LegoS32 height;
+		font->MeasureString(p_text, &width, &height);
+		if (height <= 0) {
+			return 0;
+		}
+		LegoFloat scale = p_size * s / static_cast<LegoFloat>(height);
+		LegoS32 w = static_cast<LegoS32>(static_cast<LegoFloat>(width) * scale);
+		if (p_draw) {
+			LegoS32 x = p_center ? p_x - w / 2 : p_x;
+			LegoS32 y = p_middleY - static_cast<LegoS32>(static_cast<LegoFloat>(height) * scale * 0.5f);
+			font->SetColor(p_color);
+			m_renderer->DrawCString(p_text, font, x, y, scale, scale, NULL, 0);
+		}
+		return w;
+	};
+
+	// Dim everything (the widescreen sides too), then the sheet.
+	LegoS32 extra = MiniwinGetWideExtra();
+	Rect screen;
+	screen.m_left = -extra;
+	screen.m_right = 640 + extra;
+	screen.m_top = 0;
+	screen.m_bottom = 480;
+	Fill(screen, 0xc0000008);
+	Rect panel;
+	panel.m_left = X(36);
+	panel.m_top = Y(28);
+	panel.m_right = X(816);
+	panel.m_bottom = Y(456);
+	Fill(panel, 0xf0060c3c);
+	Frame(panel, 3.0f * s, 0xff1f35d6);
+
+	text("HOW TO BUILD", X(426), Y(52), 24.0f, c_white, TRUE, TRUE);
+
+	const LegoFloat c_left = 56.0f;
+	const LegoFloat c_width = (796.0f - c_left) / c_helpSectionCount;
+	const LegoFloat c_rowHeight = 33.0f;
+	const LegoFloat c_capHeight = 17.0f;
+	const LegoFloat c_capSize = 12.0f;
+	const LegoFloat c_actionSize = 12.0f;
+	for (LegoS32 c = 0; c < c_helpSectionCount; c++) {
+		const HelpSection& section = c_helpSections[c];
+		LegoFloat columnLeft = c_left + c * c_width;
+		text(section.m_title, X(columnLeft), Y(82), 17.0f, c_white, FALSE, TRUE);
+		Rect rule;
+		rule.m_left = X(columnLeft);
+		rule.m_right = X(columnLeft + c_width - 18.0f);
+		rule.m_top = Y(93);
+		rule.m_bottom = rule.m_top + (s >= 1.0f ? 2 : 1);
+		Fill(rule, 0x809a9a9a);
+		for (LegoS32 r = 0; r < section.m_rowCount; r++) {
+			const HelpRow& row = section.m_rows[r];
+			LegoFloat rowTop = 100.0f + r * c_rowHeight;
+			// The keys: each cap a framed box; joiners as plain grey words.
+			LegoS32 x = X(columnLeft);
+			LegoS32 capTop = Y(rowTop);
+			LegoS32 capBottom = Y(rowTop + c_capHeight);
+			LegoS32 capMiddle = (capTop + capBottom) >> 1;
+			LegoS32 pad = static_cast<LegoS32>(4.0f * s + 0.5f);
+			LegoS32 gap = static_cast<LegoS32>(4.0f * s + 0.5f);
+			const LegoChar* p = row.m_keys;
+			while (*p) {
+				LegoChar token[32];
+				LegoS32 n = 0;
+				while (*p == ' ') {
+					p++;
+				}
+				while (*p && *p != ' ' && n < static_cast<LegoS32>(sizeof(token)) - 1) {
+					token[n++] = *p == '_' ? ' ' : *p;
+					p++;
+				}
+				token[n] = '\0';
+				if (!n) {
+					break;
+				}
+				if (IsHelpJoiner(token)) {
+					x += text(token, x, capMiddle, c_capSize, c_grey, FALSE, TRUE) + gap;
+					continue;
+				}
+				LegoS32 w = text(token, 0, 0, c_capSize, c_white, FALSE, FALSE);
+				Rect cap;
+				cap.m_left = x;
+				cap.m_right = x + w + 2 * pad;
+				cap.m_top = capTop;
+				cap.m_bottom = capBottom;
+				Fill(cap, 0xff10183f);
+				Frame(cap, s >= 1.0f ? 1.5f * s : 1.0f, 0xffb4b4bc);
+				text(token, x + pad, capMiddle, c_capSize, c_white, FALSE, TRUE);
+				x = cap.m_right + gap;
+			}
+			text(row.m_action, X(columnLeft), Y(rowTop + c_capHeight + 8.0f), c_actionSize, 0xffc8c8d0, FALSE, TRUE);
+		}
+	}
+
+	text("ESC, F1 OR A CLICK CLOSES THIS", X(426), Y(442), 12.0f, c_grey, TRUE, TRUE);
 }

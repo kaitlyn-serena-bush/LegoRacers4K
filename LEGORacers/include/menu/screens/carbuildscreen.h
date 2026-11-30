@@ -225,6 +225,18 @@ protected:
 	PortAction m_portHistory[c_portHistoryMax];
 	LegoS32 m_portHistoryCount;
 
+	// [library:config] LegoRacers4K: HELP (top right, F1 / H / right stick click) dims the screen
+	// and shows every control (carbuildport.cpp, c_helpSections: add a section or row there).
+	void PortSetHelp(LegoBool32 p_open);
+	LegoBool32 PortHelpKey(InputEventQueue::Event* p_event);
+	void PortDrawHelp();
+	LegoBool32 m_portHelpOpen;
+	LegoBool32 m_portHelpHover;
+	LegoBool32 m_portHelpMouseHeld; // the click that closed the sheet: its button is still down
+	Rect m_portHelpRect;
+	LegoFloat m_portOriginX; // game x of the 852 x 480 layout's left edge
+	LegoFloat m_portOriginY;
+
 	MenuHotspotButton m_movePad;  // 0x2b20
 	MenuHotspotButton m_viewPad;  // 0x2d48
 	MenuButton m_placeButton;     // 0x2f70
