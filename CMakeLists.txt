@@ -405,6 +405,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/audio/nullsoundmanager.cpp
   LEGORacers/src/audio/nullmusicinstance.cpp
   LEGORacers/src/audio/nullmusicgroup.cpp
+  LEGORacers/src/audio/nullstreamingsoundinstance.cpp
   LEGORacers/src/audio/nullsoundgroup.cpp
   LEGORacers/src/audio/nullsoundinstance.cpp
   LEGORacers/src/race/racesky.cpp
@@ -456,7 +457,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/save/savesystem.cpp
   LEGORacers/src/save/memorycardsavegame.cpp
   LEGORacers/src/audio/staticnullsoundinstance.cpp
-  LEGORacers/src/audio/nullstreamingsoundinstance.cpp
+  LEGORacers/src/audio/nullstreamingsoundinstanceglobal.cpp
   LEGORacers/src/race/racesoundsource.cpp
   LEGORacers/src/race/racer/racersoundsource.cpp
   LEGORacers/src/race/surfacetable.cpp

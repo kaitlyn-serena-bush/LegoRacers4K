@@ -849,6 +849,25 @@ GolFont* CarBuildScreen::GetHelpFont(undefined4 p_helpStringId)
 	return m_renderer->FindFontByName(fontName);
 }
 
+// The original keeps these three after GetHelpFont, in this object.
+// FUNCTION: LEGORACERS 0x00474be0
+inline void CarBuildScreen::GetTooltipLayout(LegoS32*, LegoS32*, LegoS32* p_wrapWidth, LegoS32*)
+{
+	*p_wrapWidth = 0;
+}
+
+// FUNCTION: LEGORACERS 0x00474bf0
+inline MenuStyleTable* MenuGameScreen::GetMenuStyles()
+{
+	return &m_sharedStyles;
+}
+
+// FUNCTION: LEGORACERS 0x00474c00
+inline MenuInputBindingTable* MenuGameScreen::GetMenuInputBindings()
+{
+	return &m_buttonBindings;
+}
+
 // GLOBAL: LEGORACERS 0x004b2a34
 static const LegoFloat g_twoPiGame = 6.2831855f;
 

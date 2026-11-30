@@ -7,14 +7,6 @@
 
 DECOMP_SIZE_ASSERT(NullStreamingSoundInstance, 0x44)
 
-// GLOBAL: LEGORACERS 0x004c6bc0
-SpatialSoundInstance g_nullStreamingSoundInstance;
-
-// atexit destructor stub (registered by $E3).
-// Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
-// SYNTHETIC: LEGORACERS 0x00443a40
-// $E2
-
 // FUNCTION: LEGORACERS 0x0041c180
 NullStreamingSoundInstance::NullStreamingSoundInstance()
 {

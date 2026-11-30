@@ -330,6 +330,12 @@ void MenuGameScreen::ClearCosmeticTable()
 	cosmeticTable->Clear();
 }
 
+// FUNCTION: LEGORACERS 0x004803c0
+inline LegoFloat MenuGameScreen::GetAspectScale()
+{
+	return 1.0f;
+}
+
 // FUNCTION: LEGORACERS 0x004803d0
 void MenuGameScreen::ReinitializeInputBindings()
 {
