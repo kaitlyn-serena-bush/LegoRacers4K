@@ -1,4 +1,4 @@
-#include "util/carshadowrenderstate.h"
+#include "carshadowrenderstate.h"
 
 #include "device/golpalettebase.h"
 #include "golmodelentity.h"
@@ -10,18 +10,23 @@
 DECOMP_SIZE_ASSERT(CarShadowRenderState::TransformedVertex, 0x0c)
 DECOMP_SIZE_ASSERT(CarShadowRenderState, 0x33c)
 
+// GLOBAL: GOLDP 0x10056ecc
 // GLOBAL: LEGORACERS 0x004af55c
 extern const LegoU32 g_nextVertexIndex[3] = {1, 2, 0};
 
+// GLOBAL: GOLDP 0x10056ed8
 // GLOBAL: LEGORACERS 0x004af568
 extern const LegoU32 g_previousVertexIndex[3] = {2, 0, 1};
 
+// GLOBAL: GOLDP 0x1005cd64
 // GLOBAL: LEGORACERS 0x004be22c
 LegoU32 g_silhouetteClearMask = 1;
 
+// GLOBAL: GOLDP 0x1005cd68
 // GLOBAL: LEGORACERS 0x004be230
 LegoU32 g_silhouetteFlattenMask = 2;
 
+// GLOBAL: GOLDP 0x1005cd6c
 // GLOBAL: LEGORACERS 0x004be234
 GolMatrix3 g_identityMatrix = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
 

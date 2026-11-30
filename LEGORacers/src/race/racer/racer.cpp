@@ -18,7 +18,7 @@
 #include "race/timeracemanager.h"
 #include "render/gold3drenderdevice.h"
 #include "surface/gold3dtexture.h"
-#include "util/carshadowrenderstate.h"
+#include "carshadowrenderstate.h"
 
 #include <float.h>
 #include <math.h>

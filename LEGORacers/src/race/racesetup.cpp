@@ -21,7 +21,7 @@
 #include "race/timeracemanager.h"
 #include "render/gold3drenderdevice.h"
 #include "surface/gold3dtexture.h"
-#include "util/carshadowrenderstate.h"
+#include "carshadowrenderstate.h"
 
 DECOMP_SIZE_ASSERT(RaceSetup, 0x1c)
 

@@ -101,6 +101,7 @@ endif()
 # see below).
 set(GOLDP_COMMON_INLINE_EXPANSION_SOURCES
   common/src/golstream.cpp
+  common/src/carshadowrenderstate.cpp
   common/src/golpalettedtexture.cpp
   common/src/golpalettedtextureglobal.cpp
   common/src/goltextureimgfiles.cpp
@@ -236,6 +237,7 @@ add_library(goldp SHARED
   GolDP/src/font/golfontlibrary.cpp
   common/src/golpalettedtextureglobal.cpp
   common/src/golfontbase.cpp
+  common/src/carshadowrenderstate.cpp
   common/src/goltextureimgfiles.cpp
   GolDP/src/image/goltiledtexture.cpp
   common/src/golimgfile.cpp
@@ -344,7 +346,7 @@ add_executable(legoracers WIN32
   common/src/golsurface.cpp
   common/src/golpalettedtextureglobal.cpp
   common/src/golfontbase.cpp
-  LEGORacers/src/util/carshadowrenderstate.cpp
+  common/src/carshadowrenderstate.cpp
   common/src/goltextureimgfiles.cpp
   common/src/golimgfile.cpp
   common/src/golimgfilewriter.cpp
