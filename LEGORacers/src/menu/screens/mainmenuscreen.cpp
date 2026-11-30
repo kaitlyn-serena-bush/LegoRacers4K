@@ -204,8 +204,23 @@ LegoBool32 MainMenuScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 			&m_optionsButton,
 			&m_exitButton
 		};
+		// Longer names in other languages are all drawn smaller (one size for every button) so they
+		// end before the racer figure, as the English ones do (at most c_buttonsRight after the shift).
+		const LegoS32 c_buttonsRight = 300;
+		LegoFloat scale = 1.3f;
 		for (MenuTextButton* button : buttons) {
-			button->SetTextScale(1.3f);
+			if (button == &m_singleRaceButton || button == &m_timeRaceButton) {
+				continue; // hidden
+			}
+			const Rect* rect = button->GetRect();
+			LegoS32 width = rect->m_right - rect->m_left;
+			LegoS32 room = c_buttonsRight - (rect->m_left - shift);
+			if (width > 0 && static_cast<LegoFloat>(width) * scale > static_cast<LegoFloat>(room)) {
+				scale = static_cast<LegoFloat>(room) / static_cast<LegoFloat>(width);
+			}
+		}
+		for (MenuTextButton* button : buttons) {
+			button->SetTextScaleCentered(scale, 1.3f);
 		}
 		MenuWidget* moved[] = {
 			&m_logoImage,

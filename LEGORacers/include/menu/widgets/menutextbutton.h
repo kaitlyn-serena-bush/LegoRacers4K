@@ -43,6 +43,11 @@ public:
 	void SetTextScale(LegoFloat p_scale); // [library:config]
 	// [library:config] Shrinks the text (after SetText) so it ends at or before screen x p_right.
 	void FitTextRight(LegoS32 p_right);
+	// [library:config] Scales the text by p_scale, keeping its vertical centre where scaling by
+	// p_baseScale would put it (so a column shrunk to fit stays evenly spaced).
+	void SetTextScaleCentered(LegoFloat p_scale, LegoFloat p_baseScale);
+	// [library:config] The scale at which the text ends at or before screen x p_right (1 if it fits).
+	LegoFloat FitScaleRight(LegoS32 p_right);
 	// [library:config] LegoRacers4K: BACK (ESC) needs round brackets, which only the title font
 	// has: back buttons draw their text in that font, scaled to their own font's size.
 	static void SetBackFont(GolFont* p_font);

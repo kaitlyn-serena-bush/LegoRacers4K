@@ -170,6 +170,7 @@ static const LegoS32 c_backArrowShift = 10;
 // space under their arrows. Offsets so the visible text and arrows line up.
 static const LegoS32 c_buttonTextInset = 32;
 static const LegoS32 c_selectorRaise = 4;
+static const LegoS32 c_labelGap = 16; // least space between a row title and its control
 
 static void PlaceAt(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
 {
@@ -216,23 +217,48 @@ static void SetShortTitle(MenuTextLabel* p_label, GolString* p_string, undefined
 	p_label->SetString(p_string, TRUE);
 }
 
-static LegoBool32 IsEnglish(undefined2* p_languageName)
+// Short one-line row titles in every language, so each language has the same layout as English:
+// opponents, music, sound, language, player controls, credits. Index = the game's language
+// index (english, spanish, french, german, italian, danish, swedish, norwegian, dutch); Latin-1.
+static const char* const c_shortTitles[9][6] = {
+	{"CPU OPPONENTS", "MUSIC", "SOUND", "LANGUAGE", "PLAYER CONTROLS", "CREDITS"},
+	{"RIVALES",
+	 "M\xdaSICA",
+	 "SONIDO",
+	 "IDIOMA",
+	 "CONTROLES",
+	 "FICHA T\xc9"
+	 "CNICA"},
+	{"ADVERSAIRES", "MUSIQUE", "EFFETS", "LANGUE", "COMMANDES", "CREDITS"},
+	{"GEGNER", "MUSIK", "SOUNDEFFEKTE", "SPRACHE", "STEUERUNG", "MITWIRKENDE"},
+	{"AVVERSARI", "MUSICA", "EFFETTI", "LINGUA", "COMANDI", "RICONOSCIMENTI"},
+	{"MODSTANDERE", "MUSIK", "LYDEFFEKTER", "SPROG", "STYRING", "CREDITS"},
+	{"MOTST\xc5NDARE", "MUSIK", "LJUDEFFEKTER", "SPR\xc5K", "KONTROLLER", "MEDVERKANDE"},
+	{"MOTSTANDERE", "MUSIKK", "LYDEFFEKTER", "SPR\xc5K", "KONTROLLER", "MEDVIRKENDE"},
+	{"TEGENSTANDERS", "MUZIEK", "GELUID", "TAAL", "BESTURING", "CREDITS"},
+};
+
+static const char* const* ShortTitles(LegoU32 p_languageIndex)
 {
-	static const char c_english[] = "ENGLISH";
-	if (!p_languageName) {
-		return FALSE;
+	return p_languageIndex < 9 ? c_shortTitles[p_languageIndex] : NULL;
+}
+
+// A row title wider than p_maxWidth is drawn smaller (left edge and vertical centre kept).
+static void FitRowLabel(MenuWidget* p_label, LegoS32 p_maxWidth)
+{
+	Rect rect = *p_label->GetRect();
+	LegoS32 width = rect.m_right - rect.m_left;
+	if (width <= p_maxWidth || width <= 0) {
+		return;
 	}
-	LegoS32 i;
-	for (i = 0; c_english[i]; i++) {
-		LegoU16 c = p_languageName[i];
-		if (c >= 'a' && c <= 'z') {
-			c -= 'a' - 'A';
-		}
-		if (c != static_cast<LegoU8>(c_english[i])) {
-			return FALSE;
-		}
-	}
-	return p_languageName[i] == 0 || p_languageName[i] == ' ' || p_languageName[i] == '\n';
+	LegoFloat scale = static_cast<LegoFloat>(p_maxWidth) / static_cast<LegoFloat>(width);
+	LegoS32 height = rect.m_bottom - rect.m_top;
+	LegoS32 newHeight = static_cast<LegoS32>(static_cast<LegoFloat>(height) * scale);
+	p_label->SetTextScale(scale);
+	rect.m_right = rect.m_left + p_maxWidth;
+	rect.m_top += (height - newHeight) >> 1;
+	rect.m_bottom = rect.m_top + newHeight;
+	p_label->SetRect(&rect);
 }
 
 // [library:config] LegoRacers4K volume slider, from the approved mock-up (game units): a 196 wide,
@@ -317,9 +343,7 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 	const LegoS32 c_rowMusic = c_rowFirst;
 	const LegoS32 c_rowSound = c_rowFirst + c_rowStep;
 	const LegoS32 c_rowLanguage = c_rowFirst + 2 * c_rowStep;
-	LegoBool32 english = IsEnglish(
-		m_menuTextStrings->GetStringBuffer(static_cast<LegoU16>(0x9d + m_context->m_saveSystem.GetLanguageIndex()))
-	);
+	const char* const* titles = ShortTitles(m_context->m_saveSystem.GetLanguageIndex());
 
 	CreateOptionsRow(&m_musicVolumeSlider, 0xf9, 0xec);
 	CreateOptionsRow(&m_soundVolumeSlider, 0xfa, 0xec);
@@ -347,9 +371,16 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 			m_audioTitleBuffers[i]
 		);
 	}
-	if (english) {
-		SetShortTitle(&m_audioLabels[0], &m_audioTitleStrings[0], m_audioTitleBuffers[0], "MUSIC");
-		SetShortTitle(&m_audioLabels[1], &m_audioTitleStrings[1], m_audioTitleBuffers[1], "SOUND");
+	if (titles) {
+		SetShortTitle(&m_audioLabels[0], &m_audioTitleStrings[0], m_audioTitleBuffers[0], titles[1]);
+		SetShortTitle(&m_audioLabels[1], &m_audioTitleStrings[1], m_audioTitleBuffers[1], titles[2]);
+	}
+	for (i = 0; i < 2; i++) {
+		FitRowLabel(
+			&m_audioLabels[i],
+			ControlRight() - c_volumeValueWidth - c_volumeValueGap - c_volumeTrackWidth -
+				static_cast<LegoS32>(c_volumeKnobRadius) - c_labelGap - LabelLeft()
+		);
 	}
 	PlaceRowLabel(&m_audioLabels[0], c_rowMusic);
 	PlaceRowLabel(&m_audioLabels[1], c_rowSound);
@@ -362,10 +393,11 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 	}
 	m_languageCarousel.SetSelection(m_context->m_saveSystem.GetLanguageIndex());
 	CreateTextLabel(&m_languageTitle, 0x100, 0x37, 0x9c);
-	if (english) {
-		SetShortTitle(&m_languageTitle, &m_rowTitleStrings[1], m_rowTitleBuffers[1], "LANGUAGE");
+	if (titles) {
+		SetShortTitle(&m_languageTitle, &m_rowTitleStrings[1], m_rowTitleBuffers[1], titles[3]);
 	}
 	PlaceRowControl(&m_languageSelector, c_rowLanguage - c_selectorRaise);
+	FitRowLabel(&m_languageTitle, m_languageSelector.GetRect()->m_left - c_labelGap - LabelLeft());
 	PlaceRowLabel(&m_languageTitle, c_rowLanguage);
 
 	CreateTextButton(&m_controls1Button, 0xf0, 0x42, 0x17);
@@ -373,11 +405,11 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 	CreateTextButton(&m_creditsButton, 0x27, 0x42, 0x58);
 	CreateTextButton(&m_backButton, 0x3f, 0x43, 2);
 	// Links to other screens: their own group under the settings, same left edge.
-	if (english) {
-		SetShortTitle(&m_rowTitleStrings[2], m_rowTitleBuffers[2], "CREDITS");
+	if (titles) {
+		SetShortTitle(&m_rowTitleStrings[2], m_rowTitleBuffers[2], titles[5]);
 		m_creditsButton.SetText(&m_rowTitleStrings[2]);
-		// One entry for both players; the controls screen cycles between them.
-		SetShortTitle(&m_rowTitleStrings[4], m_rowTitleBuffers[4], "PLAYER CONTROLS");
+		// One entry for every player; the controls screen cycles between them.
+		SetShortTitle(&m_rowTitleStrings[4], m_rowTitleBuffers[4], titles[4]);
 		m_controls1Button.SetText(&m_rowTitleStrings[4]);
 	}
 	m_controls2Button.ClearFlags(2);

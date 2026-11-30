@@ -202,6 +202,31 @@ void MenuTextButton::FitTextRight(LegoS32 p_right)
 }
 
 // [library:config] See the header.
+LegoFloat MenuTextButton::FitScaleRight(LegoS32 p_right)
+{
+	LegoS32 left = m_rect.m_left + m_label.GetRect()->m_left;
+	LegoS32 width = m_label.GetRect()->m_right - m_label.GetRect()->m_left;
+	if (width > 0 && left + width > p_right && p_right > left + 16) {
+		return static_cast<LegoFloat>(p_right - left) / static_cast<LegoFloat>(width);
+	}
+	return 1.0f;
+}
+
+// [library:config] See the header.
+void MenuTextButton::SetTextScaleCentered(LegoFloat p_scale, LegoFloat p_baseScale)
+{
+	LegoS32 height = m_label.GetRect()->m_bottom - m_label.GetRect()->m_top;
+	SetTextScale(p_scale);
+	LegoS32 drop = static_cast<LegoS32>(static_cast<LegoFloat>(height) * (p_baseScale - p_scale) * 0.5f);
+	if (drop != 0) {
+		Rect label = *m_label.GetRect();
+		label.m_top += drop;
+		label.m_bottom += drop;
+		m_label.SetRect(&label);
+	}
+}
+
+// [library:config] See the header.
 static GolFont* s_backFont = NULL;
 
 // Buttons that answer Esc (every back, cancel and finish button) all read BACK (ESC).

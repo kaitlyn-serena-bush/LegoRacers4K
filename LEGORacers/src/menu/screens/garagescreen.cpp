@@ -134,9 +134,20 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 		}
 		LegoS32 space = (-MiniwinGetWideExtra() + m_sceneViews[0].GetFrame()->GetRect()->m_left + 14) /
 						2; // 14: the frame art's margin
-		LegoS32 shift = space - (columnLeft + columnRight) / 2;
+		// Every language uses the English column: it starts where the English one does, and a
+		// longer column is drawn smaller (all options at one size) to end where the English one ends.
+		const LegoS32 c_englishHalfWidth = 126; // half the English option column (DELETE RACER)
+		LegoS32 shift = space - c_englishHalfWidth - columnLeft;
+		LegoFloat scale = 1.0f;
 		for (MenuTextButton* button : buttons) {
 			MoveBy(button, shift);
+			LegoFloat fit = button->FitScaleRight(space + c_englishHalfWidth);
+			scale = fit < scale ? fit : scale;
+		}
+		if (scale < 1.0f) {
+			for (MenuTextButton* button : buttons) {
+				button->SetTextScaleCentered(scale, 1.0f);
+			}
 		}
 		Rect rect = *m_backButton.GetRect();
 		LegoS32 left = 3 - MiniwinGetWideExtra(); // the screen's real left edge

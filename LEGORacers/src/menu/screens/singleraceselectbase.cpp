@@ -440,6 +440,23 @@ void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mod
 		}
 		probe->SetString(&saved, TRUE);
 	}
+	// Every language: a title wider than the arrows allow is drawn smaller, as the multiplayer
+	// titles are, so it never runs into the arrows.
+	if (!m_modeVersus) {
+		Rect titleRect = *p_title->GetRect();
+		LegoS32 titleWidth = titleRect.m_right - titleRect.m_left;
+		LegoS32 titleHeight = titleRect.m_bottom - titleRect.m_top;
+		if (titleWidth > c_maxModeTitleWidth) {
+			LegoFloat scale = static_cast<LegoFloat>(c_maxModeTitleWidth) / static_cast<LegoFloat>(titleWidth);
+			p_title->SetTextScale(scale);
+			LegoS32 height = static_cast<LegoS32>(static_cast<LegoFloat>(titleHeight) * scale);
+			titleRect.m_top += (titleHeight - height) >> 1;
+			titleRect.m_bottom = titleRect.m_top + height;
+			titleRect.m_left = 320 - (c_maxModeTitleWidth >> 1);
+			titleRect.m_right = titleRect.m_left + c_maxModeTitleWidth;
+			p_title->SetRect(&titleRect);
+		}
+	}
 	const Rect* title = p_title->GetRect();
 	const LegoS32 arrowSize = 40;
 	const LegoS32 gap = 16;
