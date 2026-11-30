@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_log.h>
 #include <string.h>
 
 extern LegoBool32 g_menuRawInput; // [library:input]
@@ -1186,12 +1187,13 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 			PortRotate(1);
 		}
 		return TRUE;
-	case c_keySpace:
-	case c_keyEnter:
-	case c_keyPadEnter:
+	case c_keySpace: // Space places (Master: not Enter)
 		if (!p_event->m_isRepeat) {
 			PortPlace();
 		}
+		return TRUE;
+	case c_keyEnter:
+	case c_keyPadEnter:
 		return TRUE;
 	case c_keyB:
 		if (!p_event->m_isRepeat) {
@@ -1243,6 +1245,7 @@ void CarBuildScreen::PortPlace()
 		return;
 	}
 	if (m_partPlacement.CommitPiece()) {
+		SDL_Log("Build car: brick placed (%d pieces)", static_cast<int>(m_context->m_carBuildModel.GetPlacedPieceCount()));
 		m_nextMode = c_modeBusy;
 		m_carouselAction = 4;
 		m_portRedoCount = 0;

@@ -928,7 +928,7 @@ const HelpRow c_helpKeys[] = {
 	{"W A S D", "MOVE BRICK"},
 	{"ARROWS", "CHANGE BRICK / PAINT"},
 	{"Q / E", "ROTATE BRICK"},
-	{"SPACE / ENTER", "PLACE"},
+	{"SPACE", "PLACE BRICK"},
 	{"CTRL + Z", "UNDO"},
 	{"CTRL + Y", "REDO"},
 	{"C / B / P", "CHANGE TAB"},
@@ -938,7 +938,7 @@ const HelpRow c_helpKeys[] = {
 const HelpRow c_helpPad[] = {
 	{"LEFT_STICK", "MOVE BRICK"},
 	{"RIGHT_STICK", "TURN CAMERA"},
-	{"A", "PLACE"},
+	{"A", "PLACE BRICK"},
 	{"X", "ROTATE BRICK"},
 	{"B / Y", "UNDO / REDO"},
 	{"LB / RB", "CHANGE BRICK / PAINT"},
