@@ -1844,6 +1844,28 @@ void RaceHud::Draw()
 		m_mapScale *= g_gaugeQuadScale;
 	}
 
+	// [library:2d] LegoRacers4K: in split screens (2-4 players) the speedometer + map stack in the
+	// view's right column, between the time rows and the bottom edge, and the half-height view
+	// has too little room for both at full size. Scale both down until they fit with a gap (the
+	// same size in every M mode, so the gauge doesn't jump when the map is toggled).
+	if (IsSplitLayout()) {
+		double gaugeHeight = static_cast<double>(m_images->GetItem(0)->GetHeight()) * m_mapScale * m_scaleY;
+		double mapHeight = 0.0;
+		LegoFloat rangeX = m_mapMaxX - m_mapMinX;
+		LegoFloat rangeY = m_mapMaxY - m_mapMinY;
+		if (rangeX > 0.0f && rangeY > 0.0f) {
+			mapHeight =
+				m_scaleY * (rangeX > rangeY ? g_hudMapSize / rangeX : g_hudMapSize / rangeY) * m_mapScale * rangeY;
+		}
+		double inset = m_scaleY * static_cast<double>(m_screenHeight) * g_hudMapInsetScale;
+		double top = static_cast<double>(m_bestLapY + (m_bestLapY - m_lapTimeY)) + inset;
+		double room = static_cast<double>(m_viewport.m_bottom) - 2.0 - inset - top;
+		double needed = gaugeHeight + mapHeight;
+		if (needed > room && room > 0.0) {
+			m_mapScale = static_cast<LegoFloat>(m_mapScale * (room / needed));
+		}
+	}
+
 	switch (m_gadgetMode) {
 	case 1:
 		DrawFixedMap();
