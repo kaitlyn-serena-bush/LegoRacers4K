@@ -6,7 +6,7 @@
 DECOMP_SIZE_ASSERT(StreamingSoundInstance, 0x48)
 
 // GLOBAL: LEGORACERS 0x004afc00
-LegoFloat g_streamingSoundPriorityScale = 2048.0f;
+extern const LegoFloat g_streamingSoundPriorityScale = 2048.0f;
 
 // FUNCTION: LEGORACERS 0x0041acb0
 StreamingSoundInstance::StreamingSoundInstance()

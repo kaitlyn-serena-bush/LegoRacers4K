@@ -52,7 +52,7 @@ DECOMP_SIZE_ASSERT(RaceSession::RabTxtParser, 0x1fc)
 DECOMP_SIZE_ASSERT(RacerContext, 0x40)
 
 // GLOBAL: LEGORACERS 0x004b07ec
-LegoFloat g_defaultMusicVolume = 1.2f;
+extern const LegoFloat g_defaultMusicVolume = 1.2f;
 
 // GLOBAL: LEGORACERS 0x004b07f0
 extern const LegoFloat g_mirroredRaceStateRouteScale = 0.05f;

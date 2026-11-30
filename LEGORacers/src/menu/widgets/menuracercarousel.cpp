@@ -16,7 +16,7 @@ DECOMP_SIZE_ASSERT(MenuRacerCarousel, 0x170)
 DECOMP_SIZE_ASSERT(MenuRacerCarousel::CreateParams, 0x80)
 
 // GLOBAL: LEGORACERS 0x004b39d0
-LegoFloat g_maroonAtollMaxFloat = FLT_MAX;
+extern const LegoFloat g_maroonAtollMaxFloat = FLT_MAX;
 
 // FUNCTION: LEGORACERS 0x00483970
 MenuRacerCarousel::MenuRacerCarousel()

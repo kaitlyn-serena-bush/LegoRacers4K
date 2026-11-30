@@ -19,7 +19,7 @@ DECOMP_SIZE_ASSERT(CarModelScreenBase::CarPartPlacement, 0x2d0)
 DECOMP_SIZE_ASSERT(CarModelScreenBase::CarPartPlacement::CreateParams, 0x30)
 
 // GLOBAL: LEGORACERS 0x004b2e68
-LegoFloat g_carPartPlacementMaxFloat = FLT_MAX;
+extern const LegoFloat g_carPartPlacementMaxFloat = FLT_MAX;
 
 // GLOBAL: LEGORACERS 0x004b2e6c
 static const LegoFloat g_twoPiPlacement = 6.2831855f;
@@ -48,7 +48,7 @@ extern const LegoFloat g_carPartCameraMaxDistance = 8.5f;
 extern const LegoFloat g_carPartHoverHeight = 1.2f;
 
 // GLOBAL: LEGORACERS 0x004b2ed8
-LegoFloat g_pieceCommitHeight = 1.0f;
+extern const LegoFloat g_pieceCommitHeight = 1.0f;
 
 // GLOBAL: LEGORACERS 0x004c7668
 LegoFloat g_viewAngleStep = g_twoPiPlacement * 0.125f;

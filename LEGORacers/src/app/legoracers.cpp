@@ -29,13 +29,13 @@ LegoS32 g_horizontalResolution = 640;
 LegoS32 g_verticalResolution = 480;
 
 // GLOBAL: LEGORACERS 0x004b055c
-LegoFloat g_defaultCameraFov = 65.0f;
+extern const LegoFloat g_defaultCameraFov = 65.0f;
 
 // GLOBAL: LEGORACERS 0x004b0560
-LegoFloat g_defaultCameraNearClip = 5.0f;
+extern const LegoFloat g_defaultCameraNearClip = 5.0f;
 
 // GLOBAL: LEGORACERS 0x004b0564
-LegoFloat g_defaultCameraFarClip = 800.0f;
+extern const LegoFloat g_defaultCameraFarClip = 800.0f;
 
 // FUNCTION: LEGORACERS 0x0042b9d0
 LegoRacers::LegoRacers()

@@ -30,10 +30,10 @@ DECOMP_SIZE_ASSERT(WdbLight, 0x10)
 DECOMP_SIZE_ASSERT(WdbBillboardSprite, 0x38)
 
 // GLOBAL: GOLDP 0x100576e4
-LegoFloat g_fltMax0x100576e4 = FLT_MAX;
+extern const LegoFloat g_fltMax0x100576e4 = FLT_MAX;
 
 // GLOBAL: GOLDP 0x100576e8
-LegoFloat g_fltMax0x100576e8 = FLT_MAX;
+extern const LegoFloat g_fltMax0x100576e8 = FLT_MAX;
 
 void SetLoadTexturesImmediately(undefined4 p_arg);
 

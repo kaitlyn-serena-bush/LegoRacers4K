@@ -28,7 +28,7 @@ LegoU16 g_racerIdleAnimTextIds[8] = {116, 117, 119, 120, 121, 122, 123, 0};
 LegoU16 g_racerSelectAnimTextIds[3] = {124, 126, 127};
 
 // GLOBAL: LEGORACERS 0x004b3c74
-LegoFloat g_racerPickMaxFloat = FLT_MAX;
+extern const LegoFloat g_racerPickMaxFloat = FLT_MAX;
 
 // FUNCTION: LEGORACERS 0x00485890
 RacerModelScreenBase::RacerModelScreenBase()

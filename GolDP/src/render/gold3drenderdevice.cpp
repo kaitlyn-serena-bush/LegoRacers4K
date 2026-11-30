@@ -107,7 +107,7 @@ const D3DCMPFUNC g_d3dCmpFuncLookup[] = {
 };
 
 // GLOBAL: GOLDP 0x10056560
-LegoU32 g_d3dBlendOpMasks[11] = {
+extern const LegoU32 g_d3dBlendOpMasks[11] = {
 	D3DPBLENDCAPS_ZERO,
 	D3DPBLENDCAPS_ONE,
 	D3DPBLENDCAPS_SRCCOLOR,
@@ -122,7 +122,7 @@ LegoU32 g_d3dBlendOpMasks[11] = {
 };
 
 // GLOBAL: GOLDP 0x1005658c
-D3DBLEND g_d3dBlendOps[11] = {
+extern const D3DBLEND g_d3dBlendOps[11] = {
 	D3DBLEND_ZERO,
 	D3DBLEND_ONE,
 	D3DBLEND_SRCCOLOR,

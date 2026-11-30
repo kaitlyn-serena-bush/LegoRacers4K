@@ -11,10 +11,10 @@ DECOMP_SIZE_ASSERT(CarShadowRenderState::TransformedVertex, 0x0c)
 DECOMP_SIZE_ASSERT(CarShadowRenderState, 0x33c)
 
 // GLOBAL: LEGORACERS 0x004af55c
-LegoU32 g_nextVertexIndex[3] = {1, 2, 0};
+extern const LegoU32 g_nextVertexIndex[3] = {1, 2, 0};
 
 // GLOBAL: LEGORACERS 0x004af568
-LegoU32 g_previousVertexIndex[3] = {2, 0, 1};
+extern const LegoU32 g_previousVertexIndex[3] = {2, 0, 1};
 
 // GLOBAL: LEGORACERS 0x004be22c
 LegoU32 g_silhouetteClearMask = 1;

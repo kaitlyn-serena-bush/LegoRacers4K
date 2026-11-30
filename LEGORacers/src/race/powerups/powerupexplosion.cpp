@@ -31,16 +31,16 @@ static const LegoFloat g_explosionInitialModelScale = 0.050000001f;
 static const LegoFloat g_explosionInitialGrowth = 0.050000001f;
 
 // GLOBAL: LEGORACERS 0x004b0150
-LegoFloat g_explosionImpulseScale = 80.0f;
+extern const LegoFloat g_explosionImpulseScale = 80.0f;
 
 // GLOBAL: LEGORACERS 0x004b0154
-LegoFloat g_explosionLaunchImpulse = 200.0f;
+extern const LegoFloat g_explosionLaunchImpulse = 200.0f;
 
 // GLOBAL: LEGORACERS 0x004b0158
 static const LegoFloat g_explosionMaxAlpha = 255.0f;
 
 // GLOBAL: LEGORACERS 0x004b015c
-LegoFloat g_explosionScarAlpha = 180.0f;
+extern const LegoFloat g_explosionScarAlpha = 180.0f;
 
 // GLOBAL: LEGORACERS 0x004b0160
 static const LegoFloat g_explosionPositionLimit = 2048.0f;
