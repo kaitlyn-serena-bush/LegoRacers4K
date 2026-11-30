@@ -306,30 +306,13 @@ void CoopPickScreen::ChangeRacer(LegoS32 p_panel, LegoBool32 p_next)
 	RefreshPanel(p_panel);
 }
 
-// LegoRacers4K: pads keep their number (gamepad N joins as player N when that panel is free),
-// and keyboards fill the free panels that no plugged-in pad will want, so plugged-in order
-// decides the player numbers. Falls back to the first free panel. -1 = all panels taken.
-LegoS32 CoopPickScreen::JoinPanel(LegoS32 p_preset)
+// LegoRacers4K: whoever joins first is player 1, the next player 2, and so on (keyboard or
+// pad alike; Master, 2026-11-30). -1 = all panels taken.
+LegoS32 CoopPickScreen::JoinPanel(LegoS32)
 {
-	if (p_preset >= c_coopPresetGamepad1 && p_preset < c_coopPresetKeyboard1 && p_preset < m_modelSlotCount &&
-		m_panelPresets[p_preset] == c_coopPresetNone) {
-		return p_preset;
-	}
-	int connected = MiniwinGamepad_ConnectedMask();
-	for (LegoS32 pass = 0; pass < 2; pass++) {
-		for (LegoS32 i = 0; i < m_modelSlotCount; i++) {
-			if (m_panelPresets[i] != c_coopPresetNone) {
-				continue;
-			}
-			LegoBool32 padWantsIt = (connected & (1 << i)) != 0;
-			for (LegoS32 j = 0; j < m_modelSlotCount && padWantsIt; j++) {
-				if (m_panelPresets[j] == c_coopPresetGamepad1 + i) {
-					padWantsIt = FALSE; // that pad already joined somewhere else
-				}
-			}
-			if (pass == 1 || !padWantsIt) {
-				return i;
-			}
+	for (LegoS32 i = 0; i < m_modelSlotCount; i++) {
+		if (m_panelPresets[i] == c_coopPresetNone) {
+			return i;
 		}
 	}
 	return -1;
@@ -367,7 +350,8 @@ LegoS32 CoopPickScreen::PresetForEvent(InputEventQueue::Event* p_event, LegoS32*
 		if (p_event->m_device != inputManager->FindJoystickByDeviceId(slot)) {
 			continue;
 		}
-		if (code == c_padA || code == c_padStart) {
+		// Up on the stick or D-pad joins and readies too, like the keyboard sets' Up/W/I/8.
+		if (code == c_padA || code == c_padStart || code == (InputDevice::c_sourceJoystickAxisButton | 3)) {
 			*p_action = c_coopActionAccelerate;
 		}
 		else if (code == c_padB) {
@@ -407,6 +391,10 @@ LegoBool32 CoopPickScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::
 	LegoS32 preset = PresetForEvent(p_event, &action);
 	if (preset == c_coopPresetNone || action < 0) {
 		return FALSE;
+	}
+	// A held join key (Up, A, ...) must not join and then ready on its key repeat.
+	if (p_event->m_isRepeat && action == c_coopActionAccelerate) {
+		return TRUE;
 	}
 
 	LegoS32 panel = -1;
