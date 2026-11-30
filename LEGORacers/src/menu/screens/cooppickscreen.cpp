@@ -460,12 +460,12 @@ void CoopPickScreen::Navigate()
 		context->m_lapCount = settings->m_lapCount;
 
 		if (settings->m_grandPrix) {
-			CircuitDefinitionList::CircuitDefinition* circuit =
-				m_context->m_circuitList.FindCircuit(context->m_circuitName);
-			LegoU32 circuitIndex = m_context->m_circuitList.GetEntryIndex(circuit);
+			// LegoRacers4K: Multiplayer circuits go straight into the first race; the champion's
+			// pre-circuit cutscene (CircuitSelectScreen, c_menuCircuit1 + index) only plays in
+			// single player. Its Navigate would just reset the stack here, as the single race does.
 			context->m_raceMode = LegoRacers::Context::c_raceModeCircuit;
 			context->m_racerCount = 6;
-			m_context->m_menuStack.Push(static_cast<LegoU16>(circuitIndex + c_menuCircuit1));
+			m_context->m_menuStack.ResetSize();
 		}
 		else {
 			context->m_raceMode = LegoRacers::Context::c_raceModeSingle;
