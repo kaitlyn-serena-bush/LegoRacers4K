@@ -349,6 +349,9 @@ add_executable(legoracers WIN32
   common/src/carshadowrenderstate.cpp
   common/src/goltextureimgfiles.cpp
   common/src/golimgfile.cpp
+  # No code in the original LR (all dead), but its ".idb" string wins the pooled copy (0x4be2cc, right after
+  # golimgfile's ".img"), as in GolDP's link order.
+  GolDP/src/material/golimagelist.cpp
   common/src/golimgfilewriter.cpp
   common/src/golanimatedentity.cpp
   common/src/cmbmodelparttrackdata.cpp
