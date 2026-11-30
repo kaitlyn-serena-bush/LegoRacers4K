@@ -217,6 +217,12 @@ void EditDriverScreen::LayoutPort()
 		PortLayout::SetAscii(&s_buildCarText, s_buildCarBuffer, "BUILD CAR");
 		m_doneButton.SetText(&s_buildCarText);
 	}
+	else {
+		// Editing a racer: SAVE DRIVER (it was a green tick and OK, the game's last OK button).
+		PortLayout::SetAscii(&s_buildCarText, s_buildCarBuffer, "SAVE DRIVER");
+		m_doneButton.SetText(&s_buildCarText);
+		m_doneButton.UseTextOnly();
+	}
 }
 
 // FUNCTION: LEGORACERS 0x0047d520
