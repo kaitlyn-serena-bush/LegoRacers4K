@@ -535,6 +535,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/menu/widgets/menuimage.cpp
   LEGORacers/src/menu/widgets/menuclippedimage.cpp
   LEGORacers/src/menu/widgets/menutextlabel.cpp
+  LEGORacers/src/menu/menudialogtextline.cpp
   LEGORacers/src/menu/style/menustyletable.cpp
   LEGORacers/src/menu/widgets/menutextfield.cpp
   LEGORacers/src/menu/widgets/menutextentry.cpp
@@ -605,6 +606,7 @@ add_executable(legoracers WIN32
   LEGORacers/src/race/hazards/launcherhazard.cpp
   LEGORacers/src/race/hazards/movingobstaclehazard.cpp
   LEGORacers/src/menu/menuanimationlistentry.cpp
+  LEGORacers/src/race/raceskymodelbuilder.cpp
   LEGORacers/src/race/racedecalmanager.cpp
   LEGORacers/src/race/racetrailmanager.cpp
   LEGORacers/src/race/powerups/beammesh.cpp
