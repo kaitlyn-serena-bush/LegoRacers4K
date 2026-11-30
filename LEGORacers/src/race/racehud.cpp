@@ -25,6 +25,12 @@ undefined2 g_textConversionBuffer[42];
 
 extern const LegoFloat g_ghostAnimationRateScale;
 
+// GLOBAL: LEGORACERS 0x004b0270
+static const LegoChar* const g_positionDigits[8] = {"1", "2", "3", "4", "5", "6", "7", "8"};
+
+// GLOBAL: LEGORACERS 0x004b0290
+static const LegoS16 g_positionStringIds[8] = {0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20};
+
 // GLOBAL: LEGORACERS 0x004b02a0
 extern const LegoFloat g_hudArrowBaseLength = 6.5f;
 
@@ -69,12 +75,6 @@ const LegoChar* g_hudFontName = "font_ths";
 
 // GLOBAL: LEGORACERS 0x004be8ac
 const LegoChar* g_hudNumberFontName = "ignum";
-
-// GLOBAL: LEGORACERS 0x004b0270
-static const LegoChar* g_positionDigits[8] = {"1", "2", "3", "4", "5", "6", "7", "8"};
-
-// GLOBAL: LEGORACERS 0x004b0290
-static const LegoS16 g_positionStringIds[8] = {0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20};
 
 // FUNCTION: LEGORACERS 0x00423fc0
 void RaceHud::ClipTriangleTop(
