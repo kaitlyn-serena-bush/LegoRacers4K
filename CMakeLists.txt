@@ -276,6 +276,7 @@ add_library(goldp SHARED
   common/src/golbinparser.cpp
   common/src/golhashtable.cpp
   common/src/golstream.cpp
+  common/src/golfilesource.cpp
   common/src/golfileparser.cpp
   common/src/goldecompress.cpp
   common/src/golfile.cpp
@@ -292,7 +293,6 @@ add_library(goldp SHARED
   common/src/golworldentitygroup.cpp
   common/src/golstringtable.cpp
   common/src/golbmpwriterfile.cpp
-  common/src/golfilesource.cpp
   common/src/materialtable.cpp
   util/decomp.cpp
 )

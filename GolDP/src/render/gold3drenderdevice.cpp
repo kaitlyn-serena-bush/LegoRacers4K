@@ -136,44 +136,6 @@ extern const D3DBLEND g_d3dBlendOps[11] = {
 	D3DBLEND_SRCALPHASAT,
 };
 
-// GLOBAL: GOLDP 0x1005c8a8
-DrawTriangleFunction GolD3DRenderDevice::g_drawTriangleLitTable[8] = {
-	&GolD3DRenderDevice::FUN_10011e60,
-	&GolD3DRenderDevice::FUN_10011ed0,
-	&GolD3DRenderDevice::FUN_10012030,
-	&GolD3DRenderDevice::FUN_100121e0,
-	&GolD3DRenderDevice::FUN_100123e0,
-	&GolD3DRenderDevice::FUN_10012640,
-	&GolD3DRenderDevice::FUN_100128f0,
-	&GolD3DRenderDevice::FUN_10012bf0,
-};
-
-// GLOBAL: GOLDP 0x1005c8c8
-DrawTriangleFunction GolD3DRenderDevice::g_drawTriangleTable[64] = {
-	&GolD3DRenderDevice::FUN_1000c160, &GolD3DRenderDevice::FUN_1000c2d0, &GolD3DRenderDevice::FUN_1000bfb0,
-	&GolD3DRenderDevice::FUN_1000c470, &GolD3DRenderDevice::FUN_1000be20, &GolD3DRenderDevice::FUN_1000c2d0,
-	&GolD3DRenderDevice::FUN_1000bfb0, &GolD3DRenderDevice::FUN_1000c470, &GolD3DRenderDevice::FUN_1000caf0,
-	&GolD3DRenderDevice::FUN_1000cd20, &GolD3DRenderDevice::FUN_1000c880, &GolD3DRenderDevice::FUN_1000cf90,
-	&GolD3DRenderDevice::FUN_1000c630, &GolD3DRenderDevice::FUN_1000cd20, &GolD3DRenderDevice::FUN_1000c880,
-	&GolD3DRenderDevice::FUN_1000cf90, &GolD3DRenderDevice::FUN_1000baa0, &GolD3DRenderDevice::FUN_1000bc40,
-	&GolD3DRenderDevice::FUN_1000bfb0, &GolD3DRenderDevice::FUN_1000c470, &GolD3DRenderDevice::FUN_1000b8e0,
-	&GolD3DRenderDevice::FUN_1000c2d0, &GolD3DRenderDevice::FUN_1000bfb0, &GolD3DRenderDevice::FUN_1000c470,
-	&GolD3DRenderDevice::FUN_1000caf0, &GolD3DRenderDevice::FUN_1000cd20, &GolD3DRenderDevice::FUN_1000c880,
-	&GolD3DRenderDevice::FUN_1000cf90, &GolD3DRenderDevice::FUN_1000c630, &GolD3DRenderDevice::FUN_1000cd20,
-	&GolD3DRenderDevice::FUN_1000c880, &GolD3DRenderDevice::FUN_1000cf90, &GolD3DRenderDevice::FUN_1000e010,
-	&GolD3DRenderDevice::FUN_1000e010, &GolD3DRenderDevice::FUN_1000e010, &GolD3DRenderDevice::FUN_1000e010,
-	&GolD3DRenderDevice::FUN_1000e180, &GolD3DRenderDevice::FUN_1000e180, &GolD3DRenderDevice::FUN_1000e790,
-	&GolD3DRenderDevice::FUN_1000e790, &GolD3DRenderDevice::FUN_1000e310, &GolD3DRenderDevice::FUN_1000e310,
-	&GolD3DRenderDevice::FUN_1000e930, &GolD3DRenderDevice::FUN_1000e930, &GolD3DRenderDevice::FUN_1000e540,
-	&GolD3DRenderDevice::FUN_1000e540, &GolD3DRenderDevice::FUN_1000e930, &GolD3DRenderDevice::FUN_1000e930,
-	&GolD3DRenderDevice::FUN_1000e010, &GolD3DRenderDevice::FUN_1000e010, &GolD3DRenderDevice::FUN_1000e790,
-	&GolD3DRenderDevice::FUN_1000e790, &GolD3DRenderDevice::FUN_1000e180, &GolD3DRenderDevice::FUN_1000e180,
-	&GolD3DRenderDevice::FUN_1000e790, &GolD3DRenderDevice::FUN_1000e790, &GolD3DRenderDevice::FUN_1000e310,
-	&GolD3DRenderDevice::FUN_1000e310, &GolD3DRenderDevice::FUN_1000e930, &GolD3DRenderDevice::FUN_1000e930,
-	&GolD3DRenderDevice::FUN_1000e540, &GolD3DRenderDevice::FUN_1000e540, &GolD3DRenderDevice::FUN_1000e930,
-	&GolD3DRenderDevice::FUN_1000e930,
-};
-
 // FUNCTION: GOLDP 0x100078e0
 GolD3DRenderDevice::GolD3DRenderDevice()
 {

@@ -26,8 +26,9 @@ static GolImgFile g_tileImgFile;
 // SYNTHETIC: GOLDP 0x10004fc0
 // $E4
 
+// The explicit initializer places the quad after g_tileImgFile in .bss, as in the original.
 // GLOBAL: GOLDP 0x100630c8
-static D3DTLVERTEX g_imageQuad[4];
+static D3DTLVERTEX g_imageQuad[4] = {0};
 
 // FUNCTION: GOLDP 0x10004fd0
 GolImage::GolImage()
