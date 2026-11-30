@@ -8,6 +8,7 @@
 #include "input/inputdevice.h"
 #include "input/inputmanager.h"
 #include "menu/menugamecontext.h"
+#include "menu/menumanager.h"
 #include "menu/widgets/menutextbutton.h"
 #include "racer/carpartcarousel.h"
 #include "render/gold3drenderdevice.h"
@@ -152,9 +153,11 @@ undefined4 MenuGameScreen::CreateTextButton(
 
 	createParams.m_stringTable = m_menuTextStrings;
 	createParams.m_stringId = p_stringId;
-	// [library:config] The title font (it has round brackets) for BACK (ESC).
+	// [library:config] The title font (it has round brackets) for BACK (ESC); in English, since
+	// most languages' title fonts have no round brackets.
 	if (MenuStyleTable::TextStyle* title = static_cast<MenuStyleTable::TextStyle*>(GetStyleEntry(0x3a))) {
-		MenuTextButton::SetBackFont(title->m_font);
+		GolFont* english = MenuManager_EnglishFont(title->m_font);
+		MenuTextButton::SetBackFont(english ? english : title->m_font);
 	}
 	undefined4 result = p_source->Create(&createParams, styleEntry);
 	// [library:input] LegoRacers4K: every back button (binding 0x3f: BACK, CANCEL, FINISH) answers

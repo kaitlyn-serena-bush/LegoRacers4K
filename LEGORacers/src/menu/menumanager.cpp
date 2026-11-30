@@ -6,6 +6,7 @@
 #include "audio/musicinstance.h"
 #include "camera/golcamera.h"
 #include "cmbmodelpart.h"
+#include "font/golfont.h"
 #include "gdbvertexarray.h"
 #include "golanimatedentity.h"
 #include "golbmpwriterfile.h"
@@ -38,6 +39,10 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+
+// [library:config] LegoRacers4K: English menu fonts beside another language's (LoadPortEnglishFonts).
+static GolFontTable* s_portEnglishFonts = NULL;
+static GolFontTable* s_portLanguageFonts = NULL;
 
 DECOMP_SIZE_ASSERT(MenuManager, 0x4dd4)
 DECOMP_SIZE_ASSERT(MenuGameContext, 0x4bc8)
@@ -460,6 +465,52 @@ void MenuManager::UnloadMenuImages()
 		m_golExport->DestroyFontTable(m_fontTable);
 		m_fontTable = NULL;
 	}
+
+	// [library:config] See LoadPortEnglishFonts.
+	if (s_portEnglishFonts) {
+		s_portEnglishFonts->Clear();
+		m_golExport->DestroyFontTable(s_portEnglishFonts);
+		s_portEnglishFonts = NULL;
+	}
+	s_portLanguageFonts = NULL;
+}
+
+// [library:config] LegoRacers4K: the port's English menu text (BACK (ESC)) needs round brackets,
+// which most languages' menu fonts lack (a missing character draws the font's first glyph). With
+// another language loaded, the English menu fonts are loaded once beside it, and
+// MenuManager_EnglishFont gives the English font of the same name.
+void MenuManager::LoadPortEnglishFonts(LegoU32 p_languageIndex)
+{
+	s_portLanguageFonts = m_fontTable;
+	if (p_languageIndex == 0 || s_portEnglishFonts || !g_hashTable) {
+		return;
+	}
+	g_hashTable->SetCurrentEntryFromString("MENUDATA\\english");
+	s_portEnglishFonts = m_golExport->CreateFontTable();
+	s_portEnglishFonts->LoadFontDefinitions(m_renderer, "GFonts", m_gameContext.m_context->m_useBinaryFiles);
+	// The renderer finds fonts by name from the newest list first, and the menu styles must keep
+	// the language's own fonts: move the English list to the end.
+	m_renderer->RemoveFontList(s_portEnglishFonts);
+	s_portEnglishFonts->SetNext(NULL);
+	GolFontLibrary* last = m_fontTable;
+	while (last->GetNext()) {
+		last = last->GetNext();
+	}
+	last->SetNext(s_portEnglishFonts);
+	m_gameContext.m_saveSystem.GetGameState().SetLanguageResourcePath();
+}
+
+GolFont* MenuManager_EnglishFont(GolFont* p_font)
+{
+	if (!p_font || !s_portEnglishFonts || !s_portLanguageFonts) {
+		return NULL;
+	}
+	LegoChar name[16] = {};
+	s_portLanguageFonts->GetNameByValue(static_cast<GolFontBase*>(p_font), name);
+	if (!name[0]) {
+		return NULL;
+	}
+	return static_cast<GolFont*>(static_cast<GolFontBase*>(s_portEnglishFonts->GetName(name)));
 }
 
 // Copies one save record; the size is a parameter, so the count is loaded before the addresses.
@@ -503,7 +554,11 @@ void MenuManager::InitializeSaveSystem()
 		i = 0;
 		do {
 			SaveRecordList::Record* record = m_gameContext.m_saveSystem.GetSessionSave().AllocateRecord();
-			CopySaveRecord(record->m_data, m_gameContext.m_context->m_saveRecords[i], sizeof(m_gameContext.m_context->m_saveRecords[i]));
+			CopySaveRecord(
+				record->m_data,
+				m_gameContext.m_context->m_saveRecords[i],
+				sizeof(m_gameContext.m_context->m_saveRecords[i])
+			);
 			i++;
 		} while (i < m_gameContext.m_context->m_saveRecordCount);
 	}
@@ -558,6 +613,7 @@ LegoBool32 MenuManager::LoadLocalizedMenuResources(LegoU32 p_languageIndex, Lego
 		menuTextStrings->Load("menutext.srf");
 		raceStrings->Load("circuit.srf");
 		m_fontTable->LoadFontDefinitions(m_renderer, "GFonts", m_gameContext.m_context->m_useBinaryFiles);
+		LoadPortEnglishFonts(p_languageIndex); // [library:config]
 
 		if (g_hashTable) {
 			g_hashTable->SetCurrentEntryFromString("MENUDATA");
@@ -717,14 +773,9 @@ void MenuManager::PrepareRaceContext()
 	SaveGame* session = &m_gameContext.m_saveSystem.GetSessionSave();
 	context->m_saveRecordCount = session->GetRecordCount();
 	m_gameContext.m_saveSystem.GetGameState().WriteToSaveGame(session);
-	::memcpy(
-		&context->m_saveState,
-		session->GetFileImage(),
-		sizeof(context->m_saveState)
-	);
+	::memcpy(&context->m_saveState, session->GetFileImage(), sizeof(context->m_saveState));
 	LegoU8& flags = context->m_flags;
 	flags |= LegoRacers::Context::c_flagSaveStateValid;
-
 
 	if (!selectedRecords.m_selectedRecordCount) {
 		context->m_racerCount = 6;

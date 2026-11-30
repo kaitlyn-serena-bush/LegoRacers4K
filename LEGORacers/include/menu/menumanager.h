@@ -76,6 +76,7 @@ public:
 	void LoadMenuData();
 	void UnloadMenuData();
 	LegoBool32 LoadLocalizedMenuResources(LegoU32 p_languageIndex, LegoBool32 p_forceReload);
+	void LoadPortEnglishFonts(LegoU32 p_languageIndex); // [library:config]
 	void OpenScreen(LegoU16 p_menuId);
 	void Run();
 	void ApplySettings();
@@ -123,5 +124,9 @@ private:
 	undefined4 m_unk0x4dcc;                      // 0x4dcc
 	LegoBool32 m_running;                        // 0x4dd0
 };
+
+// [library:config] LegoRacers4K: the English menu font of the same name as p_font, or NULL
+// when the English menu fonts are not loaded (English is the current language).
+GolFont* MenuManager_EnglishFont(GolFont* p_font);
 
 #endif // MENUMANAGER_H
