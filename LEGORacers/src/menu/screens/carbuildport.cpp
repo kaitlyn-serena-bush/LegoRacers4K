@@ -507,6 +507,49 @@ void CarBuildScreen::PortPushHistory(LegoS32 p_paintIndex, LegoS32 p_oldColor, L
 	action->m_paintIndex = p_paintIndex;
 	action->m_oldColor = p_oldColor;
 	action->m_newColor = p_newColor;
+	action->m_removeIndex = -1;
+}
+
+// Takes piece p_index off the car (not the chassis); FALSE when bricks rest on it.
+LegoBool32 CarBuildScreen::PortRemovePiece(LegoS32 p_index)
+{
+	CarBuildModel* model = &m_context->m_carBuildModel;
+	if (p_index < 1 || p_index >= model->GetPlacedPieceCount()) {
+		return FALSE;
+	}
+	CarBuildModel::PieceList::Entry removed = model->GetPieceList().m_entries[p_index];
+	if (!model->RemovePiece(p_index)) {
+		return FALSE;
+	}
+	model->UpdateOffset(TRUE);
+	model->RebuildModel(1, 127);
+	if (m_portHistoryCount == c_portHistoryMax) {
+		::memmove(m_portHistory, m_portHistory + 1, sizeof(PortAction) * (c_portHistoryMax - 1));
+		m_portHistoryCount--;
+	}
+	PortAction* action = &m_portHistory[m_portHistoryCount++];
+	action->m_paintIndex = -1;
+	action->m_oldColor = 0;
+	action->m_newColor = 0;
+	action->m_removeIndex = p_index;
+	action->m_removed = removed;
+	return TRUE;
+}
+
+// Right click: the placed brick under the cursor comes off.
+void CarBuildScreen::PortRemoveAt(LegoS32 p_x, LegoS32 p_y)
+{
+	if (m_mode != c_modeBrowse) {
+		return;
+	}
+	PortClearPaintPreview();
+	LegoS32 pick = m_partPlacement.PickPlacedPiece(static_cast<LegoFloat>(p_x), static_cast<LegoFloat>(p_y));
+	if (pick > 0 && PortRemovePiece(pick)) {
+		m_portRedoCount = 0;
+		m_soundGroupBinding->PlaySoundByIndex(0x16);
+		return;
+	}
+	m_soundGroupBinding->PlaySoundByIndex(18);
 }
 
 void CarBuildScreen::PortPaintHovered()

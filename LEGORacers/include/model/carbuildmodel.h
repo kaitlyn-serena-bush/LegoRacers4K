@@ -292,6 +292,8 @@ public:
 	LegoS32 GetPiecePartType(LegoS32 p_index) const;
 	LegoPieceLibrary::PieceRecord* RemovePiece(LegoS32 p_index);
 	void RemoveLastPiece();
+	// [library:config] LegoRacers4K: puts a removed piece back at its list index (build menu undo).
+	LegoBool32 PortInsertPiece(LegoS32 p_index, const PieceList::Entry& p_entry);
 	void DrawOverlay(GolD3DRenderDevice* p_renderer, LegoFloat p_zOffset);
 	void MarkOverlayCell(LegoS32 p_x, LegoS32 p_y);
 	void RefreshOverlay(Placement* p_placement, GolModelEntity* p_entity);

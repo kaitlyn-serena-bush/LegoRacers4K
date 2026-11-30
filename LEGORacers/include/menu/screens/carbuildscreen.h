@@ -127,7 +127,8 @@ protected:
 		LegoS32 m_rotation;
 		LegoS32 m_colorRecordIndex;
 		LegoS32 m_partType;
-		LegoS32 m_paintIndex; // [library:config] >= 0: a paint (m_x old colour, m_colorRecordIndex new)
+		LegoS32 m_paintIndex;  // [library:config] >= 0: a paint (m_x old colour, m_colorRecordIndex new)
+		LegoS32 m_removeIndex; // [library:config] >= 0: a right-click removal of that piece
 	};
 	enum {
 		c_portRedoMax = 64
@@ -140,6 +141,8 @@ protected:
 	LegoU32 m_portPadArrow;   // the arrow key the pad's stick / d-pad holds (0: none)
 	LegoS32 m_portPadRepeatMs;
 	LegoBool32 m_portPadCamera; // the right stick turned the camera (snap when it lets go)
+	LegoBool32 m_portRightHeld; // the right button is down (one removal per press)
+	LegoBool32 m_portShift;     // a Shift key is held (from the game's own key events)
 	LegoBool32 m_portCtrl;      // a Ctrl key is held (from the game's own key events)
 	enum {
 		c_portQueuedUndo = 1,
@@ -163,6 +166,8 @@ protected:
 		LegoS32 m_paintIndex; // -1: a placed brick; else the painted piece
 		LegoS32 m_oldColor;
 		LegoS32 m_newColor;
+		LegoS32 m_removeIndex; // >= 0: a removed piece (m_removed), put back at that index
+		CarBuildModel::PieceList::Entry m_removed;
 	};
 	void PortCreateColumn();
 	void PortLayoutColumn();
@@ -171,6 +176,8 @@ protected:
 	void PortStepCell(LegoS32 p_delta);
 	void PortStepColumn(LegoS32 p_dx, LegoS32 p_dy);
 	LegoS32 PortPaintValue(LegoS32 p_index) const;
+	void PortRemoveAt(LegoS32 p_x, LegoS32 p_y);
+	LegoBool32 PortRemovePiece(LegoS32 p_index);
 	void PortSetTab(LegoS32 p_tab);
 	void PortSetPaintColor(LegoS32 p_color);
 	void PortUpdateHover(LegoS32 p_x, LegoS32 p_y);

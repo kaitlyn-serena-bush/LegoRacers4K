@@ -62,6 +62,8 @@ void CarBuildScreen::Reset()
 	m_portPadRepeatMs = 0;
 	m_portPadCamera = FALSE;
 	m_portCtrl = FALSE;
+	m_portShift = FALSE;
+	m_portRightHeld = FALSE;
 	m_portQueued = 0;
 	m_portTab = c_portTabBricks;
 	m_portPreviewIndex = -1;
@@ -635,6 +637,13 @@ LegoBool32 CarBuildScreen::HandleKeyUp(
 		p_event->m_keyCode == (InputDevice::c_sourceKeyboard | 0x9d)) { // [library:input] Ctrl let go
 		m_portCtrl = FALSE;
 	}
+	if (p_event->m_keyCode == c_carBuildMouseButton1) {
+		m_portRightHeld = FALSE; // [library:input] right button let go
+	}
+	if (p_event->m_keyCode == (InputDevice::c_sourceKeyboard | 0x2a) ||
+		p_event->m_keyCode == (InputDevice::c_sourceKeyboard | 0x36)) { // [library:input] Shift let go
+		m_portShift = FALSE;
+	}
 
 	if (m_mode == c_modeBusy) {
 		return TRUE;
@@ -1004,6 +1013,8 @@ const LegoU32 c_keyD = InputDevice::c_sourceKeyboard | 0x20;
 const LegoU32 c_keyZ = InputDevice::c_sourceKeyboard | 0x2c;
 const LegoU32 c_keyLeftCtrl = InputDevice::c_sourceKeyboard | 0x1d;
 const LegoU32 c_keyRightCtrl = InputDevice::c_sourceKeyboard | 0x9d;
+const LegoU32 c_keyLeftShift = InputDevice::c_sourceKeyboard | 0x2a;
+const LegoU32 c_keyRightShift = InputDevice::c_sourceKeyboard | 0x36;
 const LegoU32 c_keySpace = InputDevice::c_sourceKeyboard | 0x39;
 const LegoU32 c_keyPadEnter = InputDevice::c_sourceKeyboard | 0x9c;
 const LegoU32 c_keyUp = InputDevice::c_sourceKeyboard | 0xc8;
@@ -1044,6 +1055,16 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 		if (p_source != GetRootIcon() || !inScene || m_mode != c_modeBrowse) {
 			return -1;
 		}
+		// Shift + left or right drag turns the camera (the original's car view mode; letting go
+		// snaps it); a left click places, a right click takes the brick under the cursor off.
+		LegoBool32 shift = m_portShift || (SDL_GetModState() & SDL_KMOD_SHIFT) != 0;
+		if ((key == c_carBuildMouseButton0 || key == c_carBuildMouseButton1) && shift) {
+			if (!p_event->m_isRepeat) {
+				m_nextMode = c_modeCarView;
+				m_rootIcon.SetFocus();
+			}
+			return TRUE;
+		}
 		if (key == c_carBuildMouseButton0) {
 			if (!p_event->m_isRepeat) {
 				PortPlace();
@@ -1051,10 +1072,9 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 			return TRUE;
 		}
 		if (key == c_carBuildMouseButton1) {
-			// Right drag turns the camera (the original's car view mode; letting go snaps it).
-			if (!p_event->m_isRepeat) {
-				m_nextMode = c_modeCarView;
-				m_rootIcon.SetFocus();
+			if (!p_event->m_isRepeat && !m_portRightHeld) {
+				m_portRightHeld = TRUE; // the press arrives more than once; one removal per press
+				PortRemoveAt(x, y);
 			}
 			return TRUE;
 		}
@@ -1071,6 +1091,10 @@ LegoS32 CarBuildScreen::HandlePortKey(MenuWidget* p_source, InputEventQueue::Eve
 	case c_keyLeftCtrl:
 	case c_keyRightCtrl:
 		m_portCtrl = TRUE;
+		return -1;
+	case c_keyLeftShift:
+	case c_keyRightShift:
+		m_portShift = TRUE;
 		return -1;
 	case c_keyZ:
 		if (ctrl && !p_event->m_isRepeat) {
@@ -1176,6 +1200,30 @@ void CarBuildScreen::PortUndo()
 	CarBuildModel* model = &m_context->m_carBuildModel;
 	LegoS32 count = model->GetPlacedPieceCount();
 	PortClearPaintPreview();
+	if (m_portHistoryCount > 0 && m_portHistory[m_portHistoryCount - 1].m_removeIndex >= 0) {
+		if (m_mode != c_modeBrowse) {
+			m_portQueued = c_portQueuedUndo;
+			return;
+		}
+		PortAction* action = &m_portHistory[m_portHistoryCount - 1];
+		if (!model->PortInsertPiece(action->m_removeIndex, action->m_removed)) {
+			m_soundGroupBinding->PlaySoundByIndex(18);
+			return;
+		}
+		model->UpdateOffset(TRUE);
+		model->RebuildModel(1, 127);
+		if (m_portRedoCount == c_portRedoMax) {
+			::memmove(m_portRedo, m_portRedo + 1, sizeof(RedoEntry) * (c_portRedoMax - 1));
+			m_portRedoCount--;
+		}
+		RedoEntry* redo = &m_portRedo[m_portRedoCount++];
+		::memset(redo, 0, sizeof(*redo));
+		redo->m_paintIndex = -1;
+		redo->m_removeIndex = action->m_removeIndex;
+		m_portHistoryCount--;
+		m_soundGroupBinding->PlaySoundByIndex(0x16);
+		return;
+	}
 	if (m_portHistoryCount > 0 && m_portHistory[m_portHistoryCount - 1].m_paintIndex >= 0) {
 		if (m_mode != c_modeBrowse) {
 			m_portQueued = c_portQueuedUndo;
@@ -1190,6 +1238,7 @@ void CarBuildScreen::PortUndo()
 		RedoEntry* redo = &m_portRedo[m_portRedoCount++];
 		::memset(redo, 0, sizeof(*redo));
 		redo->m_paintIndex = action.m_paintIndex;
+		redo->m_removeIndex = -1;
 		redo->m_x = action.m_oldColor;
 		redo->m_colorRecordIndex = action.m_newColor;
 		m_soundGroupBinding->PlaySoundByIndex(0x16);
@@ -1216,6 +1265,7 @@ void CarBuildScreen::PortUndo()
 		&entry.m_partType
 	);
 	entry.m_paintIndex = -1;
+	entry.m_removeIndex = -1;
 	if (PortUndoPiece()) {
 		if (m_portHistoryCount > 0) {
 			m_portHistoryCount--;
@@ -1242,6 +1292,15 @@ void CarBuildScreen::PortRedo()
 	}
 	RedoEntry entry = m_portRedo[m_portRedoCount - 1];
 	PortClearPaintPreview();
+	if (entry.m_removeIndex >= 0) {
+		if (m_mode != c_modeBrowse) {
+			m_portQueued = c_portQueuedRedo;
+			return;
+		}
+		m_portRedoCount--;
+		m_soundGroupBinding->PlaySoundByIndex(PortRemovePiece(entry.m_removeIndex) ? 0x16 : 18);
+		return;
+	}
 	if (entry.m_paintIndex >= 0) {
 		if (m_mode != c_modeBrowse) {
 			m_portQueued = c_portQueuedRedo;

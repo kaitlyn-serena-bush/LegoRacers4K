@@ -1791,6 +1791,31 @@ LegoPieceLibrary::PieceRecord* CarBuildModel::RemovePiece(LegoS32 p_index)
 	return NULL;
 }
 
+// [library:config] LegoRacers4K (see carbuildmodel.h).
+LegoBool32 CarBuildModel::PortInsertPiece(LegoS32 p_index, const PieceList::Entry& p_entry)
+{
+	PieceList* list = &m_pieceList;
+	if (p_index < 1 || p_index > list->m_entryCount || list->m_entryCount >= list->m_capacity) {
+		return FALSE;
+	}
+	LegoS32 i;
+	for (i = list->m_entryCount; i > p_index; i--) {
+		list->m_entries[i] = list->m_entries[i - 1];
+	}
+	list->m_entries[p_index] = p_entry;
+	list->m_entryCount++;
+	if (!list->RebuildGrid()) {
+		list->m_entryCount--;
+		for (i = p_index; i < list->m_entryCount; i++) {
+			list->m_entries[i] = list->m_entries[i + 1];
+		}
+		list->RebuildGrid();
+		return FALSE;
+	}
+	m_placedPieceCount = list->m_entryCount;
+	return TRUE;
+}
+
 // FUNCTION: LEGORACERS 0x0049bdc0
 void CarBuildModel::RemoveLastPiece()
 {
