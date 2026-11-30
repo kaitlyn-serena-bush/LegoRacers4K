@@ -6,7 +6,15 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/widgets/visualstatecolor.h"
+#include "silhouettemasks.h"
 #include "world/golworlddatabase.h"
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c2270
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c2274
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(SingleRaceSelectBase, 0x1908)
 

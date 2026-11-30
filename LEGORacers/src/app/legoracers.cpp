@@ -4,10 +4,18 @@
 #include "menu/menuscreenid.h"
 #include "race/raceconstants.h"
 #include "race/racemoderunner.h"
+#include "silhouettemasks.h"
 #include "video/videoplayer.h"
 
 #include <golerror.h>
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004be8d0
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004be8d4
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(LegoRacers, 0x1d6c)
 DECOMP_SIZE_ASSERT(LegoRacers::Context, 0x12b0)

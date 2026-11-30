@@ -11,9 +11,17 @@
 #include "racer/drivercosmetics.h"
 #include "save/memorycardsavegame.h"
 #include "save/saverecordlist.h"
+#include "silhouettemasks.h"
 #include "surface/color.h"
 
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c20b0
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c20b4
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(EditDriverScreen, 0x4774)
 DECOMP_SIZE_ASSERT(MenuRacerCarousel, 0x170)

@@ -22,6 +22,14 @@
 #include "menu/screens/racemodesetupscreen.h"
 #include "menu/screens/saveloadscreen.h"
 #include "menu/screens/splashcinematicscreen.h"
+#include "silhouettemasks.h"
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c2100
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c2104
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(MenuScreenFactory, 0x4)
 

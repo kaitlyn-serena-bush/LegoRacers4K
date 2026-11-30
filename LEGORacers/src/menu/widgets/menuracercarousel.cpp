@@ -8,9 +8,17 @@
 #include "racer/drivercosmetics.h"
 #include "racer/driverpartcatalog.h"
 #include "save/savesystem.h"
+#include "silhouettemasks.h"
 
 #include <float.h>
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c2174
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c2178
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(MenuRacerCarousel, 0x170)
 DECOMP_SIZE_ASSERT(MenuRacerCarousel::CreateParams, 0x80)

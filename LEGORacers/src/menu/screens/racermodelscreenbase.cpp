@@ -11,10 +11,18 @@
 #include "golstringtable.h"
 #include "menu/menugamecontext.h"
 #include "racer/drivercosmetics.h"
+#include "silhouettemasks.h"
 #include "world/golworlddatabase.h"
 
 #include <float.h>
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c21b4
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c21b8
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(RacerModelScreenBase, 0x270c)
 

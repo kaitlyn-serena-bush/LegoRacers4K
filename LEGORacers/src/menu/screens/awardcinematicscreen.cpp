@@ -14,10 +14,18 @@
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
 #include "model/carbuildmodel.h"
+#include "silhouettemasks.h"
 #include "world/golworlddatabase.h"
 
 #include <stdio.h>
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c1d54
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c1d58
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(AwardCinematicScreen, 0x7b0)
 

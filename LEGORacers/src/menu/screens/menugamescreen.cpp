@@ -10,8 +10,16 @@
 #include "menu/widgets/menutextbutton.h"
 #include "racer/carpartcarousel.h"
 #include "render/gold3drenderdevice.h"
+#include "silhouettemasks.h"
 
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c2108
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c210c
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(MenuGameScreen, 0x368)
 DECOMP_SIZE_ASSERT(MenuGameScreen::ButtonBindingTable::ButtonBinding, 0xe0)

@@ -10,8 +10,16 @@
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
 #include "render/gold3drenderdevice.h"
+#include "silhouettemasks.h"
 
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c1f98
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c1f9c
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(MenuSceneScreen, 0x658)
 

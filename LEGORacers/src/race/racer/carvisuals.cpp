@@ -17,12 +17,20 @@
 #include "race/racesession.h"
 #include "race/timeracemanager.h"
 #include "render/gold3drenderdevice.h"
+#include "silhouettemasks.h"
 #include "surface/gold3dtexture.h"
 #include "carshadowrenderstate.h"
 
 #include <float.h>
 #include <math.h>
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004bef68
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004bef6c
+// g_silhouetteFlattenMask
 
 extern LegoFloat g_cosineTable[1024];
 // GLOBAL: LEGORACERS 0x004b0ae8
@@ -106,12 +114,6 @@ CarShadowRenderState g_carShadowRenderState;
 // Stock reccmp pairs $E names in address order across objects; see goltextureimgfiles.cpp.
 // SYNTHETIC: LEGORACERS 0x0043d570
 // $E11
-
-// GLOBAL: LEGORACERS 0x004bef68
-LegoU32 g_silhouetteClearFlag = 1;
-
-// GLOBAL: LEGORACERS 0x004bef6c
-LegoU32 g_silhouetteFlattenFlag = 2;
 
 // GLOBAL: LEGORACERS 0x004bef70
 LegoU32 g_raceLapCount = 3;
@@ -1639,7 +1641,7 @@ void CarVisuals::RenderShadowSilhouette(GolD3DRenderDevice* p_renderer)
 	width *= g_carShadowScale;
 	LegoFloat length = m_shadowLength;
 	length *= g_carShadowScale;
-	g_carShadowRenderState.BeginCapture(origin, length, width, g_silhouetteClearFlag | g_silhouetteFlattenFlag);
+	g_carShadowRenderState.BeginCapture(origin, length, width, g_silhouetteClearMask | g_silhouetteFlattenMask);
 	g_carShadowRenderState.RenderEntity(m_carEntity, 0);
 	g_carShadowRenderState.RenderEntity(m_bodyModelEntity, 0);
 

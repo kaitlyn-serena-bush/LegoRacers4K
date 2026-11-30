@@ -5,8 +5,16 @@
 #include "golstream.h"
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
+#include "silhouettemasks.h"
 
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c1d70
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c1d74
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(CarModelScreenBase, 0x2b20)
 

@@ -8,10 +8,18 @@
 #include "menu/menugamecontext.h"
 #include "menu/screens/carmodelscreenbase.h"
 #include "racer/drivercosmetics.h"
+#include "silhouettemasks.h"
 
 #include <float.h>
 #include <math.h>
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004c1f88
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004c1f8c
+// g_silhouetteFlattenMask
 
 extern const LegoFloat g_carBuildModelHeightScale;
 

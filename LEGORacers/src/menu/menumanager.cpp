@@ -29,6 +29,7 @@
 #include "render/golcommondrawstate.h"
 #include "render/goldrawstate.h"
 #include "save/memorycardsavegame.h"
+#include "silhouettemasks.h"
 #include "surface/gold3dtexture.h"
 
 #include <float.h>
@@ -37,6 +38,13 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+
+// This object's copies of the silhouettemasks.h flags.
+// GLOBAL: LEGORACERS 0x004beb70
+// g_silhouetteClearMask
+
+// GLOBAL: LEGORACERS 0x004beb74
+// g_silhouetteFlattenMask
 
 DECOMP_SIZE_ASSERT(MenuManager, 0x4dd4)
 DECOMP_SIZE_ASSERT(MenuGameContext, 0x4bc8)
