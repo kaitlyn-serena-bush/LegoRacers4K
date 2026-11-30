@@ -305,8 +305,6 @@ static void SetOneLineVolumeTitle(
 	p_label->SetString(p_string, 0);
 }
 
-static LegoBool32 g_volumeEnglish = FALSE; // [library:config] "OFF" at 0
-
 static LegoBool32 g_focusLanguageAfterReload = FALSE;
 
 static LegoBool32 g_languageReloadPending = FALSE;
@@ -322,7 +320,6 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 	LegoBool32 english = IsEnglish(
 		m_menuTextStrings->GetStringBuffer(static_cast<LegoU16>(0x9d + m_context->m_saveSystem.GetLanguageIndex()))
 	);
-	g_volumeEnglish = english;
 
 	CreateCarousel(&m_racerCountCarousel, 0x3d, 0x3b);
 	CreateSelector(&m_racerCountSelector, &m_racerCountCarousel, 0xf3, 0x4c);
@@ -832,21 +829,14 @@ void OptionsScreenBase::UpdateVolumeValueLabel(LegoS32 p_index)
 	undefined2* buffer = m_volumeValueBuffers[p_index];
 	LegoS32 value = m_volume[p_index];
 	LegoS32 length = 0;
-	if (value == 0 && g_volumeEnglish) {
-		buffer[length++] = 'O';
-		buffer[length++] = 'F';
-		buffer[length++] = 'F';
-	}
-	else {
-		char digits[4];
-		LegoS32 count = 0;
-		do {
-			digits[count++] = static_cast<char>('0' + value % 10);
-			value /= 10;
-		} while (value && count < 3);
-		while (count) {
-			buffer[length++] = static_cast<undefined2>(digits[--count]);
-		}
+	char digits[4];
+	LegoS32 count = 0;
+	do {
+		digits[count++] = static_cast<char>('0' + value % 10);
+		value /= 10;
+	} while (value && count < 3);
+	while (count) {
+		buffer[length++] = static_cast<undefined2>(digits[--count]);
 	}
 	buffer[length] = 0;
 	m_volumeValueStrings[p_index].CopyFromBufSelection(buffer, static_cast<undefined2>(length + 1));
