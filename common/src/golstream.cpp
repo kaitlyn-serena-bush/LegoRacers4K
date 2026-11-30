@@ -44,7 +44,7 @@ GolHashTable* g_hashTable = NULL;
 
 // GLOBAL: GOLDP 0x1005f04c
 // GLOBAL: LEGORACERS 0x004c1848
-static const LegoChar* const g_errorCodeStrings[] = {
+static const LegoChar* g_errorCodeStrings[] = {
 	"Not a error",
 	"General I/O error",
 	"Invalid parameter",
