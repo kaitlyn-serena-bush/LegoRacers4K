@@ -758,6 +758,12 @@ void MenuManager::PrepareRaceContext()
 		context->m_raceSlots[0].m_mirror = 1;
 	}
 
+	// [library:config] LegoRacers4K: never more racers than the six start slots; humans keep
+	// theirs and the CPUs fill the rest.
+	if (context->m_racerCount > 6) {
+		context->m_racerCount = 6;
+	}
+
 	LegoRacers::Context::PlayerSetupSlot* slots = context->m_playerSetupSlots;
 	if (context->m_racerCount > selectedRecords.m_selectedRecordCount) {
 		CircuitDefinitionList::CircuitDefinition* circuitDefinition =

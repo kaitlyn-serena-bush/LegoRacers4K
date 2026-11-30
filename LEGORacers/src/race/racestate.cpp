@@ -23,6 +23,7 @@
 #include "surface/gold3dtexture.h"
 #include "util/carshadowrenderstate.h"
 
+#include <SDL3/SDL_log.h>
 #include <float.h>
 #include <math.h>
 #include <string.h>
@@ -401,12 +402,52 @@ void RaceState::CreateRacer(
 		m_roster.m_placementSlots[2] = 0;
 	}
 
+	// [library:config] LegoRacers4K: no two cars ever share a start slot (time races excepted: the
+	// ghost starts on the player). A slot already taken, or past the six on the grid, moves to the
+	// first free one.
+	if (!m_roster.m_timeRaceManager) {
+		const LegoU32 slotCount = sizeOfArray(m_roster.m_placementSlots);
+		LegoU32 slot = m_roster.m_placementSlots[p_racerIndex];
+		LegoBool32 taken = slot >= slotCount;
+		for (LegoU32 i = 0; i < p_racerIndex && !taken; i++) {
+			taken = m_roster.m_placementSlots[i] == slot;
+		}
+		if (taken) {
+			for (slot = 0; slot < slotCount; slot++) {
+				LegoBool32 used = FALSE;
+				for (LegoU32 i = 0; i < p_racerIndex; i++) {
+					used = used || m_roster.m_placementSlots[i] == slot;
+				}
+				if (!used) {
+					break;
+				}
+			}
+			SDL_Log(
+				"Race: racer %u's start slot %u was taken; using slot %u",
+				p_racerIndex,
+				m_roster.m_placementSlots[p_racerIndex],
+				slot
+			);
+			m_roster.m_placementSlots[p_racerIndex] = slot < slotCount ? slot : slotCount - 1;
+		}
+	}
+
 	LegoU32 placementIndex = m_roster.m_placementSlots[p_racerIndex];
 	initParams.m_carEntity->SetPosition(m_roster.m_startPositions[placementIndex]);
 	placementIndex = m_roster.m_placementSlots[p_racerIndex];
 	initParams.m_carEntity->SetDirectionUp(
 		m_roster.m_startDirections[placementIndex],
 		m_roster.m_startUps[placementIndex]
+	);
+
+	SDL_Log(
+		"Race: racer %u (%s) on grid slot %u at (%.1f, %.1f, %.1f)",
+		p_racerIndex,
+		p_slot->m_slotState ? "cpu" : "player",
+		m_roster.m_placementSlots[p_racerIndex],
+		m_roster.m_startPositions[m_roster.m_placementSlots[p_racerIndex]].m_x,
+		m_roster.m_startPositions[m_roster.m_placementSlots[p_racerIndex]].m_y,
+		m_roster.m_startPositions[m_roster.m_placementSlots[p_racerIndex]].m_z
 	);
 
 	racerParams.m_lapCount = m_setup.m_lapCount;

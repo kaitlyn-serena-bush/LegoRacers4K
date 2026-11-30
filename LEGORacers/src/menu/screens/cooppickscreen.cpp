@@ -21,6 +21,8 @@ const LegoU32 c_keyEscape = InputDevice::c_sourceKeyboard | 0x01;
 const LegoU32 c_padA = InputDevice::c_sourceJoystickButton | 0;
 const LegoU32 c_padB = InputDevice::c_sourceJoystickButton | 1;
 const LegoU32 c_padStart = InputDevice::c_sourceJoystickButton | 6;
+// Start slots on every track's grid (STARTPOS.SPB); racers past this would share a slot.
+const LegoU32 c_gridSlotCount = 6;
 
 // Menus normally map every pad button to "accept" (MenuInputHandler::MapAllJoystickButtons).
 undefined2 g_acceptAllMapping[256];
@@ -464,12 +466,19 @@ void CoopPickScreen::Navigate()
 			// pre-circuit cutscene (CircuitSelectScreen, c_menuCircuit1 + index) only plays in
 			// single player. Its Navigate would just reset the stack here, as the single race does.
 			context->m_raceMode = LegoRacers::Context::c_raceModeCircuit;
-			context->m_racerCount = 6;
+			context->m_racerCount = c_gridSlotCount;
 			m_context->m_menuStack.ResetSize();
 		}
 		else {
+			// LegoRacers4K: a versus race fills the grid like single player: the Options CPU
+			// OPPONENTS count, with each human taking a CPU's place so the total never passes the
+			// six start slots (2 players = 4 CPUs, 3 = 3, 4 = 2).
 			context->m_raceMode = LegoRacers::Context::c_raceModeSingle;
-			context->m_racerCount = m_modelSlotCount;
+			LegoU32 racerCount = m_modelSlotCount + m_context->m_saveSystem.GetGameState().GetRacerCount();
+			if (racerCount > c_gridSlotCount) {
+				racerCount = c_gridSlotCount;
+			}
+			context->m_racerCount = racerCount;
 			m_context->m_menuStack.ResetSize();
 		}
 
