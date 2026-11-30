@@ -34,6 +34,9 @@
 
 DECOMP_SIZE_ASSERT(CutsceneAnimation::Emitter, 0x44)
 
+// GLOBAL: LEGORACERS 0x004b40c0
+const LegoFloat g_floatConst256 = 256.0f;
+
 // FUNCTION: LEGORACERS 0x0048a090
 CutsceneAnimation::Emitter::Emitter()
 {
