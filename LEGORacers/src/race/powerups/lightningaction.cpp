@@ -36,6 +36,9 @@ const LegoFloat g_lightningSoundMaxDistanceSquared = 300.0f;
 // GLOBAL: LEGORACERS 0x004b1550
 const LegoFloat g_lightningFlashDrawDistance = FLT_MAX;
 
+// GLOBAL: LEGORACERS 0x004b1554
+const LegoFloat g_lightningJitterAmplitude = 5.0f;
+
 // GLOBAL: LEGORACERS 0x004b1558
 const LegoFloat g_lightningBeamThickness = 0.85f;
 
@@ -86,9 +89,6 @@ const LegoFloat g_lightningFlashWidth = 8.0f;
 
 // GLOBAL: LEGORACERS 0x004b15a4
 const LegoFloat g_lightningFlashHeight = 8.0f;
-
-// GLOBAL: LEGORACERS 0x004b15d4
-const LegoFloat g_lightningRandomScale = 0.00097751711f;
 
 // GLOBAL: LEGORACERS 0x004c7604
 LegoFloat g_lightningReachSquared = g_lightningReach * g_lightningReach;
@@ -209,7 +209,7 @@ void LightningAction::AdvanceJitter()
 {
 	g_randomTableIndex = (g_randomTableIndex + 1) & 0x3ff;
 	m_jitterTable[m_jitterCursor] =
-		((LegoS32) g_randomTable[g_randomTableIndex] * g_lightningRandomScale - 0.5f) * 5.0f;
+		((LegoS32) g_randomTable[g_randomTableIndex] * 0.00097751711f - 0.5f) * g_lightningJitterAmplitude;
 
 	m_jitterCursor++;
 	if (m_jitterCursor >= 20) {

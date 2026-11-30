@@ -31,9 +31,6 @@ const LegoChar g_oilbubName[] = "oilbub";
 // GLOBAL: LEGORACERS 0x004b16d8
 const LegoChar g_oilslckName[] = "oilslck";
 
-// GLOBAL: LEGORACERS 0x004b1704
-const LegoFloat g_oilBubbleAngleScale = 0.01f;
-
 extern LegoU16 g_randomTable[1024];
 
 extern LegoU32 g_randomTableIndex;
@@ -137,7 +134,7 @@ void OilSlickAction::Update(LegoU32 p_elapsedMs)
 		LegoS32 distance = static_cast<LegoU32>(g_randomTable[g_randomTableIndex]) % c_randomBubbleOffsetRange;
 
 		LegoFloat angle = static_cast<LegoFloat>(phase);
-		angle *= g_oilBubbleAngleScale;
+		angle *= 0.01f;
 		LegoFloat offset = static_cast<LegoFloat>(distance);
 		GolVec3 position;
 		m_worldEntity.GetPosition(&position);

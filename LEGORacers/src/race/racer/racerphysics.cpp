@@ -166,12 +166,6 @@ extern const LegoFloat g_worldMinZ = -250.0f;
 // GLOBAL: LEGORACERS 0x004b04e0
 extern const LegoFloat g_routeBoostRampMs = 2000.0f;
 
-// GLOBAL: LEGORACERS 0x004b054c
-extern const LegoFloat g_handlingStatScale = 0.003f;
-
-// GLOBAL: LEGORACERS 0x004b0550
-extern const LegoFloat g_powerslideAlignmentMin = 0.85000002f;
-
 // FUNCTION: LEGORACERS 0x00429020
 RacerPhysics::RacerPhysics()
 {
@@ -1362,7 +1356,7 @@ void RacerPhysics::SetMaxSpeed(LegoFloat p_maxSpeed)
 void RacerPhysics::SetHandlingStat(LegoS32 p_stat)
 {
 	m_handlingStat = p_stat;
-	m_handlingScale = static_cast<LegoFloat>(p_stat) * g_handlingStatScale + 0.7f;
+	m_handlingScale = static_cast<LegoFloat>(p_stat) * 0.003f + 0.7f;
 }
 
 // FUNCTION: LEGORACERS 0x0042ada0
@@ -1408,7 +1402,7 @@ LegoBool32 RacerPhysics::CanPowerslide()
 	dot += y;
 	dot += orientation.m_x * m_velocityDirection.m_x;
 
-	if (dot <= g_powerslideAlignmentMin) {
+	if (dot <= 0.85000002f) {
 		return FALSE;
 	}
 

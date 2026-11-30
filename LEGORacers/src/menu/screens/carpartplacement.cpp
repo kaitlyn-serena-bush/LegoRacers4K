@@ -24,6 +24,18 @@ extern const LegoFloat g_carPartPlacementMaxFloat = FLT_MAX;
 // GLOBAL: LEGORACERS 0x004b2e6c
 static const LegoFloat g_twoPiPlacement = 6.2831855f;
 
+// GLOBAL: LEGORACERS 0x004b2e70
+const LegoFloat g_placementAlphaScale = 50.0f;
+
+// GLOBAL: LEGORACERS 0x004b2e74
+const LegoFloat g_pieceBobRate = 0.01f;
+
+// GLOBAL: LEGORACERS 0x004b2e78
+const LegoFloat g_pieceRiseRate = 0.01f;
+
+// GLOBAL: LEGORACERS 0x004b2e7c
+const LegoFloat g_resetRiseRate = 0.006f;
+
 // GLOBAL: LEGORACERS 0x004b2e80
 const GolVec3 g_carPartCameraMinPositions[] = {
 	{0.0f, -14.0f, 9.0f},
@@ -689,7 +701,7 @@ LegoBool32 CarModelScreenBase::CarPartPlacement::Draw()
 			LegoS32 index = (0xffffff00 - static_cast<LegoS32>(scaledTime)) & 0x3ff;
 			LegoFloat interpolation = g_cosineTable[index];
 			LegoFloat scaledAlpha;
-			scaledAlpha = interpolation * 50.0f;
+			scaledAlpha = interpolation * g_placementAlphaScale;
 			interpolation = scaledAlpha;
 			alpha = static_cast<LegoS32>(interpolation);
 			alpha += 0x64;
@@ -822,7 +834,7 @@ void CarModelScreenBase::CarPartPlacement::UpdatePieceBob(LegoS32 p_elapsed)
 				delta = 0.3f;
 			}
 
-			delta *= 0.01f;
+			delta *= g_pieceBobRate;
 			LegoFloat elapsed = static_cast<LegoFloat>(p_elapsed);
 			delta *= elapsed;
 			m_pieceHeight -= delta;
@@ -832,7 +844,7 @@ void CarModelScreenBase::CarPartPlacement::UpdatePieceBob(LegoS32 p_elapsed)
 			}
 		}
 		else if (feedbackFlags & c_placementFeedbackRaising) {
-			m_pieceHeight += p_elapsed * 0.01f;
+			m_pieceHeight += p_elapsed * g_pieceRiseRate;
 			LegoFloat limit = g_pieceCommitHeight - (g_carPartHoverHeight + g_carPartHoverHeight);
 			if (m_pieceHeight >= limit) {
 				m_pieceAnimMs = 0;
@@ -981,7 +993,7 @@ void CarModelScreenBase::CarPartPlacement::UpdateCommitFeedback(LegoS32 p_elapse
 		m_feedbackMs -= p_elapsed;
 	}
 
-	m_commitHeight -= p_elapsed * 0.01f;
+	m_commitHeight -= p_elapsed * g_pieceBobRate;
 	if (m_commitHeight < m_pieceRestHeight) {
 		m_feedbackMs = 0;
 		m_commitHeight = m_pieceRestHeight;
@@ -1001,7 +1013,7 @@ void CarModelScreenBase::CarPartPlacement::UpdateResetAnimation(LegoS32 p_elapse
 		m_feedbackMs -= p_elapsed;
 	}
 
-	m_commitHeight += p_elapsed * 0.006f;
+	m_commitHeight += p_elapsed * g_resetRiseRate;
 	if (m_commitHeight > g_pieceCommitHeight) {
 		m_feedbackMs = 0;
 		m_commitHeight = g_pieceCommitHeight;

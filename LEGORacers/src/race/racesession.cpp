@@ -46,8 +46,6 @@ extern LegoU32 g_randomTableIndex;
 
 DECOMP_SIZE_ASSERT(RaceSession, 0x3368)
 
-// GLOBAL: LEGORACERS 0x004b08c0
-extern const LegoFloat g_unk0x004b08c0 = 1.75f;
 DECOMP_SIZE_ASSERT(InputEventSink, 0x04)
 DECOMP_SIZE_ASSERT(RaceSession::RabTxtParser, 0x1fc)
 DECOMP_SIZE_ASSERT(RacerContext, 0x40)
@@ -57,9 +55,6 @@ extern const LegoFloat g_defaultMusicVolume = 1.2f;
 
 // GLOBAL: LEGORACERS 0x004b07f0
 extern const LegoFloat g_mirroredRaceStateRouteScale = 0.05f;
-
-// GLOBAL: LEGORACERS 0x004b08bc
-extern const LegoFloat g_splitScreenFovDelta = 25.0f;
 
 // GLOBAL: LEGORACERS 0x004bee30
 const LegoChar* g_sideWinderForceFeedName = "Microsoft SideWinder Force Feed";
@@ -1267,7 +1262,7 @@ void RaceSession::LoadRaceContent(LegoBool32 p_mirror)
 	powerupParams.m_animationList = &m_animationList;
 	powerupParams.m_targetPoints = &m_targetPoints;
 	powerupParams.m_cheatFlags = m_context->m_cheatFlags;
-	powerupParams.m_cameraFov = m_splitScreen ? m_context->m_cameraFov - g_splitScreenFovDelta : m_context->m_cameraFov;
+	powerupParams.m_cameraFov = m_splitScreen ? m_context->m_cameraFov - 25.0f : m_context->m_cameraFov;
 
 	m_powerupManager.Initialize(&powerupParams);
 
@@ -1372,7 +1367,7 @@ void RaceSession::CreateCameras()
 
 			if (m_splitScreen) {
 				camera->SetLens(
-					m_context->m_cameraFov - g_splitScreenFovDelta,
+					m_context->m_cameraFov - 25.0f,
 					m_context->m_cameraNearClip,
 					m_context->m_cameraFarClip,
 					2.6666667f
@@ -2023,7 +2018,7 @@ void RaceSession::Update()
 	LegoU32 elapsedMs = m_golApp->GetFrameDeltaMs();
 	if (m_context->m_cheatFlags & c_cheatFastForward) {
 		elapsedMs = static_cast<LegoU32>(
-			static_cast<LegoFloat>(static_cast<LegoS32>(m_golApp->GetFrameDeltaMs())) * g_unk0x004b08c0
+			static_cast<LegoFloat>(static_cast<LegoS32>(m_golApp->GetFrameDeltaMs())) * 1.75f
 		);
 	}
 
@@ -2767,9 +2762,9 @@ void RaceSession::RestartRace()
 			if (m_splitScreen) {
 				GolCamera* currentCamera = m_cameras[playerIndex];
 				LegoU32 cameraFlags = currentCamera->m_flags | GolCamera::c_flagProjectionDirty;
-				currentCamera->m_fov = m_context->m_cameraFov - g_splitScreenFovDelta;
+				currentCamera->m_fov = m_context->m_cameraFov - 25.0f;
 				currentCamera->m_flags = cameraFlags;
-				fov = m_context->m_cameraFov - g_splitScreenFovDelta;
+				fov = m_context->m_cameraFov - 25.0f;
 			}
 			else {
 				GolCamera* currentCamera = m_cameras[playerIndex];

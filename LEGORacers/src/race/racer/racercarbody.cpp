@@ -93,6 +93,9 @@ extern const LegoFloat g_physicsSoundMinDistance = 30.0f;
 // GLOBAL: LEGORACERS 0x004b0cdc
 extern const LegoFloat g_physicsSoundMaxDistance = 300.0f;
 
+// GLOBAL: LEGORACERS 0x004b0ce0
+const LegoFloat g_wheelAverageScale = 0.25f;
+
 // GLOBAL: LEGORACERS 0x004b0ce4
 extern const LegoFloat g_carGravity = 39.0f;
 
@@ -126,8 +129,17 @@ extern const LegoFloat g_wallHorizontalDamping = 0.30000001f;
 // GLOBAL: LEGORACERS 0x004b0d0c
 extern const LegoFloat g_wallVerticalDamping = 0.15000001f;
 
+// GLOBAL: LEGORACERS 0x004b0d10
+const LegoFloat g_gravityForceScale = 4.0f;
+
 // GLOBAL: LEGORACERS 0x004b0d14
 extern const LegoFloat g_wallResponseScale = 0.0040000002f;
+
+// GLOBAL: LEGORACERS 0x004b0d18
+const LegoFloat g_slowSpeedThreshold = 0.03f;
+
+// GLOBAL: LEGORACERS 0x004b0d1c
+const LegoFloat g_minMovingSpeed = 0.00050000002f;
 
 // GLOBAL: LEGORACERS 0x004b0d20
 extern const LegoFloat g_defaultSlideLiftTarget = 6.0f;
@@ -162,8 +174,17 @@ extern const LegoS32 g_wheelLengthwiseIndices[] = {2, 3, 0, 1};
 // GLOBAL: LEGORACERS 0x004b0d60
 extern const LegoS32 g_wheelSidewaysIndices[] = {1, 0, 3, 2};
 
+// GLOBAL: LEGORACERS 0x004b0d70
+const LegoFloat g_facingAlignedDot = 0.98000002f;
+
+// GLOBAL: LEGORACERS 0x004b0d74
+const LegoFloat g_facingTurnRateScale = 0.0025f;
+
 // GLOBAL: LEGORACERS 0x004b0d78
 static const LegoFloat g_maxVisualBankAngle = 0.5f;
+
+// GLOBAL: LEGORACERS 0x004b0d7c
+const LegoFloat g_visualBankRate = 0.0020000001f;
 
 // GLOBAL: LEGORACERS 0x004b0d80
 LegoU32 g_defaultPowerslideFactorBits = 0x3e4ccccd;
@@ -561,13 +582,13 @@ void RacerCarBody::UpdateVisualBank(LegoS32 p_elapsedMs)
 	}
 
 	if (targetAngle < m_visualBankAngle) {
-		m_visualBankAngle -= static_cast<LegoFloat>(p_elapsedMs) * 0.0020000001f;
+		m_visualBankAngle -= static_cast<LegoFloat>(p_elapsedMs) * g_visualBankRate;
 		if (m_visualBankAngle < targetAngle) {
 			m_visualBankAngle = targetAngle;
 		}
 	}
 	else if (targetAngle > m_visualBankAngle) {
-		m_visualBankAngle += static_cast<LegoFloat>(p_elapsedMs) * 0.0020000001f;
+		m_visualBankAngle += static_cast<LegoFloat>(p_elapsedMs) * g_visualBankRate;
 		if (m_visualBankAngle > targetAngle) {
 			m_visualBankAngle = targetAngle;
 		}
@@ -630,7 +651,7 @@ void RacerCarBody::AccumulateForces()
 
 	if (m_contactCount == 0) {
 		force.Clear();
-		force.m_z =GOL_MUL(m_gravityForce, 4.0f);
+		force.m_z =GOL_MUL(m_gravityForce, g_gravityForceScale);
 		AddForce(&force);
 
 		LegoFloat scale = m_thrust * m_massScale;
@@ -786,9 +807,9 @@ void RacerCarBody::AccumulateForces()
 					}
 				}
 				else {
-					if (m_forwardSpeed < 0.03f && m_forwardSpeed > 0.00050000002f) {
+					if (m_forwardSpeed < g_slowSpeedThreshold && m_forwardSpeed > g_minMovingSpeed) {
 						LegoFloat turnRadius = m_turnRadius;
-						scale = 0.03f / turnRadius;
+						scale = g_slowSpeedThreshold / turnRadius;
 					}
 					else {
 						scale = m_forwardSpeed / m_turnRadius;
@@ -826,7 +847,7 @@ void RacerCarBody::AccumulateForces()
 		}
 
 		LegoFloat scale = m_massScale;
-		scale *= 0.25f;
+		scale *= g_wheelAverageScale;
 		force.m_x = sumX * scale;
 		force.m_y = sumY;
 		force.m_y *= scale;
@@ -842,7 +863,7 @@ void RacerCarBody::AccumulateForces()
 			drag += entry->m_rollingResistance;
 			entry++;
 		}
-		drag *= 0.25f;
+		drag *= g_wheelAverageScale;
 	}
 	drag += m_dragCoefficient;
 	drag *= m_speed;
@@ -1633,7 +1654,7 @@ void RacerCarBody::UpdateFacingDirection(LegoU32 p_elapsedMs)
 	direction.m_y = m_physicsEntity.GetOrientation().m_rows[0].m_y;
 	direction.m_z = m_physicsEntity.GetOrientation().m_rows[0].m_z;
 
-	if (!m_contactCount || m_forwardSpeed < 0.03f) {
+	if (!m_contactCount || m_forwardSpeed < g_slowSpeedThreshold) {
 		RotateFacingToward(p_elapsedMs, &direction);
 		return;
 	}
@@ -1742,7 +1763,7 @@ void RacerCarBody::RotateFacingToward(LegoS32 p_elapsedMs, GolVec3* p_target)
 	value *= current->m_x;
 	dot += value;
 
-	if (dot > 0.98000002f) {
+	if (dot > g_facingAlignedDot) {
 		current->m_x = target->m_x;
 		current->m_y = target->m_y;
 		current->m_z = target->m_z;
@@ -1750,7 +1771,7 @@ void RacerCarBody::RotateFacingToward(LegoS32 p_elapsedMs, GolVec3* p_target)
 	}
 
 	LegoFloat maxStep = static_cast<LegoFloat>(p_elapsedMs);
-	maxStep *= 0.0025f;
+	maxStep *= g_facingTurnRateScale;
 	LegoS32 tableIndex = static_cast<LegoS32>((dot + 1.0f) * -511.5f);
 	LegoFloat angle = *(g_arcCosineTable - tableIndex);
 	if (maxStep > angle) {
@@ -2649,7 +2670,7 @@ LegoFloat RacerCarBody::GetAverageSupportThreshold()
 		entry++;
 	}
 
-	return result * 0.25f;
+	return result * g_wheelAverageScale;
 }
 
 // FUNCTION: LEGORACERS 0x004489c0
@@ -2662,7 +2683,7 @@ LegoFloat RacerCarBody::GetAverageFriction()
 		entry++;
 	}
 
-	return result * 0.25f;
+	return result * g_wheelAverageScale;
 }
 
 // FUNCTION: LEGORACERS 0x004489f0

@@ -31,9 +31,6 @@ const LegoFloat g_homingProjectileOscillationGrowth = 6.0f;
 // GLOBAL: LEGORACERS 0x004b0244
 const LegoFloat g_homingProjectilePathDistanceLimitSquared = 90000.0f;
 
-// GLOBAL: LEGORACERS 0x004b0268
-extern const LegoFloat g_homingProjectileCollisionProbeDepth = 50.0f;
-
 inline void SubtractVectors(const GolVec3& p_left, const GolVec3& p_right, GolVec3* p_dest)
 {
 	p_dest->m_x = p_left.m_x - p_right.m_x;
@@ -175,7 +172,7 @@ void HomingProjectile::UpdateTargeting(
 			start = point;
 			end = point;
 			start.m_z += 5.0f;
-			end.m_z -= g_homingProjectileCollisionProbeDepth;
+			end.m_z -= 50.0f;
 
 			GolBoundingVolume::HitTriangle record;
 			if (m_collisionWorld->IntersectSegmentAndFireEvents(&start, &end, &record, &point)) {

@@ -57,9 +57,6 @@ const LegoFloat g_magnetHoldImpulseScale = 1.0f;
 // GLOBAL: LEGORACERS 0x004b15f8
 const LegoFloat g_magnetPullImpulseScale = 1.0f;
 
-// GLOBAL: LEGORACERS 0x004b1620
-const LegoFloat g_magnetFadeAlpha = 127.0f;
-
 // FUNCTION: LEGORACERS 0x00455710
 MagnetAction::MagnetAction()
 {
@@ -384,7 +381,7 @@ void MagnetAction::DrawTransparent(GolD3DRenderDevice* p_renderer)
 
 	if (m_state == c_stateFade) {
 		LegoFloat alphaScale = static_cast<LegoS32>(m_stateTimerMs) * 0.001f;
-		LegoS32 alpha = static_cast<LegoS32>(alphaScale * g_magnetFadeAlpha);
+		LegoS32 alpha = static_cast<LegoS32>(alphaScale * 127.0f);
 		p_renderer->SetAlphaOverride(alpha, TRUE);
 	}
 

@@ -115,9 +115,6 @@ extern const LegoFloat g_engineFadeVolumeScale = 2.2439947f;
 // GLOBAL: LEGORACERS 0x004b0998
 extern const LegoFloat g_engineVolumeRampScale = 0.059999999f;
 
-// GLOBAL: LEGORACERS 0x004b09cc
-extern const LegoFloat g_unk0x004b09cc = 0.059999999f;
-
 // GLOBAL: LEGORACERS 0x004b099c
 extern const LegoFloat g_engineVolumeRampRate = 0.030000029f;
 
@@ -147,24 +144,6 @@ extern const LegoFloat g_bodyPointZ = 3.5f;
 
 // GLOBAL: LEGORACERS 0x004b09ac
 static const LegoFloat g_statChanceStep = 0.0111111114f;
-
-// GLOBAL: LEGORACERS 0x004b09b8
-extern const LegoFloat g_aiAggressionRange = 30.0f;
-
-// GLOBAL: LEGORACERS 0x004b09bc
-extern const LegoFloat g_aiAggressionScale = 0.001953125f;
-
-// GLOBAL: LEGORACERS 0x004b09c4
-extern const LegoFloat g_carAnimationMaxSpeed = 9.9999997e-05f;
-
-// GLOBAL: LEGORACERS 0x004b09c8
-extern const LegoFloat g_carAnimationMinSpeed = -9.9999997e-05f;
-
-// GLOBAL: LEGORACERS 0x004b09d0
-extern const LegoFloat g_engineIdleRampScale = 1.5f;
-
-// GLOBAL: LEGORACERS 0x004b09d4
-extern const LegoFloat g_shieldShoveStrength = 200.0f;
 
 // GLOBAL: LEGORACERS 0x004b09dc
 extern const LegoFloat g_rubberBandScale = 0.050000001f;
@@ -466,8 +445,8 @@ void Racer::Initialize(
 	}
 	else {
 		LegoFloat aggressionScaled = static_cast<LegoFloat>(aggressionScore);
-		aggressionScaled *= g_aiAggressionScale;
-		aggressionScaled *= g_aiAggressionRange;
+		aggressionScaled *= 0.001953125f;
+		aggressionScaled *= 30.0f;
 		m_aiAggression = static_cast<LegoU8>(aggressionScaled);
 	}
 
@@ -722,7 +701,7 @@ void Racer::UpdateCarAnimation(LegoU32 p_elapsedMs)
 	LegoFloat value = m_physics.m_forwardSpeed;
 	CarVisuals* field;
 
-	if (value > g_carAnimationMinSpeed && value < g_carAnimationMaxSpeed) {
+	if (value > -9.9999997e-05f && value < 9.9999997e-05f) {
 		value = 0.0f;
 	}
 	else if (value < 0.0f) {
@@ -943,7 +922,7 @@ void Racer::UpdateDriftLean()
 	}
 
 	LegoFloat scaledValue = value;
-	scaledValue *= g_unk0x004b09cc;
+	scaledValue *= 0.059999999f;
 	m_visuals.m_rollLean += scaledValue;
 }
 
@@ -1080,7 +1059,7 @@ void Racer::UpdateEngineSound(LegoU32 p_elapsedMs)
 		case 0:
 			if (m_engineIdleVolume < targetVolume) {
 				LegoFloat increment = elapsedStep;
-				increment *= g_engineIdleRampScale;
+				increment *= 1.5f;
 				m_engineIdleVolume += increment;
 			}
 			if (m_engineIdleVolume > targetVolume) {
@@ -1486,9 +1465,9 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 			LegoFloat dot = DotVectors(secondForward, secondContactOffset);
 
 			if (dot < g_shieldShoveConeCosine && dot > -g_shieldShoveConeCosine) {
-				secondContactOffset.m_x *= g_shieldShoveStrength;
-				secondContactOffset.m_y *= g_shieldShoveStrength;
-				secondContactOffset.m_z *= g_shieldShoveStrength;
+				secondContactOffset.m_x *= 200.0f;
+				secondContactOffset.m_y *= 200.0f;
+				secondContactOffset.m_z *= 200.0f;
 				secondRacer->ApplyShove(&secondContactOffset);
 			}
 		}
@@ -1507,9 +1486,9 @@ void Racer::OnEvent(LegoEventQueue::CallbackData* p_data)
 			LegoFloat dot = DotVectors(firstForward, firstContactOffset);
 
 			if (dot < g_shieldShoveConeCosine && dot > -g_shieldShoveConeCosine) {
-				firstContactOffset.m_x *= g_shieldShoveStrength;
-				firstContactOffset.m_y *= g_shieldShoveStrength;
-				firstContactOffset.m_z *= g_shieldShoveStrength;
+				firstContactOffset.m_x *= 200.0f;
+				firstContactOffset.m_y *= 200.0f;
+				firstContactOffset.m_z *= 200.0f;
 				firstRacer->ApplyShove(&firstContactOffset);
 			}
 		}

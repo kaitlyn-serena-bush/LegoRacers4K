@@ -22,12 +22,6 @@ extern const LegoFloat g_missileFireSoundMinDistance = 30.0f;
 // GLOBAL: LEGORACERS 0x004b1660
 extern const LegoFloat g_missileFireSoundMaxDistance = 300.0f;
 
-// GLOBAL: LEGORACERS 0x004b1684
-const LegoFloat g_missileTargetMinDistanceSquared = 100.0f;
-
-// GLOBAL: LEGORACERS 0x004b1688
-const LegoFloat g_missileTargetMaxDistanceSquared = 160000.0f;
-
 // GLOBAL: LEGORACERS 0x004b1664
 const LegoFloat g_missileExplodeSoundMinDistance = 200.0f;
 
@@ -48,6 +42,15 @@ const LegoFloat g_missileLaunchHeight = 4.0f;
 
 // GLOBAL: LEGORACERS 0x004b167c
 const LegoFloat g_missileTrailWidth = 1.0f;
+
+// GLOBAL: LEGORACERS 0x004b1680
+const LegoFloat g_missileSideStepDistance = 150.0f;
+
+// GLOBAL: LEGORACERS 0x004b1684
+const LegoFloat g_missileTargetMinDistanceSquared = 100.0f;
+
+// GLOBAL: LEGORACERS 0x004b1688
+const LegoFloat g_missileTargetMaxDistanceSquared = 160000.0f;
 
 // GLOBAL: LEGORACERS 0x004b168c
 const LegoFloat g_missileTargetConeCosine = 0.70709997f;
@@ -199,12 +202,12 @@ void HomingMissileAction::LaunchProjectile()
 		target.m_z = position.m_z + scaledDirection.m_z + g_targetHeightOffset;
 
 		if (m_missileIndex == 0) {
-			target.m_x += direction.m_y * 150.0f;
-			target.m_y += (-direction.m_x) * 150.0f;
+			target.m_x += direction.m_y * g_missileSideStepDistance;
+			target.m_y += (-direction.m_x) * g_missileSideStepDistance;
 		}
 		else if (m_missileIndex == 2) {
-			target.m_x += (-direction.m_y) * 150.0f;
-			target.m_y += direction.m_x * 150.0f;
+			target.m_x += (-direction.m_y) * g_missileSideStepDistance;
+			target.m_y += direction.m_x * g_missileSideStepDistance;
 		}
 
 		PowerupProjectile* projectile = &m_projectile;

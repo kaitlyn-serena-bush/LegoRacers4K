@@ -24,9 +24,6 @@ DECOMP_SIZE_ASSERT(RaceSkyState::Entry::Keyframe, 0x10)
 // GLOBAL: LEGORACERS 0x004afd54
 extern const LegoFloat g_raceSkyMaxFloat = FLT_MAX;
 
-// GLOBAL: LEGORACERS 0x004afddc
-extern const LegoFloat g_raceSkyDomeDepth = 40.0f;
-
 // FUNCTION: LEGORACERS 0x0041c430
 RaceSkyState::RaceSkyState()
 {
@@ -438,7 +435,7 @@ void RaceSkyState::SetPosition(GolVec3* p_position)
 {
 	p_position->m_z -= 10.0f - m_heightOffset;
 	m_domeEntity.SetPosition(*p_position);
-	p_position->m_z += g_raceSkyDomeDepth - m_heightOffset;
+	p_position->m_z += 40.0f - m_heightOffset;
 
 	LegoU32 i;
 	for (i = 0; i < m_skyWorld->GetModelEntityCount(); i++) {

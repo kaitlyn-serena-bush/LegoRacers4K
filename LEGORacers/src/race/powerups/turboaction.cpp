@@ -55,12 +55,6 @@ const LegoChar g_turb2f1Name[] = "turb2f1";
 // GLOBAL: LEGORACERS 0x004b1a28
 const LegoChar g_turb2f2Name[] = "turb2f2";
 
-// GLOBAL: LEGORACERS 0x004b1a54
-const LegoFloat g_turboFadeAlphaScale = 0.0028571428f;
-
-// GLOBAL: LEGORACERS 0x004b1a58
-const LegoFloat g_turboEndVolumeBase = 0.6f;
-
 // FUNCTION: LEGORACERS 0x0044f580 FOLDED
 LegoS32 TurboAction::GetBrickColor()
 {
@@ -376,7 +370,7 @@ void TurboAction::DrawTransparent(GolD3DRenderDevice* p_renderer)
 			elapsed = 0;
 		}
 
-		LegoFloat amount = static_cast<LegoFloat>(elapsed) * g_turboFadeAlphaScale;
+		LegoFloat amount = static_cast<LegoFloat>(elapsed) * 0.0028571428f;
 		LegoS32 alpha = static_cast<LegoS32>(amount * 191.0f);
 		p_renderer->SetAlphaOverride(alpha, TRUE);
 	}
@@ -410,7 +404,7 @@ void TurboAction::AdvanceState()
 			);
 		}
 		else {
-			LegoFloat volume = static_cast<LegoFloat>(state) * 0.2f + g_turboEndVolumeBase;
+			LegoFloat volume = static_cast<LegoFloat>(state) * 0.2f + 0.6f;
 			m_soundSource->PlaySpatialSoundById(
 				c_soundEnd,
 				&position,
