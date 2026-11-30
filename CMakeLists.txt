@@ -90,6 +90,7 @@ set(GOLDP_COMMON_INLINE_EXPANSION_SOURCES
   common/src/golstream.cpp
   common/src/golpalettedtexture.cpp
   common/src/golpalettedtextureglobal.cpp
+  common/src/goltextureimgfiles.cpp
   common/src/gdbvertexarray.cpp
   common/src/golerror.cpp
   common/src/cmbmodelpartdata.cpp
@@ -222,6 +223,7 @@ add_library(goldp SHARED
   GolDP/src/font/golfontlibrary.cpp
   common/src/golpalettedtextureglobal.cpp
   common/src/golfontbase.cpp
+  common/src/goltextureimgfiles.cpp
   GolDP/src/image/goltiledtexture.cpp
   common/src/golimgfile.cpp
   GolDP/src/material/golimagelist.cpp
@@ -329,7 +331,7 @@ add_executable(legoracers WIN32
   common/src/golsurface.cpp
   common/src/golpalettedtextureglobal.cpp
   common/src/golfontbase.cpp
-  LEGORacers/src/model/goltextureimgfiles.cpp
+  common/src/goltextureimgfiles.cpp
   common/src/golimgfile.cpp
   common/src/golimgfilewriter.cpp
   common/src/golanimatedentity.cpp

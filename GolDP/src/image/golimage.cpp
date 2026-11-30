@@ -17,18 +17,14 @@ DECOMP_SIZE_ASSERT(ColorBGR, 0x3)
 DECOMP_SIZE_ASSERT(FColorRGB, 0xc)
 
 extern const ColorRGBA g_transparentBlack;
+extern GolTgaFile g_textureTgaFile;
+extern GolBmpFile g_textureBmpFile;
 
 // GLOBAL: GOLDP 0x10062b18
 static GolImgFile g_tileImgFile;
 
 // GLOBAL: GOLDP 0x100630c8
 static D3DTLVERTEX g_imageQuad[4];
-
-// GLOBAL: GOLDP 0x10063ca0
-GolTgaFile g_textureTgaFile;
-
-// GLOBAL: GOLDP 0x10064280
-GolBmpFile g_textureBmpFile;
 
 // FUNCTION: GOLDP 0x10004fd0
 GolImage::GolImage()
