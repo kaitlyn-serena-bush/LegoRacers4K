@@ -711,6 +711,10 @@ if (MSVC_FOR_DECOMP)
   # These flags have been taken from the defaults for a Visual C++ 6.0 project (the compiler the
   # game was originally built with) and tweaked slightly to produce more debugging info for reccmp.
   # They ensure a recompilation that can be byte/instruction accurate to the original binaries.
+  # /debug is given per target (not in CMAKE_*_LINKER_FLAGS_RELWITHDEBINFO) so the byte-comparison
+  # links below (nodebug/LEGORacers.exe, nodebug/GolDP.dll) can leave it out.
+  target_link_options(legoracers PRIVATE "$<$<CONFIG:Debug,RelWithDebInfo>:/debug>")
+  target_link_options(goldp PRIVATE "$<$<CONFIG:Debug,RelWithDebInfo>:/debug>")
   if (TARGET legoracers)
     target_link_options(legoracers PRIVATE "/OPT:REF,ICF")
   endif()
@@ -740,7 +744,7 @@ if (MSVC_FOR_DECOMP)
   set(CMAKE_EXE_LINKER_FLAGS "/machine:I386")
   set(CMAKE_EXE_LINKER_FLAGS_DEBUG "/incremental:yes /debug")
   set(CMAKE_EXE_LINKER_FLAGS_RELEASE "/incremental:no")
-  set(CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO "/incremental:no /debug")
+  set(CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO "/incremental:no")
   set(CMAKE_EXE_LINKER_FLAGS_MINSIZEREL "/incremental:no")
 
   set(CMAKE_STATIC_LINKER_FLAGS "/machine:I386")
@@ -748,7 +752,7 @@ if (MSVC_FOR_DECOMP)
   set(CMAKE_SHARED_LINKER_FLAGS "/machine:I386")
   set(CMAKE_SHARED_LINKER_FLAGS_DEBUG "/incremental:yes /debug")
   set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "/incremental:no")
-  set(CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO "/incremental:no /debug")
+  set(CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO "/incremental:no")
   set(CMAKE_SHARED_LINKER_FLAGS_MINSIZEREL "/incremental:no")
 endif()
 
@@ -833,4 +837,35 @@ endforeach()
 if(MSVC_FOR_DECOMP)
   add_subdirectory(3rdparty/libcmt)
   target_link_libraries(goldp PRIVATE patched-libcmt)
+endif()
+
+if(MSVC_FOR_DECOMP)
+  # Byte-comparison links: the same objects, libraries and order as LEGORacers.exe / GolDP.dll, but
+  # without /debug and written to build/nodebug/, like the original binaries (no debug directory,
+  # no CodeView data). reccmp keeps using the /debug links and their PDBs; compare these two against the originals byte for byte.
+  add_executable(legoracers_nodebug WIN32 $<TARGET_OBJECTS:legoracers>)
+  target_link_options(legoracers_nodebug PRIVATE "/OPT:REF,ICF")
+  target_link_libraries(legoracers_nodebug PRIVATE
+    kernel32 user32 gdi32 winspool comdlg32 advapi32 shell32 ole32 oleaut32 uuid odbc32 odbccp32
+    dsound
+    dinput
+    winmm
+  )
+  set_target_properties(legoracers_nodebug PROPERTIES OUTPUT_NAME "LEGORacers"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/nodebug")
+
+  add_library(goldp_nodebug SHARED $<TARGET_OBJECTS:goldp> GolDP/GolDP.def)
+  set_target_properties(goldp_nodebug PROPERTIES LINKER_LANGUAGE CXX)
+  target_link_options(goldp_nodebug PRIVATE "/OPT:REF,ICF")
+  target_link_libraries(goldp_nodebug PRIVATE
+    kernel32 user32 gdi32 winspool comdlg32 advapi32 shell32 ole32 oleaut32 uuid odbc32 odbccp32
+    ddraw
+    dxguid
+    patched-libcmt
+  )
+  # Same file name as the original: the export directory records it.
+  set_target_properties(goldp_nodebug PROPERTIES OUTPUT_NAME "GolDP"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/nodebug" ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/nodebug")
+  set_property(TARGET goldp_nodebug PROPERTY PREFIX "")
+  set_property(TARGET goldp_nodebug PROPERTY SUFFIX ".dll")
 endif()
