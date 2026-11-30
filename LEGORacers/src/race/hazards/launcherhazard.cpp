@@ -19,6 +19,9 @@ DECOMP_SIZE_ASSERT(LauncherHazard, 0x124)
 // GLOBAL: LEGORACERS 0x004b46b4
 extern const LegoFloat g_launcherMaxDistanceSquared = FLT_MAX;
 
+// GLOBAL: LEGORACERS 0x004b46bc
+const LegoChar g_cannonbName[] = "cannonb";
+
 // GLOBAL: LEGORACERS 0x004b46c4
 extern const LegoFloat g_launcherTrailSize = 3.0f;
 
@@ -67,7 +70,7 @@ void LauncherHazard::Load(HazardContext* p_context, GolFileParser* p_parser)
 	m_trailManager = p_context->GetTrailManager();
 
 	m_billboard = static_cast<GolBillboard*>(m_golExport->CreateBillboard());
-	GolMaterial* material = p_context->GetRenderer()->FindMaterialByName("cannonb");
+	GolMaterial* material = p_context->GetRenderer()->FindMaterialByName(g_cannonbName);
 	m_billboard->Configure(material, 5.0f, 5.0f, g_launcherMaxDistanceSquared);
 
 	p_parser->ReadLeftCurly();

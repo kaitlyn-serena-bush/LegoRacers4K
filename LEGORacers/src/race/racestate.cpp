@@ -67,6 +67,9 @@ extern const LegoFloat g_unk0x004b0a1c = 2.0f;
 // GLOBAL: LEGORACERS 0x004b0a20
 extern const LegoFloat g_proximitySoundMaxDistance = 200.0f;
 
+// GLOBAL: LEGORACERS 0x004b0a24
+const LegoChar g_carshadName[] = "carshad";
+
 // GLOBAL: LEGORACERS 0x004bef3c
 const LegoChar* g_racerDatabaseNames[3] = {"drivers", "champs", "chassis"};
 
@@ -394,7 +397,7 @@ void RaceState::CreateRacer(
 	initParams.m_shadowLength = chassisItem->m_shadowSize.m_y;
 	initParams.m_frontSkidWidth = chassisItem->m_skidWidths.m_x;
 	initParams.m_rearSkidWidth = chassisItem->m_skidWidths.m_y;
-	::strncpy(initParams.m_materialName, "carshad", sizeof(initParams.m_materialName));
+	::strncpy(initParams.m_materialName, g_carshadName, sizeof(initParams.m_materialName));
 	initParams.m_materialName[sizeof(initParams.m_materialName) - 1] = static_cast<LegoChar>('0' + p_racerIndex);
 
 	for (LegoU32 i = 0; i < sizeOfArray(initParams.m_wheelOffsets); i++) {

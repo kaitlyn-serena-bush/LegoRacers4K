@@ -14,6 +14,9 @@
 #include <float.h>
 #include <math.h>
 
+// GLOBAL: LEGORACERS 0x004b142c
+const LegoChar g_dynsprkName[] = "dynsprk";
+
 // GLOBAL: LEGORACERS 0x004b1434
 const LegoFloat g_dynamiteFuseSoundMinDistance = 30.0f;
 
@@ -263,7 +266,7 @@ void DynamiteAction::AdvanceState()
 
 		m_state = c_stateThrown;
 		m_stateTimerMs = c_fuseDurationMs;
-		m_sparkParticle = m_cutsceneAnimation->SpawnParticle("dynsprk", NULL, NULL, NULL);
+		m_sparkParticle = m_cutsceneAnimation->SpawnParticle(g_dynsprkName, NULL, NULL, NULL);
 		if (m_sparkParticle != NULL) {
 			position.m_x -= 0.727681994f;
 			position.m_y += 0.155761003f;

@@ -10,6 +10,9 @@
 
 DECOMP_SIZE_ASSERT(SingleRaceSelectBase, 0x1908)
 
+// GLOBAL: LEGORACERS 0x004b3ef8
+const LegoChar g_guy1Name[] = "guy1";
+
 // GLOBAL: LEGORACERS 0x004c2278
 static VisualStateColor g_singleRaceVisualStates[] = {
 	{{0xffadadad}},
@@ -140,7 +143,7 @@ void SingleRaceSelectBase::SetPreviewDriver(const LegoChar* p_name)
 
 		GolWorldDatabase* worldDatabase = m_sceneWidget.m_definition.GetWorldDatabase(i);
 		if (!modelEntity && worldDatabase->GetAnimatedEntityEntries()) {
-			modelEntity = worldDatabase->GetAnimatedEntityByName("guy1");
+			modelEntity = worldDatabase->GetAnimatedEntityByName(g_guy1Name);
 		}
 
 		i++;

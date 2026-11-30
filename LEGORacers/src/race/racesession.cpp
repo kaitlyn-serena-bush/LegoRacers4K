@@ -50,6 +50,36 @@ DECOMP_SIZE_ASSERT(InputEventSink, 0x04)
 DECOMP_SIZE_ASSERT(RaceSession::RabTxtParser, 0x1fc)
 DECOMP_SIZE_ASSERT(RacerContext, 0x40)
 
+// GLOBAL: LEGORACERS 0x004b0798
+const LegoChar g_englishName[] = "english";
+
+// GLOBAL: LEGORACERS 0x004b07a0
+const LegoChar g_spanishName[] = "spanish";
+
+// GLOBAL: LEGORACERS 0x004b07a8
+const LegoChar g_frenchName[] = "french";
+
+// GLOBAL: LEGORACERS 0x004b07b0
+const LegoChar g_germanName[] = "german";
+
+// GLOBAL: LEGORACERS 0x004b07b8
+const LegoChar g_italianName[] = "italian";
+
+// GLOBAL: LEGORACERS 0x004b07c0
+const LegoChar g_danishName[] = "danish";
+
+// GLOBAL: LEGORACERS 0x004b07c8
+const LegoChar g_swedishName[] = "swedish";
+
+// GLOBAL: LEGORACERS 0x004b07d0
+const LegoChar g_norwegiName[] = "norwegi";
+
+// GLOBAL: LEGORACERS 0x004b07d8
+const LegoChar g_dutchName[] = "dutch";
+
+// GLOBAL: LEGORACERS 0x004b07e0
+const LegoChar g_finnishName[] = "finnish";
+
 // GLOBAL: LEGORACERS 0x004b07ec
 extern const LegoFloat g_defaultMusicVolume = 1.2f;
 
@@ -662,34 +692,34 @@ void RaceSession::LoadStringsAndFonts()
 
 	switch (m_context->m_languageIndex) {
 	case 0:
-		strcat(commonDataPath, "english");
+		strcat(commonDataPath, g_englishName);
 		break;
 	case 1:
-		strcat(commonDataPath, "spanish");
+		strcat(commonDataPath, g_spanishName);
 		break;
 	case 2:
-		strcat(commonDataPath, "french");
+		strcat(commonDataPath, g_frenchName);
 		break;
 	case 3:
-		strcat(commonDataPath, "german");
+		strcat(commonDataPath, g_germanName);
 		break;
 	case 4:
-		strcat(commonDataPath, "italian");
+		strcat(commonDataPath, g_italianName);
 		break;
 	case 5:
-		strcat(commonDataPath, "danish");
+		strcat(commonDataPath, g_danishName);
 		break;
 	case 6:
-		strcat(commonDataPath, "swedish");
+		strcat(commonDataPath, g_swedishName);
 		break;
 	case 7:
-		strcat(commonDataPath, "norwegi");
+		strcat(commonDataPath, g_norwegiName);
 		break;
 	case 8:
-		strcat(commonDataPath, "dutch");
+		strcat(commonDataPath, g_dutchName);
 		break;
 	case 10:
-		strcat(commonDataPath, "finnish");
+		strcat(commonDataPath, g_finnishName);
 		break;
 	}
 

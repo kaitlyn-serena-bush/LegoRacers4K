@@ -21,6 +21,27 @@
 
 DECOMP_SIZE_ASSERT(AwardCinematicScreen, 0x7b0)
 
+// GLOBAL: LEGORACERS 0x004b2c0c
+const LegoChar g_dfltName[] = "dflt";
+
+// GLOBAL: LEGORACERS 0x004b2c14
+const LegoChar g_angryName[] = "angry";
+
+// GLOBAL: LEGORACERS 0x004b2c1c
+const LegoChar g_blinkName[] = "blink";
+
+// GLOBAL: LEGORACERS 0x004b2c24
+const LegoChar g_happyName[] = "happy";
+
+// GLOBAL: LEGORACERS 0x004b2c2c
+const LegoChar g_sadName[] = "sad";
+
+// GLOBAL: LEGORACERS 0x004b2c34
+const LegoChar g_suprzName[] = "suprz";
+
+// GLOBAL: LEGORACERS 0x004b2c3c
+const LegoChar g_guy1Name[] = "guy1";
+
 // GLOBAL: LEGORACERS 0x004b2c44
 const LegoChar g_swapName[] = "swap";
 
@@ -200,7 +221,7 @@ void AwardCinematicScreen::CreateWidgets()
 	for (i = 0; i < definition->GetWorldDatabaseCount(); i++) {
 		GolWorldDatabase* worldDatabase = definition->GetWorldDatabase(i);
 		if (!sourceDriverEntity) {
-			sourceDriverEntity = worldDatabase->FindAnimatedEntity("guy1");
+			sourceDriverEntity = worldDatabase->FindAnimatedEntity(g_guy1Name);
 		}
 
 		if (!carBodyEntity) {
@@ -327,23 +348,23 @@ void AwardCinematicScreen::CreateWidgets()
 						::memcpy(expressionName, material->GetName(), sizeof(GolName));
 						LegoS32 expressionIndex;
 
-						if (::strncmp(expressionName, "dflt", sizeof(GolName)) == 0) {
+						if (::strncmp(expressionName, g_dfltName, sizeof(GolName)) == 0) {
 							expressionIndex = 0;
 						}
-						else if (::strncmp(expressionName, "angry", sizeof(GolName)) == 0) {
+						else if (::strncmp(expressionName, g_angryName, sizeof(GolName)) == 0) {
 							expressionIndex = 1;
 						}
-						else if (::strncmp(expressionName, "blink", sizeof(GolName)) == 0) {
+						else if (::strncmp(expressionName, g_blinkName, sizeof(GolName)) == 0) {
 							expressionIndex = 2;
 						}
-						else if (::strncmp(expressionName, "happy", sizeof(GolName)) == 0) {
+						else if (::strncmp(expressionName, g_happyName, sizeof(GolName)) == 0) {
 							expressionIndex = 3;
 						}
-						else if (::strncmp(expressionName, "sad", sizeof(GolName)) == 0) {
+						else if (::strncmp(expressionName, g_sadName, sizeof(GolName)) == 0) {
 							expressionIndex = 4;
 						}
 						else {
-							expressionIndex = ::strncmp(expressionName, "suprz", sizeof(GolName)) == 0 ? 5 : 0;
+							expressionIndex = ::strncmp(expressionName, g_suprzName, sizeof(GolName)) == 0 ? 5 : 0;
 						}
 
 						LegoU8* p = (LegoU8*) m_context;
