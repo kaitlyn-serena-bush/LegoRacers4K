@@ -24,6 +24,7 @@
 #include "surface/gold3dtexture.h"
 #include "surface/gold3dtexturepalette.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -2326,6 +2327,83 @@ void GolD3DRenderDevice::SetCurrentTexture(GolTexture* p_texture)
 	}
 }
 
+// [library:3d] LegoRacers4K: glossy plastic highlight for the menu driver figures (Master, 11-30). The game
+// lights models on the CPU per vertex (diffuse only); while a gloss strength is set (SetPortGloss), every lit
+// vertex also gets a white Blinn-Phong highlight in the D3D specular colour, which the backends add after
+// texturing (D3DRENDERSTATE_SPECULARENABLE), so prints and colours stay and the highlight reads as shiny ABS.
+static LegoFloat g_portGloss = 0.0f;
+static GolVec3 g_portViewLocal = {0.0f, 0.0f, 1.0f};
+static GolVec3 g_portEye = {0.0f, 0.0f, 0.0f};
+
+static void PortUpdateViewLocal(const GolMatrix4& p_matrix)
+{
+	// Same space as m_transformedLightDirections: dot with the matrix rows.
+	LegoFloat dx = g_portEye.m_x - p_matrix.m_m[3][0];
+	LegoFloat dy = g_portEye.m_y - p_matrix.m_m[3][1];
+	LegoFloat dz = g_portEye.m_z - p_matrix.m_m[3][2];
+	GolVec3 v;
+	v.m_x = dx * p_matrix.m_m[0][0] + dy * p_matrix.m_m[0][1] + dz * p_matrix.m_m[0][2];
+	v.m_y = dx * p_matrix.m_m[1][0] + dy * p_matrix.m_m[1][1] + dz * p_matrix.m_m[1][2];
+	v.m_z = dx * p_matrix.m_m[2][0] + dy * p_matrix.m_m[2][1] + dz * p_matrix.m_m[2][2];
+	LegoFloat len = sqrtf(v.m_x * v.m_x + v.m_y * v.m_y + v.m_z * v.m_z);
+	if (len > 1e-6f) {
+		g_portViewLocal.m_x = v.m_x / len;
+		g_portViewLocal.m_y = v.m_y / len;
+		g_portViewLocal.m_z = v.m_z / len;
+	}
+}
+
+static void PortWriteGloss(D3DTLVERTEX* p_out, const GolVec3* p_normals, LegoU32 p_count, const GolVec3& p_light)
+{
+	if (p_normals == NULL) {
+		for (LegoU32 i = 0; i < p_count; i++) {
+			p_out[i].specular = 0xff000000;
+		}
+		return;
+	}
+	// toward the light (the game's light vector points along the light's travel) plus toward the eye
+	LegoFloat lx = -p_light.m_x, ly = -p_light.m_y, lz = -p_light.m_z;
+	LegoFloat ll = sqrtf(lx * lx + ly * ly + lz * lz);
+	if (ll > 1e-6f) {
+		lx /= ll;
+		ly /= ll;
+		lz /= ll;
+	}
+	LegoFloat hx = lx + g_portViewLocal.m_x, hy = ly + g_portViewLocal.m_y, hz = lz + g_portViewLocal.m_z;
+	LegoFloat hl = sqrtf(hx * hx + hy * hy + hz * hz);
+	if (hl > 1e-6f) {
+		hx /= hl;
+		hy /= hl;
+		hz /= hl;
+	}
+	for (LegoU32 i = 0; i < p_count; i++) {
+		const GolVec3& n = p_normals[i];
+		LegoFloat nl = sqrtf(n.m_x * n.m_x + n.m_y * n.m_y + n.m_z * n.m_z);
+		LegoFloat nh = nl > 1e-6f ? (n.m_x * hx + n.m_y * hy + n.m_z * hz) / nl : 0.0f;
+		LegoFloat s = 0.0f;
+		if (nh > 0.0f) {
+			LegoFloat p8 = nh * nh;
+			p8 *= p8;
+			p8 *= p8; // ^8: soft sheen
+			LegoFloat p48 = p8 * p8;
+			p48 *= p8;
+			p48 *= p48; // ^48: tight highlight
+			s = g_portGloss * (0.85f * p48 + 0.18f * p8);
+		}
+		LegoU32 v = static_cast<LegoU32>((s > 1.0f ? 1.0f : s) * 255.0f);
+		p_out[i].specular = 0xff000000 | (v << 16) | (v << 8) | v;
+	}
+}
+
+void GolD3DRenderDevice::SetPortGloss(LegoFloat p_strength)
+{
+	g_portGloss = p_strength;
+	g_portEye = m_viewFrustum.m_position;
+	if (m_d3dDevice) {
+		m_d3dDevice->SetRenderState(D3DRENDERSTATE_SPECULARENABLE, p_strength > 0.0f);
+	}
+}
+
 // FUNCTION: GOLDP 0x1000acf0
 void GolD3DRenderDevice::SetCurrentMatrixIndex(LegoU32 p_index)
 {
@@ -2368,6 +2446,9 @@ void GolD3DRenderDevice::SetCurrentMatrixIndex(LegoU32 p_index)
 			m_transformedLightDirections[i].m_y += product;
 			m_transformedLightDirections[i].m_z += m_lightDirections[i].m_z * lightMatrix->m_m[2][2];
 		}
+		if (g_portGloss > 0.0f) {
+			PortUpdateViewLocal(*lightMatrix); // [library:3d]
+		}
 	}
 }
 
@@ -2385,6 +2466,9 @@ void GolD3DRenderDevice::FUN_1000add0(GolWorldEntity* p_model, GolModel* p_model
 
 	GdbNormalVertexArray* vertexArray = static_cast<GdbNormalVertexArray*>(p_modelData->GetModelVertexArray());
 	m_sourceNormals = vertexArray->GetNormals();
+	if (g_portGloss > 0.0f) {
+		PortUpdateViewLocal(m_unk0xc8450); // [library:3d]
+	}
 
 	for (LegoU32 i = 0; i < m_lightCount; i++) {
 		LegoFloat product = m_lightDirections[i].m_x;
@@ -7337,7 +7421,11 @@ void GolD3DRenderDevice::FUN_10011e60(undefined4 p_outputFirst, undefined4 p_fir
 		*first = color;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(m_tlVertices + glossOut, NULL, vertexCount, m_transformedLightDirections[0]);
+	}
 }
 
 // FUNCTION: GOLDP 0x10011ed0
@@ -7400,7 +7488,16 @@ void GolD3DRenderDevice::FUN_10011ed0(undefined4 p_outputFirst, undefined4 p_fir
 		*color = finalColor;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(
+			m_tlVertices + glossOut,
+			m_sourceNormals + firstVertex,
+			vertexCount,
+			m_transformedLightDirections[0]
+		);
+	}
 }
 
 // FUNCTION: GOLDP 0x10012030
@@ -7483,7 +7580,16 @@ void GolD3DRenderDevice::FUN_10012030(undefined4 p_outputFirst, undefined4 p_fir
 		*color = finalColor;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(
+			m_tlVertices + glossOut,
+			m_sourceNormals + firstVertex,
+			vertexCount,
+			m_transformedLightDirections[0]
+		);
+	}
 }
 
 // FUNCTION: GOLDP 0x100121e0
@@ -7587,7 +7693,16 @@ void GolD3DRenderDevice::FUN_100121e0(undefined4 p_outputFirst, undefined4 p_fir
 		*color = finalColor;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(
+			m_tlVertices + glossOut,
+			m_sourceNormals + firstVertex,
+			vertexCount,
+			m_transformedLightDirections[0]
+		);
+	}
 }
 
 // FUNCTION: GOLDP 0x100123e0
@@ -7712,7 +7827,16 @@ void GolD3DRenderDevice::FUN_100123e0(undefined4 p_outputFirst, undefined4 p_fir
 		*color = finalColor;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(
+			m_tlVertices + glossOut,
+			m_sourceNormals + firstVertex,
+			vertexCount,
+			m_transformedLightDirections[0]
+		);
+	}
 }
 
 // FUNCTION: GOLDP 0x10012640
@@ -7798,7 +7922,16 @@ void GolD3DRenderDevice::FUN_10012640(undefined4 p_outputFirst, undefined4 p_fir
 		*color = finalColor;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(
+			m_tlVertices + glossOut,
+			m_sourceNormals + firstVertex,
+			vertexCount,
+			m_transformedLightDirections[0]
+		);
+	}
 }
 
 // FUNCTION: GOLDP 0x100128f0
@@ -7891,7 +8024,16 @@ void GolD3DRenderDevice::FUN_100128f0(undefined4 p_outputFirst, undefined4 p_fir
 		*color = finalColor;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(
+			m_tlVertices + glossOut,
+			m_sourceNormals + firstVertex,
+			vertexCount,
+			m_transformedLightDirections[0]
+		);
+	}
 }
 
 // FUNCTION: GOLDP 0x10012bf0
@@ -7991,7 +8133,16 @@ void GolD3DRenderDevice::FUN_10012bf0(undefined4 p_outputFirst, undefined4 p_fir
 		*color = finalColor;
 	}
 
+	LegoU32 glossOut = (m_nextVertexIndex & m_vertexIndexMask) + (p_outputFirst & ~m_vertexIndexMask); // [library:3d]
 	(this->*m_drawTriangleFn0)(p_outputFirst, firstVertex, vertexCount);
+	if (g_portGloss > 0.0f) {
+		PortWriteGloss(
+			m_tlVertices + glossOut,
+			m_sourceNormals + firstVertex,
+			vertexCount,
+			m_transformedLightDirections[0]
+		);
+	}
 }
 
 // FUNCTION: GOLDP 0x10012f50
