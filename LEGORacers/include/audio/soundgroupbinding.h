@@ -32,6 +32,8 @@ public:
 	// a sound the port made, once at p_volume (0-1, before the sound volume setting).
 	void PlaySoundAtVolume(LegoU32 p_index, LegoFloat p_volume);
 	void PlaySoundDataAtVolume(SoundData* p_data, LegoFloat p_volume);
+	// [library:audio] LegoRacers4K: the group's sound p_index (1-based), or NULL.
+	SoundData* GetSoundDataAt(LegoU32 p_index);
 
 private:
 	void Reset();

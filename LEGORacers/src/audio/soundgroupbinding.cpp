@@ -89,6 +89,12 @@ void SoundGroupBinding::PlaySoundAtVolume(LegoU32 p_index, LegoFloat p_volume)
 }
 
 // [library:audio] LegoRacers4K
+SoundData* SoundGroupBinding::GetSoundDataAt(LegoU32 p_index)
+{
+	return m_soundGroup && p_index ? m_soundGroup->GetSoundData(m_firstSoundIndex + p_index - 1) : NULL;
+}
+
+// [library:audio] LegoRacers4K
 void SoundGroupBinding::PlaySoundDataAtVolume(SoundData* p_data, LegoFloat p_volume)
 {
 	if (m_soundGroup && p_data) {

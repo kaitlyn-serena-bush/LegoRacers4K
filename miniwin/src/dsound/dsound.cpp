@@ -59,7 +59,11 @@ static void SDLCALL PullAudio(void* p_userdata, SDL_AudioStream* p_stream, int p
 		ma_result readResult = ma_engine_read_pcm_frames(&g_engine, buffer, framesWanted, &framesRead);
 		if (readResult != MA_SUCCESS || !framesRead) {
 			if (SDL_getenv("RACERS_AUDIO_LOG")) {
-				SDL_Log("ma_engine_read_pcm_frames result=%d frames=%llu", (int) readResult, (unsigned long long) framesRead);
+				SDL_Log(
+					"ma_engine_read_pcm_frames result=%d frames=%llu",
+					(int) readResult,
+					(unsigned long long) framesRead
+				);
 			}
 			break;
 		}
@@ -69,9 +73,13 @@ static void SDLCALL PullAudio(void* p_userdata, SDL_AudioStream* p_stream, int p
 			float p = 0;
 			for (ma_uint64 i = 0; i < framesRead * c_engineChannels; i++) {
 				float v = buffer[i] < 0 ? -buffer[i] : buffer[i];
-				if (v > p) p = v;
+				if (v > p) {
+					p = v;
+				}
 			}
-			if (p > 0) SDL_Log("mix peak %.3f", p);
+			if (p > 0) {
+				SDL_Log("mix peak %.3f", p);
+			}
 		}
 		if (statsEnv) {
 			static ma_uint64 totalFrames = 0;
@@ -413,7 +421,16 @@ HRESULT IDirectSoundBuffer::Play(DWORD dwReserved1, DWORD dwPriority, DWORD dwFl
 {
 	if (SDL_getenv("RACERS_AUDIO_LOG")) {
 		MiniwinSoundBuffer* dbg = static_cast<MiniwinSoundBuffer*>(this);
-		SDL_Log("dsound Play size=%u vol=%ld ready=%d", (unsigned) dbg->m_size, (long) dbg->m_volume, (int) dbg->m_soundReady);
+		SDL_Log(
+			"dsound Play %p size=%u vol=%ld ready=%d loop=%d playing=%d t=%llu",
+			(void*) dbg,
+			(unsigned) dbg->m_size,
+			(long) dbg->m_volume,
+			(int) dbg->m_soundReady,
+			(int) ((dwFlags & DSBPLAY_LOOPING) != 0),
+			(int) dbg->m_playing,
+			(unsigned long long) SDL_GetTicks()
+		);
 	}
 	MiniwinPhaseScope phase(MINIWIN_PHASE_AUDIO);
 	MiniwinSlowOpLog slowLog("dsound", "Play");
