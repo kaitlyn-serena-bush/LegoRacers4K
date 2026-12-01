@@ -21,7 +21,6 @@ namespace
 const LegoFloat c_pressVolume = 1.0f;       // as the game had it
 const LegoFloat c_selectVolume = 0.9f;      // -3 dB (rounded)
 const LegoFloat c_pageVolume = 0.6f;        // -12 dB (rounded): only just there
-const LegoFloat c_carTurnVolume = 0.9f;     // -3 dB (rounded)
 const LegoFloat c_brickSelectVolume = 0.9f; // -3 dB (rounded)
 const LegoFloat c_brickRemoveVolume = 0.9f; // -3 dB (rounded)
 const LegoFloat c_paintVolume = 0.9f;
@@ -203,11 +202,8 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 		p_binding->PlaySoundDataAtVolume(MenuHover(), c_pageVolume);
 		break;
 	case e_menuSoundCarTurn:
-		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_camMove), c_carTurnVolume);
-		break;
 	case e_menuSoundCarGrab:
-		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_camAct), c_carTurnVolume);
-		break;
+		break; // Master, 12-01: turning the car makes no sound
 	case e_menuSoundBrickSelect:
 		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_moveBrick), c_brickSelectVolume);
 		break;
