@@ -1252,7 +1252,10 @@ void CarBuildScreen::PortPlace()
 		return;
 	}
 	if (m_partPlacement.CommitPiece()) {
-		SDL_Log("Build car: brick placed (%d pieces)", static_cast<int>(m_context->m_carBuildModel.GetPlacedPieceCount()));
+		SDL_Log(
+			"Build car: brick placed (%d pieces)",
+			static_cast<int>(m_context->m_carBuildModel.GetPlacedPieceCount())
+		);
 		m_nextMode = c_modeBusy;
 		m_carouselAction = 4;
 		m_portRedoCount = 0;
@@ -1273,7 +1276,7 @@ void CarBuildScreen::PortUndo()
 		}
 		m_portHistoryCount--;
 		if (!PortUndoCar()) {
-			m_soundGroupBinding->PlaySoundByIndex(18);
+			MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 			return;
 		}
 		if (m_portRedoCount == c_portRedoMax) {
@@ -1294,7 +1297,7 @@ void CarBuildScreen::PortUndo()
 		}
 		PortAction* action = &m_portHistory[m_portHistoryCount - 1];
 		if (!model->PortInsertPiece(action->m_removeIndex, action->m_removed)) {
-			m_soundGroupBinding->PlaySoundByIndex(18);
+			MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 			return;
 		}
 		model->UpdateOffset(TRUE);
@@ -1336,7 +1339,7 @@ void CarBuildScreen::PortUndo()
 		return;
 	}
 	if (count <= 1) {
-		m_soundGroupBinding->PlaySoundByIndex(18);
+		MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		return;
 	}
 	RedoEntry entry;
@@ -1370,7 +1373,7 @@ void CarBuildScreen::PortUndo()
 void CarBuildScreen::PortRedo()
 {
 	if (m_portRedoCount == 0) {
-		m_soundGroupBinding->PlaySoundByIndex(18);
+		MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		return;
 	}
 	if (m_mode == c_modeBusy) {
@@ -1386,7 +1389,7 @@ void CarBuildScreen::PortRedo()
 		}
 		m_portRedoCount--;
 		if (!PortRedoCar()) {
-			m_soundGroupBinding->PlaySoundByIndex(18);
+			MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 			return;
 		}
 		PortPushHistory(c_portCarAction, 0, 0);
@@ -1400,7 +1403,7 @@ void CarBuildScreen::PortRedo()
 		}
 		m_portRedoCount--;
 		if (!PortRemovePiece(entry.m_removeIndex)) {
-			m_soundGroupBinding->PlaySoundByIndex(18);
+			MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		}
 		return;
 	}
@@ -1583,9 +1586,11 @@ void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
 		}
 		if (pressed & (1u << SDL_GAMEPAD_BUTTON_LEFT_STICK)) {
 			// CHASSIS, BRICKS, PAINT, CHASSIS...
-			PortSetTab(m_portTab == c_portTabChassis ? c_portTabBricks
-							: m_portTab == c_portTabBricks ? c_portTabPaint
-														   : c_portTabChassis);
+			PortSetTab(
+				m_portTab == c_portTabChassis  ? c_portTabBricks
+				: m_portTab == c_portTabBricks ? c_portTabPaint
+											   : c_portTabChassis
+			);
 		}
 		LegoS32 pages = (m_portShapeCount + BrickGrid::c_cells - 1) / BrickGrid::c_cells;
 		if ((pressed & (1u << 30)) && pages > 1) {

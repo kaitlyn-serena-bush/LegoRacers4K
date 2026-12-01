@@ -268,14 +268,14 @@ void CarBuildScreen::PortQuickBuild()
 		m_soundGroupBinding->PlaySoundByIndex(0x10);
 		return;
 	}
-	m_soundGroupBinding->PlaySoundByIndex(18);
+	MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 }
 
 // Just the chassis again.
 void CarBuildScreen::PortClearCar()
 {
 	if (m_context->m_carBuildModel.GetPlacedPieceCount() <= 1) {
-		m_soundGroupBinding->PlaySoundByIndex(18);
+		MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		return;
 	}
 	PortSetChassis(PortCurrentSet(), TRUE);
@@ -380,7 +380,8 @@ void CarBuildScreen::PortSaveRacer()
 		if (record) {
 			state.GetState().m_inputBindings.m_players[0].m_selectedRecordSource =
 				static_cast<LegoU8>(record->m_recordSource);
-			state.GetState().m_inputBindings.m_players[0].m_selectedSaveIndex = static_cast<LegoU8>(record->m_saveIndex);
+			state.GetState().m_inputBindings.m_players[0].m_selectedSaveIndex =
+				static_cast<LegoU8>(record->m_saveIndex);
 			state.GetState().m_inputBindings.m_players[0].m_selectedRecordId = static_cast<LegoU8>(record->m_recordId);
 			state.SetDirty(1);
 		}
@@ -417,7 +418,7 @@ void CarBuildScreen::PortExit(LegoS32 p_exit)
 		if (!PortStoreName()) {
 			m_portNameFlashMs = 4000; // the box turns red and a note asks for a name
 			PortSetTyping(TRUE);
-			m_soundGroupBinding->PlaySoundByIndex(18);
+			MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 			return;
 		}
 		PortSaveRacer();
@@ -484,7 +485,8 @@ void CarBuildScreen::Navigate()
 			GameState& state = context->m_saveSystem.GetGameState();
 			state.GetState().m_inputBindings.m_players[0].m_selectedRecordSource =
 				static_cast<LegoU8>(record->m_recordSource);
-			state.GetState().m_inputBindings.m_players[0].m_selectedSaveIndex = static_cast<LegoU8>(record->m_saveIndex);
+			state.GetState().m_inputBindings.m_players[0].m_selectedSaveIndex =
+				static_cast<LegoU8>(record->m_saveIndex);
 			state.GetState().m_inputBindings.m_players[0].m_selectedRecordId = static_cast<LegoU8>(record->m_recordId);
 			state.SetDirty(1);
 			g_portTestDriveRecord.m_pending = TRUE;

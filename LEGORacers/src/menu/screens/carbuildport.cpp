@@ -491,8 +491,7 @@ void CarBuildScreen::PortStepColumn(LegoS32 p_dx, LegoS32 p_dy)
 		LegoS32 count = m_context->m_partSet.GetEntryCount();
 		count = count < c_partCategoryCount ? count : c_partCategoryCount;
 		if (count > 0) {
-			m_portChassisCursor =
-				(m_portChassisCursor + p_dx + p_dy * BrickGrid::c_columns + 4 * count) % count;
+			m_portChassisCursor = (m_portChassisCursor + p_dx + p_dy * BrickGrid::c_columns + 4 * count) % count;
 			MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect); // [library:audio]
 		}
 		return;
@@ -520,9 +519,9 @@ void CarBuildScreen::PortSetTab(LegoS32 p_tab)
 // New bricks come in the paint colour: the selected shape follows it when it comes in it.
 void CarBuildScreen::PortSetPaintColor(LegoS32 p_color)
 {
-	m_portPaintColor = p_color; // the piece follows in PortRefreshGrid
+	m_portPaintColor = p_color;                             // the piece follows in PortRefreshGrid
 	MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect); // [library:audio]
-	PortClearPaintPreview(); // the next hover shows it in the new colour
+	PortClearPaintPreview();                                // the next hover shows it in the new colour
 }
 
 // The stored colour that paints piece p_index: the chassis (piece 0) is flagged so its own fixed
@@ -619,7 +618,7 @@ void CarBuildScreen::PortRemoveAt(LegoS32 p_x, LegoS32 p_y)
 		m_portRedoCount = 0;
 		return;
 	}
-	m_soundGroupBinding->PlaySoundByIndex(18);
+	MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 }
 
 void CarBuildScreen::PortPaintHovered()
@@ -629,7 +628,7 @@ void CarBuildScreen::PortPaintHovered()
 	}
 	LegoS32 value = PortPaintValue(m_portPreviewIndex);
 	if (m_portPreviewOld == value) {
-		m_soundGroupBinding->PlaySoundByIndex(18);
+		MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		return;
 	}
 	PortPushHistory(m_portPreviewIndex, m_portPreviewOld, value);
@@ -842,7 +841,11 @@ void CarBuildScreen::PortDrawColumn()
 			LegoBool32 on = unlocked && i == PortCurrentSet();
 			LegoBool32 lit = i == m_portHoverChassis || i == m_portChassisCursor;
 			Fill(rect, on ? c_cellLitFill : (unlocked ? c_cellFill : c_emptyFill));
-			Frame(rect, on ? 3.0f * s : (lit ? 2.0f * s : 1.2f * s), on || lit ? c_white : (unlocked ? c_grey : 0x409a9a9a));
+			Frame(
+				rect,
+				on ? 3.0f * s : (lit ? 2.0f * s : 1.2f * s),
+				on || lit ? c_white : (unlocked ? c_grey : 0x409a9a9a)
+			);
 		}
 		m_portGrid.Draw();
 		LegoS32 middleX = (m_portCellRects[0].m_left + m_portCellRects[BrickGrid::c_columns - 1].m_right) >> 1;
@@ -854,8 +857,13 @@ void CarBuildScreen::PortDrawColumn()
 		const Rect* toolRects[2] = {&m_portQuickRect, &m_portClearRect};
 		for (LegoS32 i = 0; i < 2; i++) {
 			const Rect& r = *toolRects[i];
-			text(c_carTools[i], (r.m_left + r.m_right) >> 1, (r.m_top + r.m_bottom) >> 1, 17.0f,
-				 m_portHoverCarTool == i ? c_white : c_grey);
+			text(
+				c_carTools[i],
+				(r.m_left + r.m_right) >> 1,
+				(r.m_top + r.m_bottom) >> 1,
+				17.0f,
+				m_portHoverCarTool == i ? c_white : c_grey
+			);
 		}
 		if (m_portNoticeMs > 0) {
 			LegoS32 y = m_portQuickRect.m_bottom + static_cast<LegoS32>(22.0f * s);
@@ -1032,8 +1040,13 @@ void CarBuildScreen::PortDrawHelp()
 	auto X = [&](LegoFloat p_x) { return static_cast<LegoS32>(m_portOriginX + p_x * s + 0.5f); };
 	auto Y = [&](LegoFloat p_y) { return static_cast<LegoS32>(m_portOriginY + p_y * s + 0.5f); };
 	// Left-aligned (or centred) text whose letters are p_size layout pixels high; returns its width.
-	auto text = [&](const LegoChar* p_text, LegoS32 p_x, LegoS32 p_middleY, LegoFloat p_size, LegoU32 p_color,
-					LegoBool32 p_center, LegoBool32 p_draw) {
+	auto text = [&](const LegoChar* p_text,
+					LegoS32 p_x,
+					LegoS32 p_middleY,
+					LegoFloat p_size,
+					LegoU32 p_color,
+					LegoBool32 p_center,
+					LegoBool32 p_draw) {
 		LegoS32 width;
 		LegoS32 height;
 		font->MeasureString(p_text, &width, &height);
@@ -1191,7 +1204,8 @@ void CarBuildScreen::PortDrawHost(GolFont* p_font)
 	// between them.
 	static const LegoChar* const c_bottom[2] = {"TEST DRIVE", "FINISH"};
 	LegoS32 gap = static_cast<LegoS32>(16.0f * s);
-	LegoS32 rowLeft = m_portNameRect.m_left > m_portBottomRects[0].m_left ? m_portBottomRects[0].m_left : m_portNameRect.m_left;
+	LegoS32 rowLeft =
+		m_portNameRect.m_left > m_portBottomRects[0].m_left ? m_portBottomRects[0].m_left : m_portNameRect.m_left;
 	LegoS32 rowRight = m_portBottomRects[1].m_right;
 	for (LegoS32 i = 0; i < 2; i++) {
 		Rect& r = m_portBottomRects[i];
@@ -1250,7 +1264,17 @@ void CarBuildScreen::PortDrawHost(GolFont* p_font)
 		note.m_top = note.m_bottom - static_cast<LegoS32>(28.0f * s);
 		Fill(note, 0xf0060c3c);
 		Frame(note, 2.0f * s, 0xffe03030);
-		DrawWord(m_renderer, p_font, c_ask, note.m_left + notePad, FALSE, (note.m_top + note.m_bottom) >> 1, 15.0f * s, c_white, TRUE);
+		DrawWord(
+			m_renderer,
+			p_font,
+			c_ask,
+			note.m_left + notePad,
+			FALSE,
+			(note.m_top + note.m_bottom) >> 1,
+			15.0f * s,
+			c_white,
+			TRUE
+		);
 	}
 
 	// BACK (ESC) in the real bottom-left corner, as on every screen: the menu font has brackets;
@@ -1261,7 +1285,8 @@ void CarBuildScreen::PortDrawHost(GolFont* p_font)
 	GolFont* menuFont = m_renderer->FindFontByName("fontmenu");
 	if (menuFont) {
 		// 24: the same letter size as BACK (ESC) on the other screens.
-		LegoS32 w = DrawWord(m_renderer, menuFont, "BACK (ESC)", back.m_left, FALSE, backMiddle, 24.0f, backColor, TRUE);
+		LegoS32 w =
+			DrawWord(m_renderer, menuFont, "BACK (ESC)", back.m_left, FALSE, backMiddle, 24.0f, backColor, TRUE);
 		back.m_right = back.m_left + w;
 	}
 	else {
@@ -1350,7 +1375,7 @@ void CarBuildScreen::PortPickChassisCell(LegoS32 p_cell)
 		return;
 	}
 	if (!PortChassisUnlocked(p_cell)) {
-		m_soundGroupBinding->PlaySoundByIndex(18);
+		MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		return;
 	}
 	if (p_cell == PortCurrentSet()) {
@@ -1426,7 +1451,7 @@ LegoBool32 CarBuildScreen::PortAskKey(InputEventQueue::Event* p_event)
 			m_portAskOpen = FALSE;
 		}
 		break;
-	case 0x01: // Esc
+	case 0x01:                                                      // Esc
 		MenuSound_PlayPress(m_soundGroupBinding, MenuSound_c_back); // [library:audio]
 		m_portAskOpen = FALSE;
 		break;

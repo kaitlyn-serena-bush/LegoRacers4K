@@ -164,7 +164,50 @@ SoundData* BackClick()
 	}
 	return &s_sound;
 }
+// A button press, and a brick that cannot go where it was put (Master, 12-01, from Freesound, CC0).
+#include "buttonclick.inc"
+#include "denyplace.inc"
+SoundData* EmbeddedSound(SoundData* p_sound, LegoBool32* p_made, const LegoS16* p_samples, LegoU32 p_count)
+{
+	if (!*p_made) {
+		*p_made = TRUE;
+		p_sound->LoadSamples(p_samples, p_count, c_sampleRate);
+	}
+	return p_sound;
+}
+
+SoundData* ButtonClick()
+{
+	static SoundData s_sound;
+	static LegoBool32 s_made = FALSE;
+	return EmbeddedSound(
+		&s_sound,
+		&s_made,
+		c_buttonClickSamples,
+		sizeof(c_buttonClickSamples) / sizeof(c_buttonClickSamples[0])
+	);
+}
+
+SoundData* DenyPlace()
+{
+	static SoundData s_sound;
+	static LegoBool32 s_made = FALSE;
+	return EmbeddedSound(
+		&s_sound,
+		&s_made,
+		c_denyPlaceSamples,
+		sizeof(c_denyPlaceSamples) / sizeof(c_denyPlaceSamples[0])
+	);
+}
 } // namespace
+
+void MenuSound_PlayDeny(SoundGroupBinding* p_binding)
+{
+	LogSound("deny", 0, 1.0f);
+	if (p_binding) {
+		p_binding->PlaySoundDataAtVolume(DenyPlace(), 1.0f);
+	}
+}
 
 void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 {
@@ -213,6 +256,9 @@ void MenuSound_PlayPress(SoundGroupBinding* p_binding, LegoU32 p_ownSound)
 	if (p_binding) {
 		if (p_ownSound == MenuSound_c_back) {
 			p_binding->PlaySoundDataAtVolume(BackClick(), c_pressVolume);
+		}
+		else if (!p_ownSound || p_ownSound == MenuSound_c_activate) {
+			p_binding->PlaySoundDataAtVolume(ButtonClick(), c_pressVolume);
 		}
 		else {
 			p_binding->PlaySoundAtVolume(p_ownSound ? p_ownSound : MenuSound_c_activate, c_pressVolume);

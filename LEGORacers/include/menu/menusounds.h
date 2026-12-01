@@ -23,6 +23,9 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue);
 // The one button press. Every button calls this when it is pressed, whichever way (click, Enter,
 // Esc, a pad button, a button the port draws itself). p_ownSound is the button's own sound from
 // the game data (1-based menu sound, 0 = none given); back buttons pass MenuSound_c_back.
+// [library:audio] LegoRacers4K: a brick that cannot go where it was put (was the game's sound 18,
+// noconnct.pcm).
+void MenuSound_PlayDeny(SoundGroupBinding* p_binding);
 void MenuSound_PlayPress(SoundGroupBinding* p_binding, LegoU32 p_ownSound);
 
 // Options volume slider: a soft tick whose pitch follows the level (0-100).
