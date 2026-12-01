@@ -109,5 +109,3 @@ int MiniwinHdGetFontCells(
 	int* p_inkHeight
 );
 
-// Disables HD replacements for this run (command line --nohd).
-void MiniwinHdSetEnabled(bool p_enabled);

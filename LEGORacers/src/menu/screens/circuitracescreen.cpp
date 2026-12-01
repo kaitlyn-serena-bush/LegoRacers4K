@@ -8,6 +8,7 @@
 #include "golstring.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/portlayout.h"
 #include "race/data/racenameentry.h"
 #include "world/golworlddatabase.h"
 
@@ -72,34 +73,18 @@ void CircuitRaceScreen::CreateWidgets()
 // [library:config] LegoRacers4K layout, like Race Select: title centred, the preview with the circuit
 // arrows on either side, the circuit name below it, OK bottom-right and MAIN MENU bottom-left. The
 // circuit number and the hosting champion are gone.
-static void PlaceWidget(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_right += p_left - rect.m_left;
-	rect.m_bottom += p_top - rect.m_top;
-	rect.m_left = p_left;
-	rect.m_top = p_top;
-	p_widget->SetRect(&rect);
-}
-
-static LegoS32 CenterLeft(MenuWidget* p_widget)
-{
-	const Rect* r = p_widget->GetRect();
-	return 320 - ((r->m_right - r->m_left) >> 1);
-}
-
 void CircuitRaceScreen::LayoutCentered()
 {
-	PlaceWidget(&m_infoLabel, CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
+	PortLayout::MoveTo(&m_infoLabel, PortLayout::CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
 
 	const LegoS32 frameTop = 118; // the circuit name sits above the preview
-	LegoS32 frameLeft = CenterLeft(&m_borderFrame);
+	LegoS32 frameLeft = PortLayout::CenterLeft(&m_borderFrame);
 	LegoS32 dx = frameLeft - m_borderFrame.GetRect()->m_left;
 	LegoS32 dy = frameTop - m_borderFrame.GetRect()->m_top;
 	LegoS32 frameWidth = m_borderFrame.GetRect()->m_right - m_borderFrame.GetRect()->m_left;
 	LegoS32 frameHeight = m_borderFrame.GetRect()->m_bottom - m_borderFrame.GetRect()->m_top;
-	PlaceWidget(&m_borderFrame, frameLeft, frameTop);
-	PlaceWidget(&m_sceneWidget, m_sceneWidget.GetRect()->m_left + dx, m_sceneWidget.GetRect()->m_top + dy);
+	PortLayout::MoveTo(&m_borderFrame, frameLeft, frameTop);
+	PortLayout::MoveTo(&m_sceneWidget, m_sceneWidget.GetRect()->m_left + dx, m_sceneWidget.GetRect()->m_top + dy);
 	m_sceneWidget.ComputeViewportRect();
 	if (m_sceneWidget.m_frame) {
 		m_sceneWidget.m_frame->SetViewportRect(&m_sceneWidget.m_viewportRect);
@@ -127,7 +112,7 @@ void CircuitRaceScreen::LayoutCentered()
 	arrow.m_left = selectorWidth - arrowSize;
 	arrow.m_right = selectorWidth;
 	m_trackSelector.GetNextButton().SetRect(&arrow);
-	PlaceWidget(&m_trackCarousel, (selectorWidth - arrowSize) >> 1, 0);
+	PortLayout::MoveTo(&m_trackCarousel, (selectorWidth - arrowSize) >> 1, 0);
 	m_trackCarousel.ClearFlags(2);
 
 	// Circuit name (the race name label) above the preview, under the title (as on the race pages).
@@ -155,7 +140,7 @@ void CircuitRaceScreen::LayoutCentered()
 	m_startButton.SetRect(&start);
 	m_previewStartButton = &m_startButton;                      // [library:input]
 	m_focusBackButton = &m_backButton;                          // [library:input]
-	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
+	PortLayout::MoveTo(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 	PlaceTitleAndBack(&m_infoLabel);
 	LayoutModeSelector(&m_infoLabel, 0);
 	ShowAllRaces();

@@ -135,7 +135,6 @@ private:
 	void ApplyState(const MiniwinRasterState& p_state);
 	static GLenum BlendFactor(D3DBLEND p_blend);
 	static GLenum CompareFunc(D3DCMPFUNC p_func);
-	void HandleFrameDump();
 
 	SDL_Window* m_window = nullptr;
 	std::unordered_set<Uint32> m_mipmappedTextures; // [library:hd]
@@ -779,62 +778,6 @@ void MiniwinGles3Backend::EndScene()
 {
 }
 
-void MiniwinGles3Backend::HandleFrameDump()
-{
-	// Periodic screenshots for automated testing: RACERS_DUMP_EVERY="ms:prefix"
-	// writes prefix-<seconds>.bmp every ms milliseconds.
-	static const char* periodicSpec = getenv("RACERS_DUMP_EVERY");
-	if (periodicSpec && periodicSpec[0]) {
-		const char* colon = SDL_strchr(periodicSpec, ':');
-		if (colon) {
-			static Uint64 lastDumpMs;
-			Uint64 intervalMs = (Uint64) SDL_atoi(periodicSpec);
-			Uint64 nowMs = SDL_GetTicks();
-			if (intervalMs && nowMs - lastDumpMs >= intervalMs) {
-				lastDumpMs = nowMs;
-				char path[512];
-				SDL_snprintf(path, sizeof(path), "%s-%03llu.bmp", colon + 1, (unsigned long long) (nowMs / 1000));
-				SDL_Surface* shot = ReadBackbuffer();
-				if (shot) {
-					SDL_SaveBMP(shot, path);
-					SDL_DestroySurface(shot);
-				}
-			}
-		}
-	}
-
-	static const char* dumpSpec = getenv("RACERS_DUMP_FRAME");
-	if (!dumpSpec || !dumpSpec[0]) {
-		return;
-	}
-
-	// Format: "N:path" (dump frame N to path); multiple entries separated by ','.
-	char spec[512];
-	SDL_strlcpy(spec, dumpSpec, sizeof(spec));
-
-	char* saveptr = nullptr;
-	for (char* entry = SDL_strtok_r(spec, ",", &saveptr); entry; entry = SDL_strtok_r(nullptr, ",", &saveptr)) {
-		char* colon = SDL_strchr(entry, ':');
-		if (!colon) {
-			continue;
-		}
-		*colon = '\0';
-		if ((Uint64) SDL_atoi(entry) == m_frameCounter) {
-			SDL_Surface* shot = ReadBackbuffer();
-			if (shot) {
-				SDL_SaveBMP(shot, colon + 1);
-				SDL_LogInfo(
-					LOG_CATEGORY_MINIWIN,
-					"Dumped frame %llu to %s",
-					(unsigned long long) m_frameCounter,
-					colon + 1
-				);
-				SDL_DestroySurface(shot);
-			}
-		}
-	}
-}
-
 void MiniwinGles3Backend::Present()
 {
 	MiniwinPhaseScope phase(MINIWIN_PHASE_PRESENT);
@@ -890,7 +833,7 @@ void MiniwinGles3Backend::Present()
 	g_miniwinStatTexUploads = 0;
 	g_miniwinStatTexUploadBytes = 0;
 
-	HandleFrameDump();
+	MiniwinBackend_HandleFrameDump(this, m_frameCounter);
 	MiniwinStill_Service(this);
 
 	{

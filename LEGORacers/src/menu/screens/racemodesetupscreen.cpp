@@ -5,6 +5,7 @@
 #include "golstringtable.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/portlayout.h"
 #include "race/data/racenameentry.h"
 #include "save/savesystem.h"
 
@@ -134,36 +135,20 @@ void RaceModeSetupScreen::CreateWidgets()
 // [library:config] LegoRacers4K layout, like Racer Select: title centred, circuit picker below it, the
 // preview with the race arrows on either side, the race name below the preview, OK bottom-right and
 // MAIN MENU bottom-left.
-static void PlaceWidget(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_right += p_left - rect.m_left;
-	rect.m_bottom += p_top - rect.m_top;
-	rect.m_left = p_left;
-	rect.m_top = p_top;
-	p_widget->SetRect(&rect);
-}
-
-static LegoS32 CenterLeft(MenuWidget* p_widget)
-{
-	const Rect* r = p_widget->GetRect();
-	return 320 - ((r->m_right - r->m_left) >> 1);
-}
-
 void RaceModeSetupScreen::LayoutCentered()
 {
-	PlaceWidget(&m_infoLabel, CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
-	PlaceWidget(&m_trackSelector, CenterLeft(&m_trackSelector), 66);
+	PortLayout::MoveTo(&m_infoLabel, PortLayout::CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
+	PortLayout::MoveTo(&m_trackSelector, PortLayout::CenterLeft(&m_trackSelector), 66);
 
 	// Preview: the frame and the scene inside it move together.
 	const LegoS32 frameTop = 118;
-	LegoS32 frameLeft = CenterLeft(&m_borderFrame);
+	LegoS32 frameLeft = PortLayout::CenterLeft(&m_borderFrame);
 	LegoS32 dx = frameLeft - m_borderFrame.GetRect()->m_left;
 	LegoS32 dy = frameTop - m_borderFrame.GetRect()->m_top;
 	LegoS32 frameWidth = m_borderFrame.GetRect()->m_right - m_borderFrame.GetRect()->m_left;
 	LegoS32 frameHeight = m_borderFrame.GetRect()->m_bottom - m_borderFrame.GetRect()->m_top;
-	PlaceWidget(&m_borderFrame, frameLeft, frameTop);
-	PlaceWidget(&m_sceneWidget, m_sceneWidget.GetRect()->m_left + dx, m_sceneWidget.GetRect()->m_top + dy);
+	PortLayout::MoveTo(&m_borderFrame, frameLeft, frameTop);
+	PortLayout::MoveTo(&m_sceneWidget, m_sceneWidget.GetRect()->m_left + dx, m_sceneWidget.GetRect()->m_top + dy);
 	m_sceneWidget.ComputeViewportRect();
 	if (m_sceneWidget.m_frame) {
 		m_sceneWidget.m_frame->SetViewportRect(&m_sceneWidget.m_viewportRect);
@@ -196,7 +181,7 @@ void RaceModeSetupScreen::LayoutCentered()
 	arrow.m_right = selectorWidth;
 	selector->GetNextButton().SetRect(&arrow);
 	LegoS32 carouselWidth = carousel->GetRect()->m_right - carousel->GetRect()->m_left;
-	PlaceWidget(carousel, (selectorWidth - carouselWidth) >> 1, 0);
+	PortLayout::MoveTo(carousel, (selectorWidth - carouselWidth) >> 1, 0);
 	(void) nameHeight;
 
 	// No OK button: the start button is an invisible area over the preview, so clicking the
@@ -210,7 +195,7 @@ void RaceModeSetupScreen::LayoutCentered()
 	m_startButton.SetRect(&start);
 	m_previewStartButton = &m_startButton;                      // [library:input]
 	m_focusBackButton = &m_backButton;                          // [library:input]
-	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
+	PortLayout::MoveTo(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 
 	CenterBestTimePanel();
 }
@@ -231,14 +216,14 @@ void RaceModeSetupScreen::CenterBestTimePanel()
 	m_timeLabel.SetString(&text, TRUE);
 
 	LegoS32 row = m_borderFrame.GetRect()->m_bottom + 4;
-	PlaceWidget(&m_recordTypeLabel, CenterLeft(&m_recordTypeLabel), row);
+	PortLayout::MoveTo(&m_recordTypeLabel, PortLayout::CenterLeft(&m_recordTypeLabel), row);
 	row += 26;
 	const LegoS32 gap = 24;
 	LegoS32 holderWidth = m_holderNameLabel.GetRect()->m_right - m_holderNameLabel.GetRect()->m_left;
 	LegoS32 timeWidth = m_timeLabel.GetRect()->m_right - m_timeLabel.GetRect()->m_left;
 	LegoS32 left = 320 - ((holderWidth + gap + timeWidth) >> 1);
-	PlaceWidget(&m_holderNameLabel, left, row);
-	PlaceWidget(&m_timeLabel, left + holderWidth + gap, row);
+	PortLayout::MoveTo(&m_holderNameLabel, left, row);
+	PortLayout::MoveTo(&m_timeLabel, left + holderWidth + gap, row);
 }
 
 // [library:config] Every track once, in circuit order (mirrored repeats left out).
@@ -333,7 +318,7 @@ LegoBool32 RaceModeSetupScreen::Initialize(MenuGameContext* p_context, MenuScree
 	LayoutCentered();
 	if (!m_listActive) {
 		// Grand Prix: the circuit picker takes the race name's place above the preview.
-		PlaceWidget(&m_trackSelector, CenterLeft(&m_trackSelector), 80);
+		PortLayout::MoveTo(&m_trackSelector, PortLayout::CenterLeft(&m_trackSelector), 80);
 	}
 
 	// [library:config] English: the Time Trial title says TIME TRIAL.
@@ -360,7 +345,7 @@ LegoBool32 RaceModeSetupScreen::Initialize(MenuGameContext* p_context, MenuScree
 			s_titleBuffer[length] = 0;
 			s_title.CopyFromBufSelection(s_titleBuffer, static_cast<undefined2>(length + 1));
 			m_infoLabel.SetString(&s_title, 0);
-			PlaceWidget(&m_infoLabel, CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
+			PortLayout::MoveTo(&m_infoLabel, PortLayout::CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
 		}
 	}
 	PlaceTitleAndBack(&m_infoLabel); // [library:config]

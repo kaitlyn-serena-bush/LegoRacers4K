@@ -24,7 +24,6 @@ void MiniwinInput_HandleEvent(const SDL_Event& p_event);
 void MiniwinGamepad_Init();
 void MiniwinGamepad_HandleMainThreadEvent(const SDL_Event& p_event);
 int MiniwinGamepad_ConnectedMask(); // bit i set = slot i has a pad
-bool MiniwinGamepad_GetName(int p_slot, char* p_buffer, size_t p_size);
 // DirectInput DIK_* code for an SDL key name ("Left", "Right Ctrl", "Keypad 4"), 0 if unknown.
 int MiniwinInput_DikFromKeyName(const char* p_name);
 // SDL key name for a DirectInput DIK_* code ("" if unknown); the reverse of the above.
@@ -122,7 +121,6 @@ enum MiniwinBackendId {
 	MINIWIN_BACKEND_OPENGLES3 = 2,
 };
 void MiniwinSetBackend(MiniwinBackendId p_backend);
-MiniwinBackendId MiniwinGetBackend();
 
 // Maps a --renderer name to an id ("sdlgpu"/"gpu"; "opengl3"/"opengl"/"gl";
 // "opengles3"/"gles3"/"gles"/"webgl2"). Returns false on an unknown name (the caller

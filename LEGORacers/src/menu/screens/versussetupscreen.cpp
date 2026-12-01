@@ -6,6 +6,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
+#include "menu/portlayout.h"
 
 namespace
 {
@@ -17,15 +18,7 @@ enum {
 
 const char* const c_rowTitles[VersusSetupScreen::c_rowCount] = {"RACE TYPE", "NUMBER OF PLAYERS", "NUMBER OF LAPS"};
 
-void MoveTo(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_right += p_left - rect.m_left;
-	rect.m_bottom += p_top - rect.m_top;
-	rect.m_left = p_left;
-	rect.m_top = p_top;
-	p_widget->SetRect(&rect);
-}
+using PortLayout::MoveTo;
 } // namespace
 
 VersusSetupScreen::VersusSetupScreen()

@@ -14,14 +14,21 @@ namespace PortLayout
 {
 
 // The game's strings are 16-bit; p_buffer must outlive p_string (the string keeps pointing at it).
-inline void SetAscii(GolString* p_string, undefined2* p_buffer, const char* p_text)
+// p_capacity is p_buffer's length in characters: longer text is cut to fit.
+inline void SetAscii(GolString* p_string, undefined2* p_buffer, LegoU32 p_capacity, const char* p_text)
 {
-	LegoS32 length = 0;
-	for (; p_text[length]; length++) {
+	LegoU32 length = 0;
+	for (; p_text[length] && length + 1 < p_capacity; length++) {
 		p_buffer[length] = static_cast<LegoU8>(p_text[length]);
 	}
 	p_buffer[length] = 0;
 	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(length + 1));
+}
+
+template <LegoU32 N>
+inline void SetAscii(GolString* p_string, undefined2 (&p_buffer)[N], const char* p_text)
+{
+	SetAscii(p_string, p_buffer, N, p_text);
 }
 
 inline void MoveTo(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
@@ -38,6 +45,13 @@ inline void MoveBy(MenuWidget* p_widget, LegoS32 p_dx, LegoS32 p_dy)
 {
 	const Rect* rect = p_widget->GetRect();
 	MoveTo(p_widget, rect->m_left + p_dx, rect->m_top + p_dy);
+}
+
+// The left edge that centres p_widget on the 4:3 screen.
+inline LegoS32 CenterLeft(MenuWidget* p_widget)
+{
+	const Rect* rect = p_widget->GetRect();
+	return 320 - ((rect->m_right - rect->m_left) >> 1);
 }
 
 // The real left screen edge (in game x; the widescreen sides are at x < 0).

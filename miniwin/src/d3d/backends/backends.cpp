@@ -46,11 +46,6 @@ void MiniwinSetBackend(MiniwinBackendId p_backend)
 	g_resolved = false;
 }
 
-MiniwinBackendId MiniwinGetBackend()
-{
-	return g_activeBackend;
-}
-
 bool MiniwinBackendFromName(const char* p_name, MiniwinBackendId* p_id)
 {
 	if (!p_name || !p_id) {

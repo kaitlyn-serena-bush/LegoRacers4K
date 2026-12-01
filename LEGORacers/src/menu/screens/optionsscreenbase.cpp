@@ -9,6 +9,7 @@
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/portlayout.h"
 
 #include <miniwin/miniwinapp.h>
 
@@ -172,28 +173,18 @@ static const LegoS32 c_buttonTextInset = 32;
 static const LegoS32 c_selectorRaise = 4;
 static const LegoS32 c_labelGap = 16; // least space between a row title and its control
 
-static void PlaceAt(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_right += p_left - rect.m_left;
-	rect.m_bottom += p_top - rect.m_top;
-	rect.m_left = p_left;
-	rect.m_top = p_top;
-	p_widget->SetRect(&rect);
-}
-
 // Label: left column, vertically centred on the row.
 static void PlaceRowLabel(MenuWidget* p_widget, LegoS32 p_rowCenter)
 {
 	const Rect* rect = p_widget->GetRect();
-	PlaceAt(p_widget, LabelLeft(), p_rowCenter - ((rect->m_bottom - rect->m_top) >> 1));
+	PortLayout::MoveTo(p_widget, LabelLeft(), p_rowCenter - ((rect->m_bottom - rect->m_top) >> 1));
 }
 
 // Control: right column, vertically centred on the row.
 static void PlaceRowControl(MenuWidget* p_widget, LegoS32 p_rowCenter)
 {
 	const Rect* rect = p_widget->GetRect();
-	PlaceAt(
+	PortLayout::MoveTo(
 		p_widget,
 		ControlRight() - (rect->m_right - rect->m_left),
 		p_rowCenter - ((rect->m_bottom - rect->m_top) >> 1)
@@ -201,19 +192,9 @@ static void PlaceRowControl(MenuWidget* p_widget, LegoS32 p_rowCenter)
 }
 
 // Short one-line English title ("OPPONENTS", "LANGUAGE"); other languages keep theirs.
-static void SetShortTitle(GolString* p_string, undefined2* p_buffer, const char* p_text)
-{
-	LegoS32 length = 0;
-	for (; p_text[length] && length < 63; length++) {
-		p_buffer[length] = static_cast<LegoU8>(p_text[length]);
-	}
-	p_buffer[length] = 0;
-	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(length + 1));
-}
-
 static void SetShortTitle(MenuTextLabel* p_label, GolString* p_string, undefined2* p_buffer, const char* p_text)
 {
-	SetShortTitle(p_string, p_buffer, p_text);
+	PortLayout::SetAscii(p_string, p_buffer, 64, p_text);
 	p_label->SetString(p_string, TRUE);
 }
 
@@ -406,10 +387,10 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 	CreateTextButton(&m_backButton, 0x3f, 0x43, 2);
 	// Links to other screens: their own group under the settings, same left edge.
 	if (titles) {
-		SetShortTitle(&m_rowTitleStrings[2], m_rowTitleBuffers[2], titles[5]);
+		PortLayout::SetAscii(&m_rowTitleStrings[2], m_rowTitleBuffers[2], titles[5]);
 		m_creditsButton.SetText(&m_rowTitleStrings[2]);
 		// One entry for every player; the controls screen cycles between them.
-		SetShortTitle(&m_rowTitleStrings[4], m_rowTitleBuffers[4], titles[4]);
+		PortLayout::SetAscii(&m_rowTitleStrings[4], m_rowTitleBuffers[4], titles[4]);
 		m_controls1Button.SetText(&m_rowTitleStrings[4]);
 	}
 	m_controls2Button.ClearFlags(2);
@@ -418,13 +399,13 @@ void OptionsScreenBase::CreateSinglePageWidgets()
 	MenuWidget* links[2] = {&m_controls1Button, &m_creditsButton};
 	for (i = 0; i < 2; i++) {
 		const Rect* rect = links[i]->GetRect();
-		PlaceAt(
+		PortLayout::MoveTo(
 			links[i],
 			LabelLeft() - c_buttonTextInset,
 			c_rowFirst + (3 + i) * c_rowStep - ((rect->m_bottom - rect->m_top) >> 1)
 		);
 	}
-	PlaceAt(&m_backButton, LabelLeft() - c_buttonTextInset - c_backArrowShift, c_backTop);
+	PortLayout::MoveTo(&m_backButton, LabelLeft() - c_buttonTextInset - c_backArrowShift, c_backTop);
 }
 
 // FUNCTION: LEGORACERS 0x004831d0
@@ -619,7 +600,7 @@ void OptionsScreenBase::ShowMainButtons()
 		m_backButton.SetText(&m_rowTitleStrings[3]);
 	}
 	// MAIN MENU sits in the bottom-left corner of the (wide) screen, as on every menu.
-	PlaceAt(&m_backButton, 3 - MiniwinGetWideExtra(), 418);
+	PortLayout::MoveTo(&m_backButton, 3 - MiniwinGetWideExtra(), 418);
 }
 
 // FUNCTION: LEGORACERS 0x00483640

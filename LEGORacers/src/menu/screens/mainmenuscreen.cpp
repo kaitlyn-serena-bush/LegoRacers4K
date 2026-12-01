@@ -6,6 +6,7 @@
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/portlayout.h"
 
 #include <miniwin/hdtexture.h>
 #include <miniwin/miniwinapp.h>
@@ -29,17 +30,6 @@ static const char* const c_mainMenuNames[9][5] = {
 	{"BYGG", "EN SPILLER", "FLERSPILLER", "VALG", "AVSLUTT"},
 	{"BOUWEN", "EEN SPELER", "MULTIPLAYER", "OPTIES", "AFSLUITEN"},
 };
-
-static void SetLatin1Text(MenuTextButton* p_button, GolString* p_string, undefined2* p_buffer, const char* p_text)
-{
-	LegoS32 length = 0;
-	for (; p_text[length] && length < 31; length++) {
-		p_buffer[length] = static_cast<LegoU8>(p_text[length]);
-	}
-	p_buffer[length] = 0;
-	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(length + 1));
-	p_button->SetText(p_string);
-}
 
 static LegoU8 g_menuDriverCosmeticIds[] = {0x13, 0x12, 0x16, 0x15, 0x14, 0x17, 0, 0};
 
@@ -208,7 +198,8 @@ LegoBool32 MainMenuScreen::Initialize(MenuGameContext* p_context, MenuScreenCrea
 				MenuTextButton* named[] =
 					{&m_garageButton, &m_circuitRaceButton, &m_versusRaceButton, &m_optionsButton, &m_exitButton};
 				for (LegoS32 i = 0; i < 5; i++) {
-					SetLatin1Text(named[i], &s_names[i], s_nameBuffers[i], c_mainMenuNames[language][i]);
+					PortLayout::SetAscii(&s_names[i], s_nameBuffers[i], c_mainMenuNames[language][i]);
+				named[i]->SetText(&s_names[i]);
 				}
 			}
 		}

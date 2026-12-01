@@ -32,15 +32,7 @@ const LegoU32 c_gridSlotCount = 6;
 // Menus normally map every pad button to "accept" (MenuInputHandler::MapAllJoystickButtons).
 undefined2 g_acceptAllMapping[256];
 
-void MoveTo(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_right += p_left - rect.m_left;
-	rect.m_bottom += p_top - rect.m_top;
-	rect.m_left = p_left;
-	rect.m_top = p_top;
-	p_widget->SetRect(&rect);
-}
+using PortLayout::MoveTo;
 } // namespace
 
 CoopPickScreen::CoopPickScreen()

@@ -575,19 +575,6 @@ int MiniwinGamepad_ConnectedMask()
 	return mask;
 }
 
-bool MiniwinGamepad_GetName(int p_slot, char* p_buffer, size_t p_size)
-{
-	bool connected = false;
-	SDL_LockMutex(GamepadMutex());
-	if (p_slot >= 0 && p_slot < c_gamepadSlotCount && g_gamepadSlots[p_slot].m_pad) {
-		const char* name = SDL_GetGamepadName(g_gamepadSlots[p_slot].m_pad);
-		SDL_strlcpy(p_buffer, name ? name : "Gamepad", p_size);
-		connected = true;
-	}
-	SDL_UnlockMutex(GamepadMutex());
-	return connected;
-}
-
 // --- Joystick instance GUIDs (one per gamepad slot) ---
 
 static GUID JoystickGuid(int p_slot)

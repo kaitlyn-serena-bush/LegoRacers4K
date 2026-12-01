@@ -5,6 +5,7 @@
 #include "input/inputdevice.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreenid.h"
+#include "menu/portlayout.h"
 
 #include <SDL3/SDL.h>
 #include <miniwin/miniwinapp.h>
@@ -137,33 +138,18 @@ LegoBool32 PickRacerScreen::HandleKeyUp(
 
 // [library:config] LegoRacers4K layout: title and racer picture centred, arrows and name
 // underneath, CANCEL bottom-left and OK bottom-right, no CONFIG button (it lives in Options).
-static void PlaceWidget(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_right += p_left - rect.m_left;
-	rect.m_bottom += p_top - rect.m_top;
-	rect.m_left = p_left;
-	rect.m_top = p_top;
-	p_widget->SetRect(&rect);
-}
-
 void PickRacerScreen::LayoutCentered()
 {
-	auto centerX = [](MenuWidget* w) {
-		const Rect* r = w->GetRect();
-		return 320 - ((r->m_right - r->m_left) >> 1);
-	};
-
-	PlaceWidget(&m_infoLabel, centerX(&m_infoLabel), m_infoLabel.GetRect()->m_top);
+	PortLayout::MoveTo(&m_infoLabel, PortLayout::CenterLeft(&m_infoLabel), m_infoLabel.GetRect()->m_top);
 	{
 		const Rect* fr = m_sceneViews[0].GetFrame()->GetRect();
-		PlaceWidget(m_sceneViews[0].GetFrame(), 320 - ((fr->m_right - fr->m_left) >> 1), fr->m_top - 24);
+		PortLayout::MoveTo(m_sceneViews[0].GetFrame(), 320 - ((fr->m_right - fr->m_left) >> 1), fr->m_top - 24);
 	}
 	m_sceneViews[0].RefreshViewport();
-	PlaceWidget(&m_nameSelectors[0], centerX(&m_nameSelectors[0]), 364);
+	PortLayout::MoveTo(&m_nameSelectors[0], PortLayout::CenterLeft(&m_nameSelectors[0]), 364);
 	m_controlsButton.ClearFlags(2);
-	PlaceWidget(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real corners
-	PlaceWidget(
+	PortLayout::MoveTo(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real corners
+	PortLayout::MoveTo(
 		&m_startButton,
 		640 - 3 + MiniwinGetWideExtra() - (m_startButton.GetRect()->m_right - m_startButton.GetRect()->m_left),
 		418
@@ -173,12 +159,7 @@ void PickRacerScreen::LayoutCentered()
 // [library:input] Points p_string at p_buffer holding p_text.
 void PickRacerScreen::SetCoopText(GolString* p_string, undefined2* p_buffer, LegoU32 p_size, const LegoChar* p_text)
 {
-	LegoU32 i = 0;
-	for (; p_text[i] && i < p_size - 1; i++) {
-		p_buffer[i] = static_cast<LegoU8>(p_text[i]);
-	}
-	p_buffer[i] = 0;
-	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(i + 1));
+	PortLayout::SetAscii(p_string, p_buffer, p_size, p_text);
 }
 
 // [library:input] Versus with up to 4 players. Each player picks in turn; from player 2

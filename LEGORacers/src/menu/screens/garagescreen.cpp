@@ -34,17 +34,6 @@ static const char* const c_buildMenuNames[9][5] = {
 	{"NIEUW", "BEWERKEN", "KOPI\xcbREN", "WISSEN", "TESTRIT"},
 };
 
-static void SetLatin1Text(MenuTextButton* p_button, GolString* p_string, undefined2* p_buffer, const char* p_text)
-{
-	LegoS32 length = 0;
-	for (; p_text[length] && length < 31; length++) {
-		p_buffer[length] = static_cast<LegoU8>(p_text[length]);
-	}
-	p_buffer[length] = 0;
-	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(length + 1));
-	p_button->SetText(p_string);
-}
-
 DECOMP_SIZE_ASSERT(GarageScreen, 0x6410)
 
 // FUNCTION: LEGORACERS 0x0047e2b0
@@ -92,14 +81,6 @@ static void CenterTitle(MenuWidget* p_title)
 	rect.m_left = 320 - (width >> 1);
 	rect.m_right = rect.m_left + width;
 	p_title->SetRect(&rect);
-}
-
-static void MoveBy(MenuWidget* p_widget, LegoS32 p_dx)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_left += p_dx;
-	rect.m_right += p_dx;
-	p_widget->SetRect(&rect);
 }
 
 // FUNCTION: LEGORACERS 0x0047e550
@@ -213,7 +194,8 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 			static GolString s_names[5];
 			static undefined2 s_nameBuffers[5][32];
 			for (LegoS32 i = 0; i < 5; i++) {
-				SetLatin1Text(buttons[i], &s_names[i], s_nameBuffers[i], c_buildMenuNames[language][i]);
+				PortLayout::SetAscii(&s_names[i], s_nameBuffers[i], c_buildMenuNames[language][i]);
+				buttons[i]->SetText(&s_names[i]);
 			}
 		}
 		// The option column is centred between the real left screen edge and the preview window.
@@ -235,7 +217,7 @@ LegoBool32 GarageScreen::Initialize(MenuGameContext* p_context, MenuScreenCreate
 		// size, so a long name on the hidden page never shrinks the shown one.
 		LegoFloat scale[2] = {1.0f, 1.0f};
 		for (LegoS32 i = 0; i < 8; i++) {
-			MoveBy(buttons[i], shift);
+			PortLayout::MoveBy(buttons[i], shift, 0);
 			LegoFloat fit = buttons[i]->FitScaleRight(space + c_englishHalfWidth);
 			LegoS32 page = i < 5 ? 0 : 1;
 			scale[page] = fit < scale[page] ? fit : scale[page];

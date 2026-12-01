@@ -777,12 +777,6 @@ void MiniwinHdSetFontSet(const char* p_name)
 	SDL_SetStringProperty(SDL_GetGlobalProperties(), "miniwin.hd_font_set", p_name ? p_name : "");
 }
 
-void MiniwinHdSetEnabled(bool p_enabled)
-{
-	std::lock_guard<std::mutex> lock(State().m_mutex);
-	State().m_enabled = p_enabled;
-}
-
 std::string MiniwinHdRootDir()
 {
 	HdState& state = State();

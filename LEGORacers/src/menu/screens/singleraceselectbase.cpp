@@ -8,6 +8,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuinputdispatcher.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/portlayout.h"
 #include "menu/widgets/visualstatecolor.h"
 #include "save/savesystem.h"
 #include "world/golworlddatabase.h"
@@ -216,26 +217,6 @@ void SingleRaceSelectBase::ApplyThemeColor(LegoS32 p_index)
 
 // [library:config] The Single Player / Multiplayer mode picker (see the header). Created by the
 // circuit and race screens.
-static void SetAscii(GolString* p_string, undefined2* p_buffer, const char* p_text)
-{
-	LegoS32 length = 0;
-	for (; p_text[length]; length++) {
-		p_buffer[length] = static_cast<LegoU8>(p_text[length]);
-	}
-	p_buffer[length] = 0;
-	p_string->CopyFromBufSelection(p_buffer, static_cast<undefined2>(length + 1));
-}
-
-static void MoveWidget(MenuWidget* p_widget, LegoS32 p_left, LegoS32 p_top)
-{
-	Rect rect = *p_widget->GetRect();
-	rect.m_right += p_left - rect.m_left;
-	rect.m_bottom += p_top - rect.m_top;
-	rect.m_left = p_left;
-	rect.m_top = p_top;
-	p_widget->SetRect(&rect);
-}
-
 void SingleRaceSelectBase::CreateModeSelector()
 {
 	CreateCarousel(&m_modeCarousel, 0x3e, 0x3b);
@@ -255,7 +236,7 @@ void SingleRaceSelectBase::CreateModeSelector()
 	for (LegoS32 i = 0; i < c_versusTextCount; i++) {
 		MenuTextLabel* label = i < 3 ? &m_playersLabels[i] : &m_lapsLabels[i - 3];
 		CreateTextLabel(label, 0x3a, 0x37, 0x0d);
-		SetAscii(&m_versusStrings[i], m_versusBuffers[i], c_counts[i]);
+		PortLayout::SetAscii(&m_versusStrings[i], m_versusBuffers[i], c_counts[i]);
 		label->SetString(&m_versusStrings[i], TRUE);
 		(i < 3 ? &m_playersCarousel : &m_lapsCarousel)->AddItem(label);
 	}
@@ -327,8 +308,8 @@ static undefined2 s_versusTitleBuffers[2][32];
 
 void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mode)
 {
-	SetAscii(&s_versusTitles[0], s_versusTitleBuffers[0], "MULTIPLAYER SINGLE");
-	SetAscii(&s_versusTitles[1], s_versusTitleBuffers[1], "MULTIPLAYER CIRCUIT");
+	PortLayout::SetAscii(&s_versusTitles[0], s_versusTitleBuffers[0], "MULTIPLAYER SINGLE");
+	PortLayout::SetAscii(&s_versusTitles[1], s_versusTitleBuffers[1], "MULTIPLAYER CIRCUIT");
 	m_modeVersus = (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowVersus) != 0;
 	m_modeSelectorActive = TRUE;
 	m_modeTitle = p_title; // [library:input]
@@ -398,7 +379,7 @@ void SingleRaceSelectBase::LayoutModeSelector(MenuWidget* p_title, LegoS32 p_mod
 		if (english) {
 			static GolString s_title;
 			static undefined2 s_titleBuffer[16];
-			SetAscii(&s_title, s_titleBuffer, "TIME TRIAL");
+			PortLayout::SetAscii(&s_title, s_titleBuffer, "TIME TRIAL");
 			m_modeLabels[2].SetString(&s_title, 0);
 		}
 	}
@@ -1167,10 +1148,10 @@ LegoS32 SingleRaceSelectBase::GridBottomLimit()
 void SingleRaceSelectBase::PlaceTitleAndBack(MenuWidget* p_title)
 {
 	if (p_title) {
-		MoveWidget(p_title, p_title->GetRect()->m_left, p_title->GetRect()->m_top + 8);
+		PortLayout::MoveTo(p_title, p_title->GetRect()->m_left, p_title->GetRect()->m_top + 8);
 	}
 	if (m_focusBackButton) {
-		MoveWidget(m_focusBackButton, 3 - MiniwinGetWideExtra(), 446);
+		PortLayout::MoveTo(m_focusBackButton, 3 - MiniwinGetWideExtra(), 446);
 	}
 }
 
