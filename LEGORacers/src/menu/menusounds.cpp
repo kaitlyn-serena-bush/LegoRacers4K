@@ -173,6 +173,19 @@ SoundData* Rounded(SoundGroupBinding* p_binding, LegoU32 p_index)
 	delete[] decoded;
 	return &s_made[s_count++];
 }
+// BACK (and Esc): a simple wooden click (Master, 12-01: "a simple click sound", from their samples).
+#include "backclick.inc"
+SoundData* BackClick()
+{
+	static SoundData s_sound;
+	static LegoBool32 s_made = FALSE;
+	if (!s_made) {
+		s_made = TRUE;
+		s_sound
+			.LoadSamples(c_backClickSamples, sizeof(c_backClickSamples) / sizeof(c_backClickSamples[0]), c_sampleRate);
+	}
+	return &s_sound;
+}
 } // namespace
 
 void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
@@ -220,7 +233,12 @@ void MenuSound_PlayPress(SoundGroupBinding* p_binding, LegoU32 p_ownSound)
 	s_lastPressMs = now;
 	LogSound("press", static_cast<LegoS32>(p_ownSound), c_pressVolume);
 	if (p_binding) {
-		p_binding->PlaySoundAtVolume(p_ownSound ? p_ownSound : MenuSound_c_activate, c_pressVolume);
+		if (p_ownSound == MenuSound_c_back) {
+			p_binding->PlaySoundDataAtVolume(BackClick(), c_pressVolume);
+		}
+		else {
+			p_binding->PlaySoundAtVolume(p_ownSound ? p_ownSound : MenuSound_c_activate, c_pressVolume);
+		}
 	}
 }
 
