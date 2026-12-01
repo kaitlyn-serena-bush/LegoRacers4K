@@ -505,23 +505,70 @@ void CoopPickScreen::SetSlotDimmed(LegoS32 p_panel, LegoBool32 p_dimmed)
 	light->SetColor(lightColor);
 }
 
-void CoopPickScreen::ChangeRacer(LegoS32 p_panel, LegoBool32 p_next)
+// [library:input] LegoRacers4K: is p_record the racer of another joined player?
+LegoBool32 CoopPickScreen::IsRacerTaken(LegoS32 p_panel, SaveRecordList::Record* p_record)
 {
-	m_context->m_modelBuilder.RefreshMenuResources();
-	if (p_next) {
-		SelectNextRecord(p_panel);
-	}
-	else {
-		SelectPreviousRecord(p_panel);
-	}
-
-	// Rebuilding menu resources invalidates the other panels' models.
 	for (LegoS32 j = 0; j < m_modelSlotCount; j++) {
-		if (j != p_panel) {
-			SwapSlotModel(j);
+		if (j != p_panel && m_panelPresets[j] != c_coopPresetNone && m_recordCursors[j].GetSelectedRecord() == p_record) {
+			return TRUE;
 		}
 	}
+	return FALSE;
+}
+
+// [library:input] LegoRacers4K: moves p_panel's racer one step (p_step +1 / -1), or not at all
+// (0), skipping racers other players have (no two players on one racer, Master 2026-12-01), and
+// rebuilds only that panel's preview, so the other players' animations keep playing. Only when
+// the menu's face texture slots run out are all previews rebuilt.
+void CoopPickScreen::MoveRacer(LegoS32 p_panel, LegoS32 p_step)
+{
+	SaveRecordList::Record* start = m_recordCursors[p_panel].GetSelectedRecord();
+	if (p_step) {
+		if (p_step > 0) {
+			m_recordCursors[p_panel].SelectNext();
+		}
+		else {
+			m_recordCursors[p_panel].SelectPrevious();
+		}
+	}
+	for (LegoS32 guard = 0; guard < 64 && IsRacerTaken(p_panel, m_recordCursors[p_panel].GetSelectedRecord()); guard++) {
+		if (p_step < 0) {
+			m_recordCursors[p_panel].SelectPrevious();
+		}
+		else {
+			m_recordCursors[p_panel].SelectNext();
+		}
+		if (m_recordCursors[p_panel].GetSelectedRecord() == start) {
+			break; // every other racer is taken
+		}
+	}
+	if (m_recordCursors[p_panel].GetSelectedRecord() == start) {
+		return;
+	}
+
+	LegoBool32 rebuildAll = !m_context->m_modelBuilder.HasRoomForFaces();
+	if (rebuildAll) {
+		m_context->m_modelBuilder.RefreshMenuResources();
+	}
+	SwapSlotModel(p_panel);
+	if (rebuildAll) {
+		// Refreshing the menu resources invalidated the other panels' models.
+		for (LegoS32 j = 0; j < m_modelSlotCount; j++) {
+			if (j != p_panel) {
+				SwapSlotModel(j);
+			}
+		}
+	}
+	if (SDL_getenv("RACERS_LOG")) {
+		SDL_Log("Versus pick: player %d racer %p%s", p_panel + 1, (void*) m_recordCursors[p_panel].GetSelectedRecord(),
+			rebuildAll ? " (all previews rebuilt)" : "");
+	}
 	RefreshPanel(p_panel);
+}
+
+void CoopPickScreen::ChangeRacer(LegoS32 p_panel, LegoBool32 p_next)
+{
+	MoveRacer(p_panel, p_next ? 1 : -1);
 }
 
 // LegoRacers4K: whoever joins first is player 1, the next player 2, and so on (keyboard or
@@ -631,6 +678,7 @@ LegoBool32 CoopPickScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::
 		LegoS32 freePanel = JoinPanel(preset);
 		if (freePanel >= 0) {
 			m_panelPresets[freePanel] = preset;
+			MoveRacer(freePanel, 0); // [library:input] off a racer someone else already has
 			RefreshPanel(freePanel);
 		}
 		return TRUE;

@@ -27,6 +27,7 @@ public:
 	void* GetName(const LegoChar* p_name) const;
 	LegoChar* GetNameByValue(const void* p_value, LegoChar* p_buffer) const;
 	Entry* GetNameEntries() const { return m_nameEntries; }
+	LegoU32 GetCapacity() const { return m_capacity; } // [library:input]
 
 	// SYNTHETIC: GOLDP 0x100281e0
 	// SYNTHETIC: LEGORACERS 0x004117d0

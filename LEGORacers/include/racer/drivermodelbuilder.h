@@ -54,6 +54,10 @@ public:
 	undefined4 Load(const LoadParams* p_params);
 	LegoBool32 ReleaseMenuResources();
 	void RefreshMenuResources();
+	// [library:input] LegoRacers4K: TRUE while one more driver's face (up to 6 expression
+	// textures and materials) still fits without RefreshMenuResources, which would invalidate
+	// every driver already built (the Versus pick screen then rebuilds them all).
+	LegoBool32 HasRoomForFaces() const;
 	GolModelBase* BuildDriverModel(DriverCosmetics* p_cosmetics, GolModelBase* p_model, undefined4 p_vertexType);
 	GolSceneNode* GetBodySceneNode(DriverCosmetics* p_cosmetics);
 	CmbModelPart* GetBodyModelPart(DriverCosmetics* p_cosmetics);

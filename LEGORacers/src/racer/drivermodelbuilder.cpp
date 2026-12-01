@@ -112,6 +112,13 @@ void DriverModelBuilder::RefreshMenuResources()
 	m_materialList->Initialize(m_renderer, m_menuId);
 }
 
+// [library:input] see drivermodelbuilder.h
+LegoBool32 DriverModelBuilder::HasRoomForFaces() const
+{
+	return m_textureList && m_materialList && m_textureCount + 6 <= m_textureList->GetItemCount() &&
+		   m_materialCount + 6 <= m_materialList->GetCapacity();
+}
+
 // FUNCTION: LEGORACERS 0x0049d2a0
 void DriverModelBuilder::InitializeDefaultMaterialParams()
 {

@@ -54,6 +54,8 @@ private:
 	); // [library:input]
 	void SetSlotDimmed(LegoS32 p_panel, LegoBool32 p_dimmed);
 	void ChangeRacer(LegoS32 p_panel, LegoBool32 p_next);
+	LegoBool32 IsRacerTaken(LegoS32 p_panel, SaveRecordList::Record* p_record); // [library:input]
+	void MoveRacer(LegoS32 p_panel, LegoS32 p_step);                           // [library:input]
 
 	MenuImage m_photoImage;
 	MenuTextLabel m_lines[c_panelCount][c_lineCount];
