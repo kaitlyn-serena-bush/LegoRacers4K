@@ -88,9 +88,25 @@ void CoopPickScreen::Reset()
 static void PanelOrigin(LegoS32 p_panel, LegoS32 p_count, LegoS32* p_x, LegoS32* p_y)
 {
 	*p_x = (p_panel % 2) * 320;
-	// [library:input] The 2x2 grid's bottom row sits 8 higher than half the screen so the shared
-	// controls line fits under it.
-	*p_y = p_count <= 2 ? 120 : (p_panel / 2) * 232;
+	*p_y = p_count <= 2 ? 120 : (p_panel / 2) * 240;
+}
+
+// [library:input] LegoRacers4K: the blue preview frame of a panel (game units). Two players: the
+// original 280 x 203 frames. Three or four: smaller frames (256 x 186) so the titles and the
+// shared controls line at the bottom have clear space (Master, 2026-12-01).
+static void PanelFrame(LegoS32 p_panel, LegoS32 p_count, LegoFloat* p_x, LegoFloat* p_y, LegoFloat* p_w, LegoFloat* p_h)
+{
+	if (p_count <= 2) {
+		*p_x = static_cast<LegoFloat>((p_panel % 2) * 320 + 20);
+		*p_y = 138.0f;
+		*p_w = 280.0f;
+		*p_h = 203.0f;
+		return;
+	}
+	*p_w = 256.0f;
+	*p_h = 186.0f;
+	*p_x = static_cast<LegoFloat>((p_panel % 2) * 320) + (320.0f - *p_w) * 0.5f;
+	*p_y = (p_panel / 2) ? 22.0f + *p_h + 32.0f : 22.0f;
 }
 
 void CoopPickScreen::CreateWidgets()
@@ -113,10 +129,13 @@ void CoopPickScreen::CreateWidgets()
 		if (createParams.m_unk0x84) {
 			ApplyWidgetDefaults(createParams.m_unk0x84);
 		}
-		createParams.m_rect.m_left = x + 6;
-		createParams.m_rect.m_top = y + 4;
-		createParams.m_rect.m_right = x + 314;
-		createParams.m_rect.m_bottom = y + 236;
+		// The 3D view's rectangle is its blue frame plus the view's own margins (14, 14, 14, 15).
+		LegoFloat fx, fy, fw, fh;
+		PanelFrame(i, m_modelSlotCount, &fx, &fy, &fw, &fh);
+		createParams.m_rect.m_left = static_cast<LegoS32>(fx) - 14;
+		createParams.m_rect.m_top = static_cast<LegoS32>(fy) - 14;
+		createParams.m_rect.m_right = static_cast<LegoS32>(fx + fw) + 14;
+		createParams.m_rect.m_bottom = static_cast<LegoS32>(fy + fh) + 15;
 		createParams.m_eventCode = 0;
 		createParams.m_worldScale = 1.0f;
 		createParams.m_aspectScale = GetAspectScale();
@@ -335,14 +354,9 @@ LegoBool32 CoopPickScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 	// [library:input] LegoRacers4K (design review 2026-11-30): each panel shows who is in it, the
 	// racer and whether they are ready; the controls are listed once, in the footer.
 	for (LegoS32 panel = 0; panel < m_modelSlotCount && panel < c_panelCount; panel++) {
-		LegoS32 ox;
-		LegoS32 oy;
-		PanelOrigin(panel, m_modelSlotCount, &ox, &oy);
 		// The 3D view's blue frame.
-		LegoFloat fx = static_cast<LegoFloat>(ox + 20);
-		LegoFloat fy = static_cast<LegoFloat>(oy + 18);
-		LegoFloat fw = 280.0f;
-		LegoFloat fh = 203.0f;
+		LegoFloat fx, fy, fw, fh;
+		PanelFrame(panel, m_modelSlotCount, &fx, &fy, &fw, &fh);
 		LegoS32 preset = m_panelPresets[panel];
 
 		// Title row: PLAYER n, then the device in grey; READY badge on the right.
