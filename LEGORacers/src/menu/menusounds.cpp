@@ -43,41 +43,19 @@ void LogSound(const char* p_what, LegoS32 p_value, LegoFloat p_volume)
 }
 const LegoFloat c_pi = 3.14159265f;
 
-// Paint: a short soft spray, like a brush dab of colour: band-limited noise with a quick rise
-// and fall, over a small low "pat" so it feels like it lands on the brick.
+// Paint: a short, soft spray can "psst" (Master, 12-01: the spray can from their samples, softened).
+#include "paintspray.inc"
 SoundData* PaintSound()
 {
 	static SoundData s_sound;
 	static LegoBool32 s_made = FALSE;
 	if (!s_made) {
 		s_made = TRUE;
-		const LegoS32 count = c_sampleRate * 14 / 100; // 140 ms
-		static LegoS16 s_samples[c_sampleRate * 14 / 100];
-		LegoFloat buffer[c_sampleRate * 14 / 100];
-		LegoU32 seed = 0x2545f491u;
-		LegoFloat low = 0.0f;
-		LegoFloat lowSlow = 0.0f;
-		LegoFloat peak = 0.0f;
-		for (LegoS32 i = 0; i < count; i++) {
-			LegoFloat t = static_cast<LegoFloat>(i) / c_sampleRate;
-			seed = seed * 1664525u + 1013904223u;
-			LegoFloat noise = static_cast<LegoFloat>((seed >> 9) & 0xffff) / 32768.0f - 1.0f;
-			low += 0.55f * (noise - low);       // keeps it below ~4 kHz: no hiss
-			lowSlow += 0.08f * (low - lowSlow); // and above ~300 Hz: no rumble
-			LegoFloat spray = low - lowSlow;
-			LegoFloat rise = t < 0.012f ? t / 0.012f : 1.0f;
-			LegoFloat sprayEnv = rise * expf(-(t > 0.012f ? t - 0.012f : 0.0f) / 0.038f);
-			LegoFloat pat = sinf(2.0f * c_pi * (240.0f - 500.0f * t) * t) * expf(-t / 0.025f);
-			buffer[i] = spray * sprayEnv + 0.35f * pat * (t < 0.003f ? t / 0.003f : 1.0f);
-			if (fabsf(buffer[i]) > peak) {
-				peak = fabsf(buffer[i]);
-			}
-		}
-		LegoFloat scale = peak > 0.0f ? 0.6f * 32767.0f / peak : 0.0f;
-		for (LegoS32 i = 0; i < count; i++) {
-			s_samples[i] = static_cast<LegoS16>(buffer[i] * scale);
-		}
-		s_sound.LoadSamples(s_samples, count, c_sampleRate);
+		s_sound.LoadSamples(
+			c_paintSpraySamples,
+			sizeof(c_paintSpraySamples) / sizeof(c_paintSpraySamples[0]),
+			c_sampleRate
+		);
 	}
 	return &s_sound;
 }
