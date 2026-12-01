@@ -305,6 +305,29 @@ MiniwinRenderBackend* MiniwinBackend_Get()
 	return g_backend;
 }
 
+// [library:input] See miniwinapp.h. Same inverse as the touch menu cursor (touch.cpp).
+bool MiniwinApp_WindowPointToCursor(float p_x, float p_y, int p_windowW, int p_windowH, long* p_outX, long* p_outY)
+{
+	MiniwinRenderBackend* backend = g_backend;
+	if (!backend || p_windowW <= 0 || p_windowH <= 0 || backend->m_drawableW <= 0 || backend->m_drawableH <= 0 ||
+		backend->m_vpW <= 0 || backend->m_vpH <= 0) {
+		return false;
+	}
+
+	// Window points -> drawable pixels (HiDPI: the drawable has more pixels than the window has points).
+	float px = p_x * (float) backend->m_drawableW / (float) p_windowW;
+	float py = p_y * (float) backend->m_drawableH / (float) p_windowH;
+	// Drawable pixels -> canvas (the letterboxed rect spans the widescreen canvas: game width + both sides).
+	float lx = (px - (float) backend->m_vpX) * (float) backend->m_width / (float) backend->m_vpW;
+	float ly = (py - (float) backend->m_vpY) * (float) backend->m_height / (float) backend->m_vpH;
+	lx = SDL_clamp(lx, 0.0f, (float) (backend->m_width - 1));
+	ly = SDL_clamp(ly, 0.0f, (float) (backend->m_height - 1));
+
+	*p_outX = (long) lx - (long) MiniwinGetWideExtra();
+	*p_outY = (long) ly;
+	return true;
+}
+
 void MiniwinBackend_Shutdown()
 {
 	delete g_backend;

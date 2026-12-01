@@ -164,10 +164,15 @@ void MiniwinBackend_PresentVideoFrame(SDL_Window* p_window, const void* p_rgba, 
 void MiniwinApp_SetVideoFullscreenChoice(bool p_fullscreen);
 bool MiniwinApp_ConsumeVideoFullscreenChoice(bool* p_fullscreen);
 
-// True when the main window is in real (SDL) fullscreen. The menu cursor uses this: the relative
-// (DirectInput) cursor accumulation is only correct in the captured-mouse fullscreen model;
-// windowed mode positions the cursor from the absolute mouse instead. Safe on the game thread.
+// True when the main window is in real (SDL) fullscreen. Safe on the game thread.
 bool MiniwinApp_IsWindowFullscreen();
+
+// [library:input] Maps a mouse point inside the window (window points, 0..p_windowW/H) into the
+// game's cursor space (x from -MiniwinGetWideExtra() to 640 + extra, y 0..480) by inverting the
+// presented picture's letterbox, so the menu cursor sits exactly under the pointer and reaches
+// every edge, in a window and in fullscreen, at any window size. Points on the black bars clamp
+// to the picture's edge. Returns false when nothing has been presented yet (caller falls back).
+bool MiniwinApp_WindowPointToCursor(float p_x, float p_y, int p_windowW, int p_windowH, long* p_outX, long* p_outY);
 
 // [library:3d] Screen fade (LegoRacers4K: menu -> race goes fade to black, then fade in, with no
 // loading screen). Drawn by every backend over the finished frame, letterbox bars included.

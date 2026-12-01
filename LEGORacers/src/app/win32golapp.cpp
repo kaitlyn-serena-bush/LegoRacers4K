@@ -400,7 +400,12 @@ void Win32GolApp::UpdateMousePosition()
 {
 	m_eventHandler->OnCursorInside();
 
-	if (m_windowMode == c_windowModeWindowed) {
+	// [library:input] LegoRacers4K: the menu cursor follows the real pointer in fullscreen too. The
+	// original moved it by DirectInput deltas there, but the port's deltas are window-point motion
+	// in a different scale from the 640x480 menu and stop when the (uncaptured) pointer reaches the
+	// screen edge, so the cursor drifted away from the pointer and often could not reach the
+	// bottom or the sides.
+	if (m_windowMode == c_windowModeWindowed || m_windowMode == c_windowModeFullscreen) {
 		RECT rect;
 		POINT topLeft;
 		POINT bottomRight;
@@ -448,8 +453,24 @@ void Win32GolApp::UpdateMousePosition()
 			if (cursorMoved) {
 				cursorPos.x -= topLeft.x;
 				cursorPos.y -= topLeft.y;
-				cursorPos.x = static_cast<LONG>(static_cast<LegoFloat>(cursorPos.x) / xScale) - wideExtra;
-				cursorPos.y = static_cast<LONG>(static_cast<LegoFloat>(cursorPos.y) / yScale);
+				long mappedX = 0;
+				long mappedY = 0;
+				if (MiniwinApp_WindowPointToCursor(
+						(float) cursorPos.x,
+						(float) cursorPos.y,
+						bottomRight.x - topLeft.x,
+						bottomRight.y - topLeft.y,
+						&mappedX,
+						&mappedY
+					)) {
+					// Through the presented picture's letterbox (exact at every window shape).
+					cursorPos.x = mappedX;
+					cursorPos.y = mappedY;
+				}
+				else {
+					cursorPos.x = static_cast<LONG>(static_cast<LegoFloat>(cursorPos.x) / xScale) - wideExtra;
+					cursorPos.y = static_cast<LONG>(static_cast<LegoFloat>(cursorPos.y) / yScale);
+				}
 				m_eventHandler->OnCursorMoved(cursorPos.x, cursorPos.y);
 			}
 		}
