@@ -20,7 +20,7 @@ namespace
 {
 const LegoFloat c_pressVolume = 1.0f;       // as the game had it
 const LegoFloat c_selectVolume = 0.9f;      // -3 dB (rounded)
-const LegoFloat c_pageVolume = 0.7f;        // -9 dB: a soft swish
+const LegoFloat c_pageVolume = 0.85f;       // -4.5 dB: a soft swish (Master: slightly louder)
 const LegoFloat c_brickSelectVolume = 0.9f; // -3 dB (rounded)
 const LegoFloat c_brickRemoveVolume = 0.9f; // -3 dB (rounded)
 const LegoFloat c_paintVolume = 0.9f;
