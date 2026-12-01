@@ -239,6 +239,7 @@ private:
 	void DrawableSize(int& p_width, int& p_height) const;
 	void UploadStaging();
 	void ReplayCommands();
+	void PaceFrame();
 
 	SDL_Window* m_window = nullptr;
 	SDL_GPUDevice* m_device = nullptr;
@@ -279,6 +280,11 @@ private:
 	SDL_GPUCommandBuffer* m_cmdbuf = nullptr;
 	SDL_GPURenderPass* m_pass = nullptr;
 	Uint64 m_frameCounter = 0;
+
+	// Frame pacing (see PaceFrame).
+	Uint64 m_nextPresentNs = 0;
+	Uint64 m_pacePeriodNs = 0;
+	Uint64 m_paceCheckedNs = 0;
 
 	// Touch overlay: a dedicated pipeline (no depth-stencil target, unlike every cached
 	// scene pipeline) and small dedicated buffers drawn onto the swapchain after the
@@ -1163,10 +1169,89 @@ void MiniwinSdlGpuBackend::DrawOverlay(
 	SDL_EndGPURenderPass(pass);
 }
 
+// [library:3d] Presents frames at a steady rate that divides the display's refresh rate.
+// The game caps itself at about 83 frames a second (a 12 ms budget, see Sleep in windows.cpp),
+// which no common refresh rate divides: on a 120 Hz screen frames were shown for one or two
+// refreshes in an uneven pattern, and with variable refresh (G-SYNC, HDMI VRR) the screen's
+// refresh followed the uneven frame times, which TVs and OLED panels show as a brightness
+// flicker every few seconds. Now every frame lasts the same whole number of refreshes: the
+// fastest rate at or under the game's cap (120 Hz -> 60, 144 -> 72, 165 -> 82.5, 240 -> 80,
+// 60 -> 60). RACERS_PACING=0 turns it off.
+void MiniwinSdlGpuBackend::PaceFrame()
+{
+	static const bool s_disabled = [] {
+		const char* env = SDL_getenv("RACERS_PACING");
+		return env && env[0] == '0';
+	}();
+	if (s_disabled) {
+		return;
+	}
+
+	Uint64 now = SDL_GetTicksNS();
+	// The window can move to another screen or the refresh rate can change: look again now and then.
+	if (!m_paceCheckedNs || now - m_paceCheckedNs > 2000000000ull) {
+		m_paceCheckedNs = now;
+		float refresh = 0.0f;
+		SDL_DisplayID display = SDL_GetDisplayForWindow(m_window);
+		const SDL_DisplayMode* mode = display ? SDL_GetCurrentDisplayMode(display) : nullptr;
+		if (mode) {
+			refresh = mode->refresh_rate;
+		}
+		// RACERS_PACE_HZ: pretend the screen runs at this rate (tests; Xvfb reports none).
+		if (const char* hz = SDL_getenv("RACERS_PACE_HZ")) {
+			refresh = (float) SDL_atof(hz);
+		}
+		const float c_gameCapFps = 1000.0f / 12.0f;
+		if (refresh >= 30.0f && refresh <= 1000.0f) {
+			int interval = (int) SDL_ceilf(refresh / c_gameCapFps - 0.01f);
+			if (interval < 1) {
+				interval = 1;
+			}
+			m_pacePeriodNs = (Uint64) (1e9 * interval / refresh);
+		}
+		else {
+			m_pacePeriodNs = 0;
+		}
+	}
+	if (!m_pacePeriodNs) {
+		return;
+	}
+
+	// Wake a little before the refresh the frame is due on; the vsynced present then lands on it.
+	const Uint64 c_earlyNs = 1500000ull;
+	if (m_nextPresentNs && now + c_earlyNs < m_nextPresentNs) {
+		SDL_DelayPrecise(m_nextPresentNs - c_earlyNs - now);
+		now = SDL_GetTicksNS();
+	}
+	// RACERS_PACE_LOG=1: the spread of frame lengths, every 300 frames.
+	static const bool s_log = SDL_getenv("RACERS_PACE_LOG") != nullptr;
+	if (s_log) {
+		static Uint64 s_last, s_min = ~0ull, s_max;
+		if (s_last) {
+			s_min = SDL_min(s_min, now - s_last);
+			s_max = SDL_max(s_max, now - s_last);
+		}
+		s_last = now;
+		if (m_frameCounter % 300 == 0) {
+			SDL_Log("Pacing: period %.2f ms, frames %.2f to %.2f ms", m_pacePeriodNs / 1e6, s_min / 1e6, s_max / 1e6);
+			s_min = ~0ull;
+			s_max = 0;
+		}
+	}
+	// On time (or a little late): keep the cadence. A long frame (loading) starts it over.
+	if (m_nextPresentNs && now < m_nextPresentNs + m_pacePeriodNs / 2) {
+		m_nextPresentNs += m_pacePeriodNs;
+	}
+	else {
+		m_nextPresentNs = now + m_pacePeriodNs;
+	}
+}
+
 void MiniwinSdlGpuBackend::Present()
 {
 	MiniwinPhaseScope phase(MINIWIN_PHASE_PRESENT);
 	m_frameCounter++;
+	PaceFrame();
 
 	m_cmdbuf = SDL_AcquireGPUCommandBuffer(m_device);
 	if (!m_cmdbuf) {
