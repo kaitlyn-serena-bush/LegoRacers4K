@@ -109,6 +109,8 @@ public:
 		// screen point (-1: none).
 		void SetPieceHidden(LegoBool32 p_hidden) { m_portPieceHidden = p_hidden; }
 		LegoS32 PickPlacedPiece(LegoFloat p_x, LegoFloat p_y);
+		// [library:config] After the chassis changes: its wheels, ride height and driver seat.
+		void RebuildCarGroup();
 		// [library:input] LegoRacers4K: a brick just taken off the car becomes the floating piece at
 		// its old spot (as UndoLastPiece does), so the view reset lifts it off.
 		void LiftOffPiece(

@@ -123,18 +123,6 @@ inline void FitCamera(T_View* p_view)
 	if (w <= 0.0f || h <= 0.0f) {
 		return;
 	}
-	SDL_Log(
-		"Preview camera: rect %d,%d..%d,%d (was viewport %d,%d..%d,%d, aspect %.3f)",
-		static_cast<int>(rect.m_left),
-		static_cast<int>(rect.m_top),
-		static_cast<int>(rect.m_right),
-		static_cast<int>(rect.m_bottom),
-		static_cast<int>(camera->GetViewport()->m_left),
-		static_cast<int>(camera->GetViewport()->m_top),
-		static_cast<int>(camera->GetViewport()->m_right),
-		static_cast<int>(camera->GetViewport()->m_bottom),
-		static_cast<double>(camera->m_aspectRatio)
-	);
 	camera->SetAspectRatio(w / h);
 	camera->SetViewport(&rect);
 }

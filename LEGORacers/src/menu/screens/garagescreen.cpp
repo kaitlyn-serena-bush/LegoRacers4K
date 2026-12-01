@@ -661,13 +661,15 @@ void PlaceWord(MenuTextButton* p_button, LegoS32 p_centerX, LegoS32 p_middleY)
 void GarageScreen::PortArrange()
 {
 	LegoS32 extra = MiniwinGetWideExtra();
-	LegoS32 left = -extra;
+	LegoS32 left = -extra; // [library:config] wider than the 852-wide layout (21:9): centred below
 	LegoFloat s = static_cast<LegoFloat>(640 + 2 * extra) / 852.0f;
 	if (s > 1.0f) {
 		s = 1.0f;
 	}
 	m_portScale = s;
 	LegoFloat top = (480.0f - 480.0f * s) * 0.5f;
+	// Ultrawide: the layout keeps its size and is centred; BACK (ESC) stays in the real corner.
+	left += static_cast<LegoS32>((static_cast<LegoFloat>(640 + 2 * extra) - 852.0f * s) * 0.5f) & ~1;
 	auto X = [left, s](LegoFloat p_x) { return left + static_cast<LegoS32>(p_x * s + 0.5f); };
 	auto Y = [top, s](LegoFloat p_y) { return static_cast<LegoS32>(top + p_y * s + 0.5f); };
 	auto R = [&](LegoFloat p_l, LegoFloat p_t, LegoFloat p_w, LegoFloat p_h) {

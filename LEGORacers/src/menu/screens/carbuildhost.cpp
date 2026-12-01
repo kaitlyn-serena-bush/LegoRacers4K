@@ -150,6 +150,7 @@ void CarBuildScreen::PortCarChanged()
 	model->UpdateOffset(TRUE);
 	model->RebuildModel(1, 0x7f);
 	PortClearPaintPreview();
+	m_partPlacement.RebuildCarGroup(); // the new chassis's wheels and height
 	m_portShapesPieceCount = -1;
 	m_portGridSignature = -1;
 	m_nextMode = c_modeResetView;

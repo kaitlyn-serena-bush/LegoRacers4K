@@ -288,7 +288,7 @@ void CarBuildScreen::PortCreateColumn()
 void CarBuildScreen::PortLayoutColumn()
 {
 	LegoS32 extra = MiniwinGetWideExtra();
-	LegoS32 left = -extra;
+	LegoS32 left = -extra; // [library:config] wider than the 852-wide layout (21:9): centred below
 	LegoFloat width = static_cast<LegoFloat>(640 + 2 * extra);
 	LegoFloat s = width / 852.0f;
 	if (s > 1.0f) {
@@ -296,6 +296,8 @@ void CarBuildScreen::PortLayoutColumn()
 	}
 	m_portScale = s;
 	LegoFloat top = (480.0f - 480.0f * s) * 0.5f;
+	// Ultrawide: the layout keeps its size and is centred; BACK (ESC) stays in the real corner.
+	left += static_cast<LegoS32>((static_cast<LegoFloat>(640 + 2 * extra) - 852.0f * s) * 0.5f) & ~1;
 	m_portOriginX = static_cast<LegoFloat>(left);
 	m_portOriginY = top;
 	auto X = [left, s](LegoFloat p_x) { return left + static_cast<LegoS32>(p_x * s + 0.5f); };

@@ -1647,3 +1647,11 @@ LegoS32 CarModelScreenBase::CarPartPlacement::PickPlacedPiece(LegoFloat p_x, Leg
 	}
 	return best;
 }
+
+// [library:config] LegoRacers4K: the car group (wheels, ride height, driver seat) is made from the
+// chassis name; a new chassis needs a new group, turned the way the view faces.
+void CarModelScreenBase::CarPartPlacement::RebuildCarGroup()
+{
+	CreateCarGroup();
+	ApplyViewAngle(m_viewAngle);
+}
