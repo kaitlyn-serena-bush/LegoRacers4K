@@ -60,30 +60,6 @@ SoundData* PaintSound()
 	return &s_sound;
 }
 
-// Volume step: a round wooden-ish tick (sine with a little second harmonic, fast decay), the same
-// 620 Hz at every level (Master: the pitch should not change with the level). Made once.
-SoundData* VolumeTick()
-{
-	enum {
-		c_count = c_sampleRate * 6 / 100 // 60 ms
-	};
-	static SoundData s_sound;
-	static LegoBool32 s_made = FALSE;
-	static LegoS16 s_samples[c_count];
-	if (!s_made) {
-		s_made = TRUE;
-		const LegoFloat frequency = 620.0f;
-		for (LegoS32 i = 0; i < c_count; i++) {
-			LegoFloat t = static_cast<LegoFloat>(i) / c_sampleRate;
-			LegoFloat env = (t < 0.002f ? t / 0.002f : 1.0f) * expf(-t / 0.014f);
-			LegoFloat wave = sinf(2.0f * c_pi * frequency * t) + 0.18f * sinf(4.0f * c_pi * frequency * t);
-			s_samples[i] = static_cast<LegoS16>(0.5f * 32767.0f * env * wave / 1.18f);
-		}
-		s_sound.LoadSamples(s_samples, c_count, c_sampleRate);
-	}
-	return &s_sound;
-}
-
 // A game sound made less sharp: mixed to mono, a gentle 12 dB/octave low-pass from about 1.8 kHz
 // (the hard, clicky top of the game's interface samples), a 6 ms fade-in so the first moment does
 // not snap, and the peak put back where it was (rounder, not quieter). Made once per sound.
@@ -151,22 +127,12 @@ SoundData* Rounded(SoundGroupBinding* p_binding, LegoU32 p_index)
 	delete[] decoded;
 	return &s_made[s_count++];
 }
-// BACK (and Esc): a simple wooden click (Master, 12-01: "a simple click sound", from their samples).
-#include "backclick.inc"
-SoundData* BackClick()
-{
-	static SoundData s_sound;
-	static LegoBool32 s_made = FALSE;
-	if (!s_made) {
-		s_made = TRUE;
-		s_sound
-			.LoadSamples(c_backClickSamples, sizeof(c_backClickSamples) / sizeof(c_backClickSamples[0]), c_sampleRate);
-	}
-	return &s_sound;
-}
-// A button press, and a brick that cannot go where it was put (Master, 12-01, from Freesound, CC0).
-#include "buttonclick.inc"
+// Menus (Master, 12-01, from Freesound, CC0): one hover sound, and the same sound pitched up for
+// clicking any menu button (BACK too) and for the option sliders. A brick that cannot go where it
+// was put plays "deny place".
 #include "denyplace.inc"
+#include "menuhover.inc"
+#include "menuselect.inc"
 SoundData* EmbeddedSound(SoundData* p_sound, LegoBool32* p_made, const LegoS16* p_samples, LegoU32 p_count)
 {
 	if (!*p_made) {
@@ -176,15 +142,27 @@ SoundData* EmbeddedSound(SoundData* p_sound, LegoBool32* p_made, const LegoS16* 
 	return p_sound;
 }
 
-SoundData* ButtonClick()
+SoundData* MenuHover()
 {
 	static SoundData s_sound;
 	static LegoBool32 s_made = FALSE;
 	return EmbeddedSound(
 		&s_sound,
 		&s_made,
-		c_buttonClickSamples,
-		sizeof(c_buttonClickSamples) / sizeof(c_buttonClickSamples[0])
+		c_menuHoverSamples,
+		sizeof(c_menuHoverSamples) / sizeof(c_menuHoverSamples[0])
+	);
+}
+
+SoundData* MenuSelect()
+{
+	static SoundData s_sound;
+	static LegoBool32 s_made = FALSE;
+	return EmbeddedSound(
+		&s_sound,
+		&s_made,
+		c_menuSelectSamples,
+		sizeof(c_menuSelectSamples) / sizeof(c_menuSelectSamples[0])
 	);
 }
 
@@ -219,10 +197,10 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 	LogSound(c_names[p_cue], 0, 0.0f);
 	switch (p_cue) {
 	case e_menuSoundSelect:
-		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_highlight), c_selectVolume);
+		p_binding->PlaySoundDataAtVolume(MenuHover(), c_selectVolume);
 		break;
 	case e_menuSoundPage:
-		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_highlight), c_pageVolume);
+		p_binding->PlaySoundDataAtVolume(MenuHover(), c_pageVolume);
 		break;
 	case e_menuSoundCarTurn:
 		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_camMove), c_carTurnVolume);
@@ -253,16 +231,10 @@ void MenuSound_PlayPress(SoundGroupBinding* p_binding, LegoU32 p_ownSound)
 	}
 	s_lastPressMs = now;
 	LogSound("press", static_cast<LegoS32>(p_ownSound), c_pressVolume);
+	// Every menu button (BACK, OPTIONS, a screen's own buttons) plays the same select sound.
+	(void) p_ownSound;
 	if (p_binding) {
-		if (p_ownSound == MenuSound_c_back) {
-			p_binding->PlaySoundDataAtVolume(BackClick(), c_pressVolume);
-		}
-		else if (!p_ownSound || p_ownSound == MenuSound_c_activate) {
-			p_binding->PlaySoundDataAtVolume(ButtonClick(), c_pressVolume);
-		}
-		else {
-			p_binding->PlaySoundAtVolume(p_ownSound ? p_ownSound : MenuSound_c_activate, c_pressVolume);
-		}
+		p_binding->PlaySoundDataAtVolume(MenuSelect(), c_pressVolume);
 	}
 }
 
@@ -270,6 +242,6 @@ void MenuSound_PlayVolumeStep(SoundGroupBinding* p_binding, LegoS32 p_level)
 {
 	LogSound("volume-step", p_level, c_volumeStepVolume);
 	if (p_binding) {
-		p_binding->PlaySoundDataAtVolume(VolumeTick(), c_volumeStepVolume);
+		p_binding->PlaySoundDataAtVolume(MenuSelect(), c_volumeStepVolume);
 	}
 }
