@@ -94,7 +94,8 @@ void CarBuildScreen::PortPrepareCar(MenuGameContext* p_context, MenuScreenCreate
 	m_portHoverName = FALSE;
 }
 
-// The first four sets are always there; the rest come with the game's unlocks.
+// The first four sets are always there; the rest come with the game's unlocks (all open from the
+// start, GameState::UnlockEverything).
 LegoBool32 CarBuildScreen::PortChassisUnlocked(LegoS32 p_set)
 {
 	if (p_set < 0 || p_set >= c_partCategoryCount || p_set >= m_context->m_partSet.GetEntryCount()) {

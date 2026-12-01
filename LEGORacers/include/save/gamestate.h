@@ -111,7 +111,12 @@ private:
 		c_inputBindingEventCount = 9,
 		c_joystickDeviceType = 4,
 		c_axisJoystickDeviceSubType = 4,
+		c_allCircuits = 0x7f, // [library:config] one bit per circuit
+		c_allRaces = 0x0fff,  // one bit per track (record beaten)
+		c_allPartSets = 0xff, // one bit per won brick set, 0x80 = every record beaten
 	};
+
+	void UnlockEverything(); // [library:config]
 
 	void Initialize();
 	void SelectFallbackInputBinding(LegoU32 p_playerIndex);

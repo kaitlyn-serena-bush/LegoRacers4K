@@ -99,6 +99,7 @@ void GameState::Initialize()
 	m_state.m_inputBindings.m_players[1].m_selectedSaveIndex = 0;
 	m_state.m_inputBindings.m_players[1].m_selectedEntryIndex = 1;
 	m_inputManager = NULL;
+	UnlockEverything(); // [library:config]
 }
 
 // FUNCTION: LEGORACERS 0x0042e920
@@ -274,6 +275,7 @@ void GameState::LoadFromSaveGame(SaveGame* p_saveGame, LegoU32 p_activeSaveIndex
 	m_state.m_partUnlockFlags = state.m_partUnlockFlags;
 	m_state.m_unlockedCircuits = state.m_unlockedCircuits;
 	m_state.m_unlockedRaces = state.m_unlockedRaces;
+	UnlockEverything(); // [library:config] older saves open up too
 
 	for (i = 0; i < sizeOfArray(m_state.m_bestLapTimes); i++) {
 		m_state.m_bestLapTimes[i] = state.m_bestLapTimes[i];
@@ -520,6 +522,18 @@ LegoU32 GameState::GetRegistryLanguageIndex()
 	}
 }
 
+// [library:config] LegoRacers4K: everything the game's progression would unlock is open from the
+// start, in the save state itself, so every screen sees the same thing through the original
+// getters: all seven circuits (Rocket Racer's Rally too), every track of every mode, the
+// brick sets won from the circuits (car pieces and the drivers' hats, faces, torsos and legs that
+// come with them) and the time-trial set (0x80, the parts for beating every track record).
+void GameState::UnlockEverything()
+{
+	m_state.m_unlockedCircuits = c_allCircuits;
+	m_state.m_unlockedRaces = c_allRaces;
+	m_state.m_partUnlockFlags = c_allPartSets;
+}
+
 // FUNCTION: LEGORACERS 0x0042f1e0
 LegoU8 GameState::GetPartUnlockFlags() const
 {
@@ -529,8 +543,7 @@ LegoU8 GameState::GetPartUnlockFlags() const
 // FUNCTION: LEGORACERS 0x0042f1f0
 LegoU8 GameState::GetUnlockedCircuits() const
 {
-	// [library:config] LegoRacers4K: every circuit is open from the start.
-	return m_state.m_unlockedCircuits | 0x7f;
+	return m_state.m_unlockedCircuits;
 }
 
 // FUNCTION: LEGORACERS 0x0042f200
@@ -550,8 +563,7 @@ void GameState::UnlockCircuits(LegoU8 p_flags)
 // FUNCTION: LEGORACERS 0x0042f240
 LegoU16 GameState::GetUnlockedRaces() const
 {
-	// [library:config] LegoRacers4K: every track is open from the start.
-	return m_state.m_unlockedRaces | 0x0fff;
+	return m_state.m_unlockedRaces;
 }
 
 // FUNCTION: LEGORACERS 0x0042f250
@@ -571,7 +583,7 @@ LegoBool32 GameState::UnlockRace(LegoU32 p_mask)
 // FUNCTION: LEGORACERS 0x0042f280
 LegoBool32 GameState::AreAllRacesUnlocked() const
 {
-	return m_state.m_unlockedRaces == 0x0fff;
+	return m_state.m_unlockedRaces == c_allRaces;
 }
 
 // FUNCTION: LEGORACERS 0x0042f290
