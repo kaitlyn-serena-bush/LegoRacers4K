@@ -1,16 +1,15 @@
 #include "menu/screens/garagescreen.h"
 
-#include "menu/screens/carbuildscreen.h"
-
+#include "audio/soundgroupbinding.h"
+#include "camera/golcamera.h"
+#include "camera/goltransform.h"
+#include "font/golfont.h"
+#include "input/inputdevice.h"
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreenid.h"
-#include "camera/golcamera.h"
-#include "camera/goltransform.h"
 #include "menu/portlayout.h"
-#include "audio/soundgroupbinding.h"
-#include "font/golfont.h"
-#include "input/inputdevice.h"
+#include "menu/screens/carbuildscreen.h"
 #include "racer/drivercosmetics.h"
 #include "render/gold3drenderdevice.h"
 
@@ -681,12 +680,11 @@ void GarageScreen::PortArrange()
 		return rect;
 	};
 	for (LegoS32 i = 0; i < c_portCards; i++) {
-		m_portCards[i] = R(
-			static_cast<LegoFloat>(c_cardLeft + (i % 3) * (c_cardW + c_cardGapX)),
-			static_cast<LegoFloat>(c_cardTop + (i / 3) * (c_cardH + c_cardGapY)),
-			c_cardW,
-			c_cardH
-		);
+		m_portCards[i] =
+			R(static_cast<LegoFloat>(c_cardLeft + (i % 3) * (c_cardW + c_cardGapX)),
+			  static_cast<LegoFloat>(c_cardTop + (i / 3) * (c_cardH + c_cardGapY)),
+			  c_cardW,
+			  c_cardH);
 	}
 	LegoFloat gridMiddle = c_cardLeft + (3 * c_cardW + 2 * c_cardGapX) * 0.5f;
 	LegoFloat gridBottom = static_cast<LegoFloat>(c_cardTop + 3 * (c_cardH + c_cardGapY) - 6);
@@ -741,7 +739,10 @@ void GarageScreen::PortArrange()
 	}
 	// Two rows under the preview, each centred on it with even gaps: BUILD DRIVER, BUILD CAR; then
 	// TEST DRIVE, COPY, DELETE.
-	MenuTextButton* rows[2][3] = {{&m_editDriverButton, &m_editCarButton, NULL}, {&m_testDriveButton, &m_loadButton, &m_deleteButton}};
+	MenuTextButton* rows[2][3] = {
+		{&m_editDriverButton, &m_editCarButton, NULL},
+		{&m_testDriveButton, &m_loadButton, &m_deleteButton}
+	};
 	const Rect* previewFrame = frame->GetGlobalRect();
 	LegoS32 centre = (previewFrame->m_left + previewFrame->m_right) >> 1;
 	LegoS32 rowGap = X(30) - X(0);
@@ -821,14 +822,23 @@ void GarageScreen::PortShowPage()
 	m_licenseButton.Disable(5);
 	m_nameCarousels[0].ClearFlags(2);
 	m_nameSelectors[0].ClearFlags(2);
-	MenuTextButton* words[7] = {&m_newRacerButton, &m_editDriverButton, &m_editCarButton, &m_testDriveButton, &m_loadButton, &m_deleteButton, &m_backButton};
+	MenuTextButton* words[7] = {
+		&m_newRacerButton,
+		&m_editDriverButton,
+		&m_editCarButton,
+		&m_testDriveButton,
+		&m_loadButton,
+		&m_deleteButton,
+		&m_backButton
+	};
 	for (LegoS32 i = 1; i < 7; i++) {
 		if (words[i]->GetStateFlags() & MenuIcon::c_flagSelected) {
 			words[i]->Deselect(4);
 		}
 	}
 	m_newRacerButton.Select(4); // NEW RACER has the keys first
-	MenuTextButton* actions[5] = {&m_editDriverButton, &m_editCarButton, &m_testDriveButton, &m_loadButton, &m_deleteButton};
+	MenuTextButton* actions[5] =
+		{&m_editDriverButton, &m_editCarButton, &m_testDriveButton, &m_loadButton, &m_deleteButton};
 	for (LegoS32 i = 0; i < 5; i++) {
 		if (m_recordCounts[0]) {
 			actions[i]->SetFlags(2);
@@ -1019,7 +1029,12 @@ LegoS32 GarageScreen::PortCardAt(LegoS32 p_x, LegoS32 p_y)
 }
 
 // Clicks on the cards and page arrows; left / right step through the racers.
-LegoBool32 GarageScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::Event* p_event, undefined4 p_x, undefined4 p_y)
+LegoBool32 GarageScreen::HandleKeyDown(
+	MenuWidget* p_source,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
 {
 	if (m_portReady && !m_navPending && m_page == 0 && m_dialog->GetOpenCount() == 0 && !p_event->m_isRepeat) {
 		LegoU32 key = p_event->m_keyCode;
@@ -1044,7 +1059,7 @@ LegoBool32 GarageScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::Ev
 			for (LegoS32 i = 0; i < 2 && pages > 1; i++) {
 				if (Inside(m_portPageRects[i], x, y)) {
 					m_portPage = (m_portPage + (i ? 1 : pages - 1)) % pages;
-					m_soundGroupBinding->PlaySoundByIndex(6);
+					// [library:audio] Master, 12-01: no camera sound in the garage.
 					return TRUE;
 				}
 			}
@@ -1091,7 +1106,7 @@ LegoBool32 GarageScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::Ev
 				order[current]->Deselect(4);
 			}
 			order[next]->Select(4);
-			m_soundGroupBinding->PlaySoundByIndex(6);
+			// [library:audio] Master, 12-01: no camera sound in the garage.
 			return TRUE;
 		}
 
@@ -1181,7 +1196,13 @@ LegoBool32 GarageScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 		LegoChar name[24];
 		::memset(name, 0, sizeof(name));
 		m_portRecords[racer]->GetName(name);
-		text(name, (rect.m_left + rect.m_right) >> 1, rect.m_bottom + static_cast<LegoS32>(13.0f * s), 13.0f, on || hover ? c_white : c_grey);
+		text(
+			name,
+			(rect.m_left + rect.m_right) >> 1,
+			rect.m_bottom + static_cast<LegoS32>(13.0f * s),
+			13.0f,
+			on || hover ? c_white : c_grey
+		);
 	}
 	LegoS32 pages = (m_portCount + c_portRacersPerPage - 1) / c_portRacersPerPage;
 	if (pages > 1) {
@@ -1200,7 +1221,13 @@ LegoBool32 GarageScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 		::memset(name, 0, sizeof(name));
 		m_portRecords[m_portSelected]->GetName(name);
 		const Rect* frame = m_sceneViews[0].GetFrame()->GetGlobalRect();
-		text(name, (frame->m_left + frame->m_right) >> 1, frame->m_top - static_cast<LegoS32>(16.0f * s), 22.0f, c_white);
+		text(
+			name,
+			(frame->m_left + frame->m_right) >> 1,
+			frame->m_top - static_cast<LegoS32>(16.0f * s),
+			22.0f,
+			c_white
+		);
 	}
 	return result;
 }
