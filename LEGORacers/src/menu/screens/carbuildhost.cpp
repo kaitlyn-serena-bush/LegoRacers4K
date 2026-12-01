@@ -148,7 +148,10 @@ void CarBuildScreen::PortRestoreSnapshot(const PortSnapshot* p_snapshot)
 void CarBuildScreen::PortCarChanged()
 {
 	CarBuildModel* model = &m_context->m_carBuildModel;
-	model->UpdateOffset(TRUE);
+	// The offset comes from the chassis brick (its ride height and centre): work it out again for
+	// the car as it is now. The cached one is the old chassis's, which left a new chassis floating or
+	// sunk against its wheels and the driver off the seat.
+	model->UpdateOffset(FALSE);
 	model->RebuildModel(1, 0x7f);
 	PortClearPaintPreview();
 	m_partPlacement.RebuildCarGroup(); // the new chassis's wheels and height
