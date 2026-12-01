@@ -129,6 +129,7 @@ SoundData* Rounded(SoundGroupBinding* p_binding, LegoU32 p_index)
 // Menus (Master, 12-01, from Freesound, CC0): one hover sound, and the same sound pitched up for
 // clicking any menu button (BACK too) and for the option sliders. A brick that cannot go where it
 // was put plays "deny place".
+#include "brickpop.inc"
 #include "denyplace.inc"
 #include "menuhover.inc"
 #include "menuselect.inc"
@@ -178,6 +179,18 @@ SoundData* PageWoosh()
 	);
 }
 
+SoundData* BrickPop()
+{
+	static SoundData s_sound;
+	static LegoBool32 s_made = FALSE;
+	return EmbeddedSound(
+		&s_sound,
+		&s_made,
+		c_brickPopSamples,
+		sizeof(c_brickPopSamples) / sizeof(c_brickPopSamples[0])
+	);
+}
+
 SoundData* DenyPlace()
 {
 	static SoundData s_sound;
@@ -218,7 +231,7 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 	case e_menuSoundCarGrab:
 		break; // Master, 12-01: turning the car makes no sound
 	case e_menuSoundBrickSelect:
-		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_moveBrick), c_brickSelectVolume);
+		p_binding->PlaySoundDataAtVolume(BrickPop(), c_brickSelectVolume);
 		break;
 	case e_menuSoundBrickRemove:
 		p_binding->PlaySoundDataAtVolume(Rounded(p_binding, MenuSound_c_disconnect), c_brickRemoveVolume);
