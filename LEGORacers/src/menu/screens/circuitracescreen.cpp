@@ -138,8 +138,8 @@ void CircuitRaceScreen::LayoutCentered()
 	m_startButton.HideImage();
 	Rect start = *m_borderFrame.GetRect();
 	m_startButton.SetRect(&start);
-	m_previewStartButton = &m_startButton;                      // [library:input]
-	m_focusBackButton = &m_backButton;                          // [library:input]
+	m_previewStartButton = &m_startButton;                             // [library:input]
+	m_focusBackButton = &m_backButton;                                 // [library:input]
 	PortLayout::MoveTo(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 	PlaceTitleAndBack(&m_infoLabel);
 	LayoutModeSelector(&m_infoLabel, 0);
@@ -262,6 +262,7 @@ void CircuitRaceScreen::PickGridCell(LegoS32 p_index)
 	OnWidgetValueChanged(&m_trackSelector);
 	m_previewChanged = FALSE;
 	FinishGridCapture();
+	m_startButton.PlayPressSound(); // [library:audio] a press without the button's own release
 	OnIconUnfocused(&m_startButton);
 }
 

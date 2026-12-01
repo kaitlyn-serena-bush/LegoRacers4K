@@ -119,6 +119,11 @@ public:
 	MenuIcon* GetParentIcon() { return m_parent; }
 	MenuIcon* GetNextSiblingIcon() { return m_nextSibling; }
 	void SetHotkey(LegoU32 p_key) { m_unk0x1a4 = p_key; } // [library:input]
+	// [library:audio] LegoRacers4K: the button's press sound (1-based menu sound, 0 = silent),
+	// and the one shared press (menusounds.h) with it.
+	void SetPressSound(LegoU16 p_sound) { m_soundIds[3] = p_sound; }
+	LegoU16 GetPressSound() const { return m_soundIds[3]; }
+	void PlayPressSound();
 
 	// SYNTHETIC: LEGORACERS 0x00471c80
 	// MenuIcon::`scalar deleting destructor'

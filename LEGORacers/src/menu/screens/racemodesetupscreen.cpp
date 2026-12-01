@@ -193,8 +193,8 @@ void RaceModeSetupScreen::LayoutCentered()
 	m_startButton.HideImage();
 	Rect start = *m_borderFrame.GetRect();
 	m_startButton.SetRect(&start);
-	m_previewStartButton = &m_startButton;                      // [library:input]
-	m_focusBackButton = &m_backButton;                          // [library:input]
+	m_previewStartButton = &m_startButton;                             // [library:input]
+	m_focusBackButton = &m_backButton;                                 // [library:input]
 	PortLayout::MoveTo(&m_backButton, 3 - MiniwinGetWideExtra(), 418); // the screen's real left edge
 
 	CenterBestTimePanel();
@@ -458,6 +458,7 @@ void RaceModeSetupScreen::PickGridCell(LegoS32 p_index)
 	}
 	m_listCarousel.SetSelection(p_index);
 	ApplyListSelection();
+	m_startButton.PlayPressSound(); // [library:audio] a press without the button's own release
 	OnIconUnfocused(&m_startButton);
 }
 

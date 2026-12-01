@@ -7,6 +7,7 @@
 #include "input/inputdevice.h"
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
+#include "menu/menusounds.h"
 #include "menu/portlayout.h"
 #include "racer/drivermodelbuilder.h"
 
@@ -472,13 +473,14 @@ LegoBool32 CarBuildScreen::HandleBuildKey(MenuWidget*, InputEventQueue::Event* p
 		moved = m_partPlacement.PitchViewStep(-1, TRUE);
 
 	playMovementSound:
+		// [library:audio] Turning the car: 6 dB softer (was 0.6 / 0.7; 0.1 = 3 dB).
 		if (moved) {
 			spatialSound = 6;
-			volume = 0.6f;
+			volume = 0.4f;
 		}
 		else {
 			spatialSound = 8;
-			volume = 0.7f;
+			volume = 0.5f;
 		}
 		spatial = TRUE;
 		break;
@@ -713,7 +715,7 @@ void CarBuildScreen::OnWidgetFocused(MenuWidget* p_source)
 	if (p_source == GetRootIcon()) {
 		switch (m_nextMode) {
 		case 2:
-			m_soundGroupBinding->PlaySoundByIndex(5);
+			MenuSound_Play(m_soundGroupBinding, e_menuSoundCarGrab); // [library:audio]
 			break;
 		case 3:
 			m_soundGroupBinding->PlaySoundByIndex(17);
@@ -738,7 +740,7 @@ void CarBuildScreen::OnWidgetUnfocused(MenuWidget* p_source)
 		case c_modeCarView:
 			m_partPlacement.SnapViewRotation();
 			m_partPlacement.SnapViewPitch();
-			m_soundGroupBinding->PlaySoundByIndex(5);
+			MenuSound_Play(m_soundGroupBinding, e_menuSoundCarGrab); // [library:audio]
 			break;
 		case c_modePieceView:
 			m_soundGroupBinding->PlaySoundByIndex(17);
@@ -865,7 +867,9 @@ void CarBuildScreen::OnWidgetValueChanged(MenuWidget* p_source)
 			break;
 		}
 
-		m_soundGroupBinding->PlaySoundByIndex(sound & 0xffff);
+		if (sound) {
+			MenuSound_Play(m_soundGroupBinding, e_menuSoundCarTurn); // [library:audio]
+		}
 	}
 	else {
 		CarModelScreenBase::OnWidgetValueChanged(p_source);
@@ -1457,9 +1461,8 @@ void CarBuildScreen::PortFollowMouse()
 		m_portHelpOpen || m_portAskOpen) {
 		return;
 	}
-	if (m_partPlacement.FollowScreenPoint(static_cast<LegoFloat>(x), static_cast<LegoFloat>(y))) {
-		m_soundGroupBinding->PlaySoundByIndex(0x10);
-	}
+	// [library:audio] Moving the brick over the car is silent (Master, 12-01).
+	m_partPlacement.FollowScreenPoint(static_cast<LegoFloat>(x), static_cast<LegoFloat>(y));
 }
 
 // Pads (all of them): stick / d-pad move the piece, A places, B undoes, Y redoes, X rotates,

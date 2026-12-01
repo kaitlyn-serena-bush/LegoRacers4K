@@ -9,6 +9,7 @@
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/menusounds.h"
 #include "menu/portlayout.h"
 
 #include <miniwin/miniwinapp.h>
@@ -44,6 +45,7 @@ void OptionsScreenBase::Reset()
 	m_volumeHeldMs = 0;
 	m_volumeClickMs = 0;
 	m_volumeClickDue = FALSE;
+	m_portSelectedRow = c_portRowUnknown; // [library:audio]
 	MenuGameScreen::Reset();
 }
 
@@ -714,6 +716,20 @@ void OptionsScreenBase::UpdateRowLabelColors()
 	::memcpy(&params, binding, sizeof(params));
 	MenuTextLabel* labels[3] = {&m_audioLabels[0], &m_audioLabels[1], &m_languageTitle};
 	MenuIcon* controls[3] = {&m_musicVolumeSlider, &m_soundVolumeSlider, &m_languageSelector};
+	// [library:audio] A row becoming the selected one sounds like any button being selected
+	// (the rows' controls have no selection sound of their own).
+	LegoS32 selectedRow = -1;
+	for (LegoS32 i = 0; i < 3; i++) {
+		if (controls[i]->GetStateFlags() & MenuIcon::c_flagSelected) {
+			selectedRow = i;
+		}
+	}
+	if (selectedRow != m_portSelectedRow) {
+		if (selectedRow >= 0 && m_portSelectedRow != c_portRowUnknown) {
+			MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect);
+		}
+		m_portSelectedRow = selectedRow;
+	}
 	for (LegoS32 i = 0; i < 3; i++) {
 		LegoS32 state = (controls[i]->GetStateFlags() & MenuIcon::c_flagSelected) ? MenuIcon::c_stateFocused
 																				  : MenuIcon::c_stateNormal;
@@ -868,7 +884,7 @@ void OptionsScreenBase::SetVolume(LegoS32 p_index, LegoS32 p_value, LegoBool32 p
 	if (p_value == m_volume[p_index]) {
 		if (p_click && m_soundGroupBinding) {
 			// At an end already: the original "can't go further" sound.
-			m_soundGroupBinding->PlaySoundByIndex(row->GetStepSoundId());
+			MenuSound_PlayVolumeStep(m_soundGroupBinding, m_volume[p_index]); // [library:audio]
 		}
 		return;
 	}
@@ -884,7 +900,7 @@ void OptionsScreenBase::SetVolume(LegoS32 p_index, LegoS32 p_value, LegoBool32 p
 	if (p_click) {
 		// Played after the change, so a sound slider plays at its new level.
 		if (m_soundGroupBinding) {
-			m_soundGroupBinding->PlaySoundByIndex(row->GetStepSoundId());
+			MenuSound_PlayVolumeStep(m_soundGroupBinding, m_volume[p_index]); // [library:audio]
 		}
 		m_volumeClickMs = 0;
 		m_volumeClickDue = FALSE;
@@ -905,7 +921,7 @@ void OptionsScreenBase::UpdateVolumeSliders(undefined4 p_elapsed)
 	}
 	if (m_volumeClickDue && m_volumeClickMs >= c_volumeClickMs) {
 		if (m_soundGroupBinding) {
-			m_soundGroupBinding->PlaySoundByIndex(VolumeRow(1)->GetStepSoundId());
+			MenuSound_PlayVolumeStep(m_soundGroupBinding, m_volume[1]); // [library:audio]
 		}
 		m_volumeClickMs = 0;
 		m_volumeClickDue = FALSE;
@@ -998,7 +1014,7 @@ LegoBool32 OptionsScreenBase::HandleKeyUp(
 		m_volumeDrag = -1;
 		SetVolume(index, VolumeAt(index, static_cast<LegoS32>(p_x)), FALSE);
 		if (m_soundGroupBinding) {
-			m_soundGroupBinding->PlaySoundByIndex(VolumeRow(index)->GetStepSoundId());
+			MenuSound_PlayVolumeStep(m_soundGroupBinding, m_volume[index]); // [library:audio]
 		}
 		m_volumeClickDue = FALSE;
 		return TRUE;

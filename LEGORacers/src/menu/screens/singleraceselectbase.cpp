@@ -8,6 +8,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuinputdispatcher.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/menusounds.h"
 #include "menu/portlayout.h"
 #include "menu/widgets/visualstatecolor.h"
 #include "save/savesystem.h"
@@ -1255,6 +1256,11 @@ void SingleRaceSelectBase::UpdateGridLook()
 	}
 	if (lit == m_gridLit) {
 		return;
+	}
+	// [library:audio] A preview window lighting up sounds like a button being selected (not
+	// when the screen opens on one).
+	if (lit >= 0 && (m_gridLit >= 0 || hover >= 0)) {
+		MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect);
 	}
 	m_gridLit = lit;
 	for (LegoS32 i = 0; i < m_gridCount; i++) {

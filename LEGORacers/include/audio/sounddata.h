@@ -14,7 +14,8 @@ public:
 		c_defaultSampleRate = 11025,
 		c_defaultChannelCount = 1,
 		c_defaultBitsPerSample = 16,
-		c_fileBufferSize = 0x1000
+		c_fileBufferSize = 0x1000,
+		c_loadedSamples = 2 // [library:audio] m_loaded for LoadSamples data
 	};
 
 	// SIZE 0x18
@@ -35,6 +36,9 @@ public:
 	void Release();
 	LegoBool32 Load(const LegoChar* p_path);
 	void Decode(LegoS16* p_destination);
+	// [library:audio] LegoRacers4K: hold p_count 16-bit mono samples at p_sampleRate (a sound the
+	// port makes in code). Decode copies them as they are.
+	LegoBool32 LoadSamples(const LegoS16* p_samples, LegoU32 p_count, LegoS32 p_sampleRate);
 
 	LegoBool IsLoaded() { return m_loaded; }
 	LegoU8 GetBitsPerSample() { return m_bitsPerSample; }

@@ -109,6 +109,11 @@ protected:
 	LegoBool32 HitVolume(LegoS32 p_index, LegoS32 p_x, LegoS32 p_y) const;
 	OptionsRow* VolumeRow(LegoS32 p_index) { return p_index ? &m_soundVolumeSlider : &m_musicVolumeSlider; }
 	LegoS32 m_volume[2]; // 0-100
+	// [library:audio] the row selected last frame (-1 none), for the row selection sound
+	enum {
+		c_portRowUnknown = -2
+	};
+	LegoS32 m_portSelectedRow;
 	LegoS32 m_volumeRowCenter[2];
 	LegoS32 m_volumeTrackLeft;  // game x
 	LegoS32 m_volumeTrackRight; // game x

@@ -2,6 +2,7 @@
 
 #include "audio/soundgroupbinding.h"
 #include "input/inputdevice.h"
+#include "menu/menusounds.h"
 
 #include <string.h>
 
@@ -396,8 +397,8 @@ void MenuIcon::Select(undefined4 p_flags)
 
 		SetSelected(p_flags);
 
-		if (!(p_flags & 4)) {
-			m_soundGroupBinding->PlaySoundByIndex(m_soundIds[0]);
+		if (!(p_flags & 4) && m_soundIds[0]) {
+			MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect); // [library:audio]
 		}
 	}
 }
@@ -484,8 +485,16 @@ void MenuIcon::Unfocus(undefined4 p_flags)
 		}
 
 		if (!(flags & 4)) {
-			m_soundGroupBinding->PlaySoundByIndex(m_soundIds[3]);
+			PlayPressSound(); // [library:audio]
 		}
+	}
+}
+
+// [library:audio] LegoRacers4K
+void MenuIcon::PlayPressSound()
+{
+	if (m_soundIds[3]) {
+		MenuSound_PlayPress(m_soundGroupBinding, m_soundIds[3]);
 	}
 }
 

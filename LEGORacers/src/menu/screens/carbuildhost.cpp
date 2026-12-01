@@ -9,6 +9,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
+#include "menu/menusounds.h"
 #include "menu/portlayout.h"
 #include "menu/screens/carbuildscreen.h"
 #include "race/data/racenameentry.h"
@@ -398,12 +399,14 @@ void CarBuildScreen::PortExit(LegoS32 p_exit)
 	if (m_navPending) {
 		return;
 	}
+	// [library:audio] Every way out (BACK, FINISH, TEST DRIVE, Esc, pad buttons, the question's
+	// answer) is a button press, with the one shared press sound.
+	MenuSound_PlayPress(m_soundGroupBinding, p_exit == c_portExitBack ? MenuSound_c_back : 0);
 	PortClearPaintPreview();
 	if (p_exit == c_portExitBack && !m_portAskOpen && PortHasUnsavedChanges()) {
 		m_portAskOpen = TRUE;
 		m_portAskChoice = 1; // KEEP BUILDING first: a stray Enter loses nothing
 		PortSetTyping(FALSE);
-		m_soundGroupBinding->PlaySoundByIndex(6);
 		return;
 	}
 	m_portAskOpen = FALSE;

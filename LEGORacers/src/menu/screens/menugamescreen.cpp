@@ -9,6 +9,7 @@
 #include "input/inputmanager.h"
 #include "menu/menugamecontext.h"
 #include "menu/menumanager.h"
+#include "menu/menusounds.h"
 #include "menu/widgets/menutextbutton.h"
 #include "racer/carpartcarousel.h"
 #include "render/gold3drenderdevice.h"
@@ -164,6 +165,11 @@ undefined4 MenuGameScreen::CreateTextButton(
 	undefined4 result = p_source->Create(&createParams, styleEntry);
 	// [library:input] LegoRacers4K: every back button (binding 0x3f: BACK, CANCEL, FINISH) answers
 	// Esc. The decomp never fills the icon hotkey, so set it here.
+	// [library:audio] LegoRacers4K: every text button sounds when pressed (some styles had no
+	// press sound), and every back button the same back sound.
+	if (result && (p_event == 0x3f || !p_source->GetPressSound())) {
+		p_source->SetPressSound(p_event == 0x3f ? MenuSound_c_back : MenuSound_c_activate);
+	}
 	if (result && p_event == 0x3f) {
 		p_source->SetHotkey(InputDevice::c_sourceKeyboard | 0x01);
 		p_source->SetTextByIndex(p_stringId); // [library:config] now reads BACK (ESC)

@@ -168,6 +168,47 @@ void DirectSoundGroup::PlaySoundByIndex(LegoU32 p_index)
 	}
 }
 
+// [library:audio] LegoRacers4K: one interface sound at a chosen volume. Like PlaySoundByIndex,
+// but the sound may take a channel from a lower-priority sound, so a button press is never
+// dropped because the channels are busy.
+void DirectSoundGroup::PlaySoundDataAtVolume(SoundData* p_data, LegoFloat p_volume)
+{
+	const LegoS32 c_interfacePriority = 1;
+	DirectSoundManager* manager = static_cast<DirectSoundManager*>(m_soundManager);
+	if (!p_data || !p_data->GetData() || p_volume <= 0.0f || !manager->CanPlaySound(c_interfacePriority)) {
+		return;
+	}
+
+	SoundBuffer* soundBuffer = manager->CreateSoundBuffer(p_data);
+	if (!soundBuffer) {
+		return;
+	}
+
+	SoundInstance* sound = new SoundInstance();
+	if (!sound) {
+		manager->DestroySoundBuffer(soundBuffer);
+		return;
+	}
+
+	sound->SetSoundGroup(this);
+	m_soundInstances.Append(static_cast<GolListLink*>(sound));
+	sound->SetSoundBuffer(soundBuffer);
+	soundBuffer->m_soundInstance = sound;
+	soundBuffer->m_stopWhenPaused = TRUE;
+	sound->SetPriority(c_interfacePriority);
+	sound->Play(FALSE);
+	sound->SetVolume(p_volume);
+}
+
+// [library:audio]
+SoundData* DirectSoundGroup::GetSoundData(LegoU32 p_index)
+{
+	if (p_index < m_soundCount && m_soundData) {
+		return &m_soundData[p_index];
+	}
+	return NULL;
+}
+
 // FUNCTION: LEGORACERS 0x0041b1d0
 SoundInstance* DirectSoundGroup::CreateSoundInstance(LegoU32 p_index)
 {

@@ -1,10 +1,8 @@
 // [library:input] LegoRacers4K: simultaneous 2-4 player Versus racer pick; see cooppickscreen.h.
-
 #include "menu/screens/cooppickscreen.h"
 
-#include "golhashtable.h"
-#include "render/gold3drenderdevice.h"
 #include "font/golfont.h"
+#include "golhashtable.h"
 #include "input/inputmanager.h"
 #include "input/joystickdevice.h"
 #include "input/keyboarddevice.h"
@@ -12,7 +10,9 @@
 #include "menu/menuinputdispatcher.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
+#include "menu/menusounds.h"
 #include "menu/portlayout.h"
+#include "render/gold3drenderdevice.h"
 #include "save/saverecordlist.h"
 #include "world/golworlddatabase.h"
 
@@ -639,6 +639,7 @@ LegoBool32 CoopPickScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::
 	}
 
 	if (p_event->m_keyCode == c_keyEscape || p_event->m_keyCode == (InputDevice::c_sourceJoystickButton | 4)) {
+		MenuSound_PlayPress(m_soundGroupBinding, MenuSound_c_back); // [library:audio]
 		m_nextMenuId = 0x3f;
 		m_navPending = TRUE;
 		return TRUE;

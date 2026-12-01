@@ -79,3 +79,19 @@ void SoundGroupBinding::PlaySpatialSound(
 		);
 	}
 }
+
+// [library:audio] LegoRacers4K
+void SoundGroupBinding::PlaySoundAtVolume(LegoU32 p_index, LegoFloat p_volume)
+{
+	if (m_soundGroup && p_index) {
+		m_soundGroup->PlaySoundDataAtVolume(m_soundGroup->GetSoundData(m_firstSoundIndex + p_index - 1), p_volume);
+	}
+}
+
+// [library:audio] LegoRacers4K
+void SoundGroupBinding::PlaySoundDataAtVolume(SoundData* p_data, LegoFloat p_volume)
+{
+	if (m_soundGroup && p_data) {
+		m_soundGroup->PlaySoundDataAtVolume(p_data, p_volume);
+	}
+}

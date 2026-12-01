@@ -1035,6 +1035,7 @@ LegoBool32 GarageScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::Ev
 				m_portLastClickMs = now;
 				PortSelectRacer(racer);
 				if (twice) {
+					m_editCarButton.PlayPressSound();  // [library:audio] a press without the button's own release
 					OnIconUnfocused(&m_editCarButton); // a double click opens Build Car
 				}
 				return TRUE;

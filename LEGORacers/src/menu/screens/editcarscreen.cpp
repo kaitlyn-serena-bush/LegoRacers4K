@@ -404,6 +404,7 @@ void EditCarScreen::OnIconUnfocused(MenuWidget* p_source)
 	}
 	else if (p_source == &m_quickBuildButton) {
 		if (TRUE) { // [library:config] LegoRacers4K: no "are you sure"
+			m_quickBuildYesButton.PlayPressSound(); // [library:audio] a press without the button's own release
 			OnIconUnfocused(&m_quickBuildYesButton);
 		}
 		else {
@@ -414,6 +415,7 @@ void EditCarScreen::OnIconUnfocused(MenuWidget* p_source)
 	}
 	else if (p_source == &m_newCarButton) {
 		if (TRUE) { // [library:config] LegoRacers4K: no "are you sure"
+			m_newCarYesButton.PlayPressSound(); // [library:audio] a press without the button's own release
 			OnIconUnfocused(&m_newCarYesButton);
 		}
 		else {
@@ -453,6 +455,7 @@ void EditCarScreen::OnIconUnfocused(MenuWidget* p_source)
 			ShowConfirmDialog(&m_discardYesButton, &m_confirmNoButton, 0x7b);
 		}
 		else {
+			m_discardYesButton.PlayPressSound(); // [library:audio] a press without the button's own release
 			OnIconUnfocused(&m_discardYesButton);
 		}
 	}

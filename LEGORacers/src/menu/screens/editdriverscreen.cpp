@@ -450,6 +450,7 @@ LegoBool32 EditDriverScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue
 			case InputDevice::c_sourceKeyboard | 0x13: // R
 			case InputDevice::c_sourceJoystickButton | 0x2:
 				if (!p_event->m_isRepeat) {
+					m_randomButton.PlayPressSound(); // [library:audio] a press without the button's own release
 					OnIconUnfocused(&m_randomButton);
 				}
 				return TRUE;
@@ -544,6 +545,7 @@ void EditDriverScreen::OnIconUnfocused(MenuWidget* p_source)
 	}
 	else if (p_source == &m_backButton) {
 		// [library:config] LegoRacers4K: no "are you sure": BACK (ESC) leaves at once.
+		m_confirmYesButton.PlayPressSound(); // [library:audio] a press without the button's own release
 		OnIconUnfocused(&m_confirmYesButton);
 		return;
 	}
@@ -559,6 +561,7 @@ void EditDriverScreen::OnIconUnfocused(MenuWidget* p_source)
 			ShowConfirmDialog(&m_confirmYesButton, &m_confirmNoButton, 0x77);
 		}
 		else {
+			m_confirmYesButton.PlayPressSound(); // [library:audio] a press without the button's own release
 			OnIconUnfocused(&m_confirmYesButton);
 		}
 	}

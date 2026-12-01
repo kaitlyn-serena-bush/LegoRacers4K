@@ -4,6 +4,7 @@
 #include "decomp.h"
 #include "types.h"
 
+class SoundData;
 class SoundGroup;
 class SoundManager;
 struct SoundVector;
@@ -26,6 +27,11 @@ public:
 		LegoFloat p_frequencyScale
 	);
 	SoundManager* GetSoundManager() const { return m_soundManager; }
+
+	// [library:audio] LegoRacers4K: the group's sound p_index (1-based, like PlaySoundByIndex) or
+	// a sound the port made, once at p_volume (0-1, before the sound volume setting).
+	void PlaySoundAtVolume(LegoU32 p_index, LegoFloat p_volume);
+	void PlaySoundDataAtVolume(SoundData* p_data, LegoFloat p_volume);
 
 private:
 	void Reset();

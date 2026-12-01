@@ -38,6 +38,8 @@ public:
 		LegoFloat p_frequencyScale
 	) override;                                                                     // vtable+0x10
 	void PlaySoundByIndex(LegoU32 p_index) override;                                // vtable+0x14
+	void PlaySoundDataAtVolume(SoundData* p_data, LegoFloat p_volume) override;     // [library:audio]
+	SoundData* GetSoundData(LegoU32 p_index) override;                              // [library:audio]
 	SoundInstance* CreateSoundInstance(LegoU32 p_index) override;                   // vtable+0x18
 	void DestroySoundInstance(SoundInstance* p_sound) override;                     // vtable+0x1c
 	StreamingSoundInstance* CreateStreamingSoundInstance(LegoU32 p_index) override; // vtable+0x20

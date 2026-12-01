@@ -9,6 +9,7 @@
 #include "golmaterial.h"
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
+#include "menu/menusounds.h"
 #include "menu/portlayout.h"
 #include "menu/screens/carbuildscreen.h"
 #include "render/gold3drenderdevice.h"
@@ -464,7 +465,7 @@ void CarBuildScreen::PortSelectCell(LegoS32 p_cell)
 		return;
 	}
 	PortSelectPiece(m_context->m_partSet.GetEntries()[entry].GetPieceType(), m_portShapes[shape].m_type, color);
-	m_soundGroupBinding->PlaySoundByIndex(0x10);
+	MenuSound_Play(m_soundGroupBinding, e_menuSoundBrickSelect); // [library:audio]
 }
 
 // Steps the selection through the grid's shapes (Tab, LB / RB).
@@ -492,7 +493,7 @@ void CarBuildScreen::PortStepColumn(LegoS32 p_dx, LegoS32 p_dy)
 		if (count > 0) {
 			m_portChassisCursor =
 				(m_portChassisCursor + p_dx + p_dy * BrickGrid::c_columns + 4 * count) % count;
-			m_soundGroupBinding->PlaySoundByIndex(6);
+			MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect); // [library:audio]
 		}
 		return;
 	}
@@ -513,14 +514,14 @@ void CarBuildScreen::PortSetTab(LegoS32 p_tab)
 	m_portGridSignature = -1;
 	m_portHoverChassis = -1;
 	m_partPlacement.SetPieceHidden(p_tab != c_portTabBricks); // only BRICKS holds a brick
-	m_soundGroupBinding->PlaySoundByIndex(6);
+	MenuSound_Play(m_soundGroupBinding, e_menuSoundPage);     // [library:audio]
 }
 
 // New bricks come in the paint colour: the selected shape follows it when it comes in it.
 void CarBuildScreen::PortSetPaintColor(LegoS32 p_color)
 {
 	m_portPaintColor = p_color; // the piece follows in PortRefreshGrid
-	m_soundGroupBinding->PlaySoundByIndex(6);
+	MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect); // [library:audio]
 	PortClearPaintPreview(); // the next hover shows it in the new colour
 }
 
@@ -634,7 +635,7 @@ void CarBuildScreen::PortPaintHovered()
 	PortPushHistory(m_portPreviewIndex, m_portPreviewOld, value);
 	m_portPreviewOld = value; // the preview is now the brick's own colour
 	m_portRedoCount = 0;
-	m_soundGroupBinding->PlaySoundByIndex(0x16);
+	MenuSound_Play(m_soundGroupBinding, e_menuSoundPaint); // [library:audio]
 }
 
 void CarBuildScreen::PortUpdateHover(LegoS32 p_x, LegoS32 p_y)
@@ -719,7 +720,7 @@ LegoBool32 CarBuildScreen::PortClickColumn(LegoS32 p_x, LegoS32 p_y)
 	if (m_portHoverPage >= 0) {
 		LegoS32 pages = (m_portShapeCount + BrickGrid::c_cells - 1) / BrickGrid::c_cells;
 		m_portPage = (m_portPage + (m_portHoverPage ? 1 : pages - 1)) % pages;
-		m_soundGroupBinding->PlaySoundByIndex(6);
+		MenuSound_Play(m_soundGroupBinding, e_menuSoundPage); // [library:audio]
 		return TRUE;
 	}
 	if (m_portHoverSwatch >= 0) {
@@ -980,7 +981,7 @@ void CarBuildScreen::PortSetHelp(LegoBool32 p_open)
 		m_portHoverSwatch = -1;
 		m_portHoverPage = -1;
 	}
-	m_soundGroupBinding->PlaySoundByIndex(6);
+	MenuSound_Play(m_soundGroupBinding, e_menuSoundPage); // [library:audio]
 }
 
 // F1 / H open the sheet; while it is open every key and click is its own, and Esc, F1, H or a click
@@ -1396,6 +1397,7 @@ LegoBool32 CarBuildScreen::PortAskKey(InputEventQueue::Event* p_event)
 				PortExit(c_portExitBack);
 			}
 			else if (Inside(m_portAskRects[1], x, y)) {
+				MenuSound_PlayPress(m_soundGroupBinding, 0); // [library:audio]
 				m_portAskOpen = FALSE;
 			}
 			m_portHelpMouseHeld = TRUE; // the click does nothing else
@@ -1411,7 +1413,7 @@ LegoBool32 CarBuildScreen::PortAskKey(InputEventQueue::Event* p_event)
 	case 0xcd: // right
 	case 0x0f: // Tab
 		m_portAskChoice = 1 - m_portAskChoice;
-		m_soundGroupBinding->PlaySoundByIndex(6);
+		MenuSound_Play(m_soundGroupBinding, e_menuSoundSelect); // [library:audio]
 		break;
 	case 0x1c: // Enter
 	case 0x9c:
@@ -1420,10 +1422,12 @@ LegoBool32 CarBuildScreen::PortAskKey(InputEventQueue::Event* p_event)
 			PortExit(c_portExitBack);
 		}
 		else {
+			MenuSound_PlayPress(m_soundGroupBinding, 0); // [library:audio]
 			m_portAskOpen = FALSE;
 		}
 		break;
 	case 0x01: // Esc
+		MenuSound_PlayPress(m_soundGroupBinding, MenuSound_c_back); // [library:audio]
 		m_portAskOpen = FALSE;
 		break;
 	}

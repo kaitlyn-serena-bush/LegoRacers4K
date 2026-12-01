@@ -129,6 +129,7 @@ LegoBool32 PickRacerScreen::HandleKeyUp(
 	if (m_previewStartKey && p_event->m_keyCode == m_previewStartKey) {
 		m_previewStartKey = 0;
 		if (!m_navPending) {
+			m_startButton.PlayPressSound(); // [library:audio] a press without the button's own release
 			OnIconUnfocused(&m_startButton);
 		}
 		return TRUE;

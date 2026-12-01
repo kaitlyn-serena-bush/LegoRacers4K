@@ -1,7 +1,5 @@
 #include "menu/screens/menuscreen.h"
 
-#include <miniwin/miniwinapp.h>
-
 #include "core/gol.h"
 #include "font/golfonttable.h"
 #include "golerror.h"
@@ -13,6 +11,7 @@
 #include "material/golimagedefinitionlist.h"
 #include "menu/menudialog.h"
 #include "menu/menuscreencreateparams.h"
+#include "menu/menusounds.h"
 #include "menu/screens/menuscenescreen.h"
 #include "menu/widgets/menubutton.h"
 #include "menu/widgets/menucarousel.h"
@@ -31,6 +30,7 @@
 #include "render/gold3drenderdevice.h"
 #include "render/goldrawstate.h"
 
+#include <miniwin/miniwinapp.h>
 #include <string.h>
 
 DECOMP_SIZE_ASSERT(MenuScreen, 0x290)
@@ -536,7 +536,12 @@ LegoBool32 MenuScreen::CreateButton(MenuButton* p_source, undefined2 p_event, un
 		}
 	}
 
-	return p_source->Create(&createParams, styleEntry);
+	// [library:audio] LegoRacers4K: every button sounds when pressed, back buttons the back sound.
+	LegoBool32 result = p_source->Create(&createParams, styleEntry);
+	if (result && (p_event == 0x3f || !p_source->GetPressSound())) {
+		p_source->SetPressSound(p_event == 0x3f ? MenuSound_c_back : MenuSound_c_activate);
+	}
+	return result;
 }
 
 // FUNCTION: LEGORACERS 0x0046c1b0

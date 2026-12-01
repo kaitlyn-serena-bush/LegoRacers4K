@@ -130,6 +130,12 @@ void SoundData::Decode(LegoS16* p_destination)
 	LegoU8* data = m_data;
 	LegoS32 leftState[2] = {0, 0};
 
+	// [library:audio] LegoRacers4K: samples the port made are already 16-bit PCM.
+	if (data && m_loaded == c_loadedSamples) {
+		memcpy(p_destination, data, m_decodedSize);
+		return;
+	}
+
 	if (data && m_loaded == TRUE) {
 		if (m_channelCount == 1) {
 			LegoU8 shift = m_shift;
@@ -146,4 +152,28 @@ void SoundData::Decode(LegoS16* p_destination)
 			DecodeStereoPcmToStereo(data, p_destination, m_dataSize, leftState, rightState);
 		}
 	}
+}
+
+// [library:audio] LegoRacers4K
+LegoBool32 SoundData::LoadSamples(const LegoS16* p_samples, LegoU32 p_count, LegoS32 p_sampleRate)
+{
+	Release();
+	if (!p_samples || !p_count) {
+		return FALSE;
+	}
+
+	m_dataSize = p_count * sizeof(LegoS16);
+	m_data = new LegoU8[m_dataSize];
+	if (!m_data) {
+		Reset();
+		return FALSE;
+	}
+
+	memcpy(m_data, p_samples, m_dataSize);
+	m_decodedSize = m_dataSize;
+	m_channelCount = 1;
+	m_shift = 0;
+	m_sampleRate = p_sampleRate;
+	m_loaded = c_loadedSamples;
+	return TRUE;
 }

@@ -6,6 +6,7 @@
 #include "golmodelbase.h"
 #include "golscenenode.h"
 #include "menu/menugamecontext.h"
+#include "menu/menusounds.h"
 #include "menu/screens/carmodelscreenbase.h"
 #include "racer/drivercosmetics.h"
 
@@ -935,7 +936,7 @@ LegoBool32 CarModelScreenBase::CarPartPlacement::UndoLastPiece(
 	carModel->RefreshOverlay(&m_placement, &m_pieceEntity);
 	*p_pieceType = pieceRecord->m_pieceType;
 	m_context->m_saveSystem.GetActiveRecord().MarkCarModified();
-	m_soundGroupBinding->PlaySoundByIndex(13);
+	MenuSound_Play(m_soundGroupBinding, e_menuSoundBrickRemove); // [library:audio]
 	return TRUE;
 }
 
@@ -1581,7 +1582,7 @@ void CarModelScreenBase::CarPartPlacement::LiftOffPiece(
 	m_placement.SetPlacement(p_x, p_y, p_rotation, 0);
 	carModel->RefreshOverlay(&m_placement, &m_pieceEntity);
 	m_context->m_saveSystem.GetActiveRecord().MarkCarModified();
-	m_soundGroupBinding->PlaySoundByIndex(13);
+	MenuSound_Play(m_soundGroupBinding, e_menuSoundBrickRemove); // [library:audio]
 }
 
 LegoS32 CarModelScreenBase::CarPartPlacement::PickPlacedPiece(LegoFloat p_x, LegoFloat p_y)

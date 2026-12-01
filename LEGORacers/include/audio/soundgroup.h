@@ -5,6 +5,7 @@
 #include "gollist.h"
 #include "types.h"
 
+class SoundData;
 class SoundManager;
 class SoundInstance;
 class StreamingSoundInstance;
@@ -33,6 +34,12 @@ public:
 	virtual StreamingSoundInstance* CreateStreamingSoundInstance(LegoU32) = 0; // vtable+0x20
 	virtual void DestroyStreamingSoundInstance(StreamingSoundInstance*) = 0;   // vtable+0x24
 	virtual SoundManager* GetSoundManager() = 0;                               // vtable+0x28
+
+	// [library:audio] LegoRacers4K: play p_data (one of this group's sounds, or one the port made)
+	// once at p_volume. Interface sounds get a channel even when every channel is busy.
+	virtual void PlaySoundDataAtVolume(SoundData* p_data, LegoFloat p_volume) {}
+	// [library:audio] This group's sound p_index (0-based), or NULL.
+	virtual SoundData* GetSoundData(LegoU32 p_index) { return NULL; }
 
 	void SetSoundManager(SoundManager* p_soundManager) { m_soundManager = p_soundManager; }
 
