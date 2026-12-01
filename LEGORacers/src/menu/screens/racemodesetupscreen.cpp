@@ -360,10 +360,12 @@ LegoBool32 RaceModeSetupScreen::Initialize(MenuGameContext* p_context, MenuScree
 
 // [library:config] LegoRacers4K: every race in a click grid, 7 on top and 6 below (see
 // SingleRaceSelectBase). Time Trial shows each race's best lap and total above its picture.
-static SingleRaceSelectBase::GridStillCache s_raceStills[2] = {
+// Multiplayer's races keep their own set (smaller cells above the player pickers; see circuits).
+static SingleRaceSelectBase::GridStillCache s_raceStills[3] = {
 	{{0}, 0, 0, "race"},
-	{{0}, 0, 0, "timetrial"}
-}; // races, Time Trial (Veronica Voltage)
+	{{0}, 0, 0, "timetrial"},
+	{{0}, 0, 0, "race"}
+}; // races, Time Trial (Veronica Voltage), Multiplayer races
 
 void RaceModeSetupScreen::SetupGrid()
 {
@@ -425,7 +427,7 @@ void RaceModeSetupScreen::SetupGrid()
 		m_recordTypeLabel.ClearFlags(2);
 		m_unlockedLabel.ClearFlags(2);
 	}
-	StartGridCapture(&s_raceStills[m_menuId == 0x1d ? 1 : 0]);
+	StartGridCapture(&s_raceStills[m_menuId == 0x1d ? 1 : (m_modeVersus ? 2 : 0)]);
 }
 
 void RaceModeSetupScreen::PrepareGridCapture(LegoS32 p_index)

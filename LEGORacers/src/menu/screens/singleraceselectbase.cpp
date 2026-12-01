@@ -1293,8 +1293,11 @@ void SingleRaceSelectBase::StartGridCapture(GridStillCache* p_cache)
 	Uint64 start = SDL_GetTicksNS();
 	AdvanceGridCapture(0);
 	SDL_Log(
-		"Stills: %s screen opened in %.1f ms (%s)",
+		"Stills: %s screen (%d %dx%d cells) opened in %.1f ms (%s)",
 		p_cache->m_name ? p_cache->m_name : "grid",
+		static_cast<int>(m_gridCount),
+		static_cast<int>(m_gridCellW),
+		static_cast<int>(m_gridCellH),
 		(double) (SDL_GetTicksNS() - start) / 1e6,
 		m_capIndex < 0 ? "all pictures ready" : "taking pictures"
 	);

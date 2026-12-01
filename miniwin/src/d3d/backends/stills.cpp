@@ -53,8 +53,9 @@ struct Still {
 struct Preloaded {
 	int m_width = 0;
 	int m_height = 0;
-	std::vector<Uint8> m_rgba; // until the texture is made
+	std::vector<Uint8> m_rgba; // kept after the texture is made, for a picture asked for again
 	Uint32 m_texture = 0;
+	bool m_given = false; // its texture went to a still: the next one makes its own from m_rgba
 };
 
 struct StillState {
@@ -273,11 +274,10 @@ void UploadPreloaded(MiniwinRenderBackend* p_backend)
 	int made = 0;
 	for (auto& entry : state.m_preloaded) {
 		Preloaded& picture = entry.second;
-		if (picture.m_texture || picture.m_rgba.empty()) {
+		if (picture.m_texture || picture.m_given || picture.m_rgba.empty()) {
 			continue;
 		}
 		picture.m_texture = p_backend->CreateTexture(picture.m_width, picture.m_height, picture.m_rgba.data(), true);
-		std::vector<Uint8>().swap(picture.m_rgba);
 		if (++made == 2) {
 			return;
 		}
@@ -419,8 +419,19 @@ int MiniwinStill_Load(const char* p_name, float p_w, float p_h)
 		if (found == state.m_preloaded.end()) {
 			return 0;
 		}
-		picture = std::move(found->second);
-		state.m_preloaded.erase(found);
+		// Kept for the rest of the run: a picker that lets a picture go (its cells changed size)
+		// gets it back at once instead of taking it again live.
+		Preloaded& kept = found->second;
+		picture.m_width = kept.m_width;
+		picture.m_height = kept.m_height;
+		if (kept.m_texture) {
+			picture.m_texture = kept.m_texture;
+			kept.m_texture = 0;
+			kept.m_given = true;
+		}
+		else {
+			picture.m_rgba = kept.m_rgba;
+		}
 	}
 	else if (!DecodeStill(CacheDir() + name, &picture)) {
 		std::string shipped = ShippedDir();

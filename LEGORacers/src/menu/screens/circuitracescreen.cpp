@@ -169,8 +169,13 @@ LegoBool32 CircuitRaceScreen::Initialize(MenuGameContext* p_context, MenuScreenC
 }
 
 // [library:config] LegoRacers4K: every circuit in a click grid, 4 on top and 3 below, each picture
-// its races 2 x 2 (see SingleRaceSelectBase).
-static SingleRaceSelectBase::GridStillCache s_circuitStills = {{0}, 0, 0, "circuit"};
+// its races 2 x 2 (see SingleRaceSelectBase). Single player and Multiplayer keep their pictures
+// apart: their cells differ in size (Multiplayer's sit above the player pickers), and one shared
+// set was thrown away and taken again on every switch between the two.
+static SingleRaceSelectBase::GridStillCache s_circuitStills[2] = {
+	{{0}, 0, 0, "circuit"},
+	{{0}, 0, 0, "circuit"}
+}; // single player, Multiplayer
 
 void CircuitRaceScreen::SetupGrid()
 {
@@ -202,7 +207,7 @@ void CircuitRaceScreen::SetupGrid()
 	m_trackSelector.SetAcceptUnfocusedInput(0);
 	m_previewArrows = NULL;
 	FinishGridCapture();
-	StartGridCapture(&s_circuitStills);
+	StartGridCapture(&s_circuitStills[m_modeVersus ? 1 : 0]);
 }
 
 void CircuitRaceScreen::PrepareGridCapture(LegoS32 p_index)
