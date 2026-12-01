@@ -20,7 +20,7 @@ namespace
 {
 const LegoFloat c_pressVolume = 1.0f;       // as the game had it
 const LegoFloat c_selectVolume = 0.9f;      // -3 dB (rounded)
-const LegoFloat c_pageVolume = 0.6f;        // -12 dB (rounded): only just there
+const LegoFloat c_pageVolume = 0.7f;        // -9 dB: a soft swish
 const LegoFloat c_brickSelectVolume = 0.9f; // -3 dB (rounded)
 const LegoFloat c_brickRemoveVolume = 0.9f; // -3 dB (rounded)
 const LegoFloat c_paintVolume = 0.9f;
@@ -132,6 +132,7 @@ SoundData* Rounded(SoundGroupBinding* p_binding, LegoU32 p_index)
 #include "denyplace.inc"
 #include "menuhover.inc"
 #include "menuselect.inc"
+#include "pagewoosh.inc"
 SoundData* EmbeddedSound(SoundData* p_sound, LegoBool32* p_made, const LegoS16* p_samples, LegoU32 p_count)
 {
 	if (!*p_made) {
@@ -162,6 +163,18 @@ SoundData* MenuSelect()
 		&s_made,
 		c_menuSelectSamples,
 		sizeof(c_menuSelectSamples) / sizeof(c_menuSelectSamples[0])
+	);
+}
+
+SoundData* PageWoosh()
+{
+	static SoundData s_sound;
+	static LegoBool32 s_made = FALSE;
+	return EmbeddedSound(
+		&s_sound,
+		&s_made,
+		c_pageWooshSamples,
+		sizeof(c_pageWooshSamples) / sizeof(c_pageWooshSamples[0])
 	);
 }
 
@@ -199,7 +212,7 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 		p_binding->PlaySoundDataAtVolume(MenuHover(), c_selectVolume);
 		break;
 	case e_menuSoundPage:
-		p_binding->PlaySoundDataAtVolume(MenuHover(), c_pageVolume);
+		p_binding->PlaySoundDataAtVolume(PageWoosh(), c_pageVolume);
 		break;
 	case e_menuSoundCarTurn:
 	case e_menuSoundCarGrab:
