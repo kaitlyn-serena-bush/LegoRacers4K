@@ -29,7 +29,10 @@ The game reports its state through `LEGORacers/src/app/pathprobe.cpp` (menu scre
 open, race running, race paused) as `[path] ...` log lines. `RACERS_PATHSCRIPT` holds the walk:
 wait steps (`s:<screen>`, `r`, `p:0|1`, `d:<n>`) hold the script until the game is there, so the
 walks do not depend on load times. Key steps are SDL scancodes (`k:81:3` = Down three times),
-`t:TEXT` types, `w:MS` waits. Screen ids are in `LEGORacers/include/menu/menuscreenid.h`.
+`t:TEXT` types, `w:MS` waits, `b:P:B` presses button B on virtual pad P (`RACERS_VIRTUAL_PADS`),
+`m` waits until the race has logged how far every racer moved 15 s in (`[path] racer N slot S
+control C route R moved D`; a `cpus_drive(n)` ending checks that each of the n CPUs drove away from
+its grid slot). Screen ids are in `LEGORacers/include/menu/menuscreenid.h`.
 
 ## The map
 
@@ -80,6 +83,7 @@ MAIN MENU 0x02   BUILD | SINGLE PLAYER | MULTIPLAYER | OPTIONS | QUIT   (Esc: no
 |  +- cell -> JOIN 0x1e: accelerate joins (P1 keys Up, P2 keypad 8), Left/Right racer,
 |      accelerate again = READY, brake = NOT READY / LEAVE, Esc -> back
 |      +- all joined players ready -> race (6-car grid) ...................... multi/single/2p-*, multi/circuit/*
+|          every CPU drives off the grid: 2 players on all 13 tracks, 3 and 4 (pads) .. */cpus-drive*
 |      +- one ready, one not -> waits ...................................... multi/single/one-ready-waits
 |
 +- OPTIONS -> 0x08   MUSIC, SOUND, LANGUAGE, CONTROLS, CREDITS, BACK
@@ -95,7 +99,7 @@ MAIN MENU 0x02   BUILD | SINGLE PLAYER | MULTIPLAYER | OPTIONS | QUIT   (Esc: no
 
 - Build Car's NAME & FINISH and TEST DRIVE answer only a mouse click or pad START, so a new racer
   cannot be finished with the keyboard alone; the paths stop at the Build Car screen.
-- Players 3 and 4 have no keyboard keys by default, so 3- and 4-player joins need pads
-  (RACERS_VIRTUAL_PADS + RACERS_AUTOPAD, see `tests/controls/binding_e2e.py`); not in these paths.
+- Players 3 and 4 have no keyboard keys by default, so 3- and 4-player joins use virtual pads
+  (`b:` steps); only the cpus-drive paths walk them.
 - Races are not driven to the finish line (circuit endings, awards and time-trial records).
 - Mouse and touch are not covered.

@@ -9,7 +9,9 @@
 //   d:N      wait until N menu dialogs are open
 //   w:MS     wait MS milliseconds
 //   k:SC     press and release SDL scancode SC (k:SC:N presses it N times)
+//   b:P:B    press and release SDL gamepad button B on virtual pad P (RACERS_VIRTUAL_PADS)
 //   t:TEXT   type TEXT (text input, as a keyboard's characters arrive)
+//   m        wait until the running race has logged how far every racer moved (PathProbe_Racers)
 // Every finished step logs "[path] step N <step>", the end "[path] script done".
 
 #include "app/pathprobe.h"
@@ -26,6 +28,14 @@ SDL_AtomicInt g_dialogs;
 SDL_AtomicInt g_race;
 SDL_AtomicInt g_pause;
 SDL_AtomicInt g_screenSerial;
+SDL_AtomicInt g_racersChecked;
+
+// Race time before the racers are checked: the countdown plus long enough for every CPU to be
+// well away from its grid slot.
+const unsigned c_racersCheckMs = 15000;
+unsigned g_raceMs;
+bool g_racersStartKnown;
+float g_racersStart[8][3];
 
 bool LogOn()
 {
@@ -66,6 +76,9 @@ void PathProbe_Race(int p_running)
 	if (p_running) {
 		SDL_SetAtomicInt(&g_screen, 0);
 	}
+	g_raceMs = 0;
+	g_racersStartKnown = false;
+	SDL_SetAtomicInt(&g_racersChecked, 0);
 	if (LogOn()) {
 		SDL_Log("%s", p_running ? "[path] race start" : "[path] race end");
 	}
@@ -78,6 +91,43 @@ void PathProbe_RacePause(int p_paused)
 	}
 }
 
+void PathProbe_Racers(const PathProbeRacer* p_racers, int p_count, unsigned p_elapsedMs)
+{
+	if (!LogOn() || SDL_GetAtomicInt(&g_racersChecked)) {
+		return;
+	}
+	if (p_count > 8) {
+		p_count = 8;
+	}
+	if (!g_racersStartKnown) {
+		for (int i = 0; i < p_count; i++) {
+			SDL_memcpy(g_racersStart[i], p_racers[i].m_position, sizeof(g_racersStart[i]));
+		}
+		g_racersStartKnown = true;
+	}
+	g_raceMs += p_elapsedMs;
+	if (g_raceMs < c_racersCheckMs) {
+		return;
+	}
+	for (int i = 0; i < p_count; i++) {
+		const PathProbeRacer& racer = p_racers[i];
+		float dx = racer.m_position[0] - g_racersStart[i][0];
+		float dy = racer.m_position[1] - g_racersStart[i][1];
+		float dz = racer.m_position[2] - g_racersStart[i][2];
+		SDL_Log(
+			"[path] racer %d slot %d control %d route %d moved %.1f progress %.2f",
+			i,
+			racer.m_slot,
+			racer.m_controlMode,
+			racer.m_hasRoute,
+			SDL_sqrt(dx * dx + dy * dy + dz * dz),
+			racer.m_progress
+		);
+	}
+	SDL_Log("[path] racers checked after %u ms", g_raceMs);
+	SDL_SetAtomicInt(&g_racersChecked, 1);
+}
+
 void PathProbe_Pump()
 {
 	static const char* spec = SDL_getenv("RACERS_PATHSCRIPT");
@@ -88,6 +138,7 @@ void PathProbe_Pump()
 	enum {
 		c_settleMs = 700,
 		c_keyHoldMs = 80,
+		c_padHoldMs = 200,
 		c_keyGapMs = 250,
 		c_maxSteps = 128,
 	};
@@ -143,6 +194,11 @@ void PathProbe_Pump()
 			waitUntil = now + c_settleMs;
 		}
 		break;
+	case 'm':
+		if (SDL_GetAtomicInt(&g_racersChecked)) {
+			done = true;
+		}
+		break;
 	case 'w':
 		done = true;
 		waitUntil = now + (Uint64) SDL_atoi(arg);
@@ -171,6 +227,21 @@ void PathProbe_Pump()
 				pressesLeft = 0;
 				done = true;
 			}
+		}
+		break;
+	}
+	case 'b': {
+		int pad = SDL_atoi(arg);
+		const char* button = SDL_strchr(arg, ':');
+		MiniwinGamepad_SetVirtualButton(pad, button ? SDL_atoi(button + 1) : 0, !keyDown);
+		if (!keyDown) {
+			keyDown = true;
+			waitUntil = now + c_padHoldMs; // pads are polled, not evented: hold for a few frames
+		}
+		else {
+			keyDown = false;
+			waitUntil = now + c_keyGapMs;
+			done = true;
 		}
 		break;
 	}

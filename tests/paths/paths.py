@@ -59,6 +59,11 @@ RACE = ("race",)
 PAUSE = ("pause",)
 QUIT = ("quit",)
 
+
+def cpus_drive(cpus):
+    """A running race in which each of the `cpus` CPU racers drove away from its grid slot."""
+    return ("cpus_drive", cpus)
+
 # Pause menu: CONTINUE, RESTART, QUIT (focus on CONTINUE, Up/Down wrap).
 PAUSE_QUIT = [k(ESC), "p:1", k(DOWN, 2), k(ENTER)]
 PAUSE_RESTART = [k(ESC), "p:1", k(DOWN), k(ENTER), "r"]
@@ -72,6 +77,28 @@ TO_OPTIONS = [s(MAIN), k(DOWN, 3), k(ENTER), s(OPTIONS)]
 G_DRIVER, G_CAR, G_TEST, G_COPY, G_DELETE = 1, 2, 3, 4, 5
 # Versus pick: keyboard set 1 accelerate (Up) joins / readies, brake (Down) leaves; set 2 = keypad 8 / 5.
 TWO_JOIN_READY = [s(MULTI_PICK), k(UP), k(UP), k(KP_8), k(KP_8)]
+
+
+def track(i, row_length):
+    """From a picker's title row to grid cell i (rows of row_length cells)."""
+    row, col = divmod(i, row_length)
+    return [k(DOWN, row + 1)] + ([k(RIGHT, col)] if col else [])
+
+
+def PLAYERS(n):
+    """On MULTIPLAYER SINGLE / CIRCUIT: set 2/3/4 PLAYERS (row under the two grid rows) to n, then back to
+    the first track."""
+    # One Right at a time: a quick second Right on the picker is sometimes not taken.
+    return [k(DOWN, 3)] + [k(RIGHT), "w:400"] * (n - 2) + [k(UP, 2)]
+
+
+def join_ready(pads):
+    """Versus pick with 2 + `pads` players: keyboard sets 1 and 2 join, then players 3 and 4 (no keys:
+    virtual pads, A = button 0) join and ready, then the keyboard players ready, which starts the race."""
+    steps = [s(MULTI_PICK), k(UP), k(KP_8)]
+    for pad in range(1, pads + 1):
+        steps += ["b:%d:0" % pad, "b:%d:0" % pad, "w:500"]
+    return steps + [k(UP), k(KP_8)]
 
 
 def garage(item):
@@ -186,6 +213,22 @@ PATHS = [
          ["r"] + PAUSE_QUIT + [s(MAIN)], screen(MAIN)),
     Path("multi/circuit/last-circuit", TO_MULTI + [k(LEFT), s(CIRCUIT_RACE), k(DOWN, 2), k(RIGHT, 2), k(ENTER)] +
          TWO_JOIN_READY + ["r"], RACE),
+
+    # Every CPU drives off its grid slot: a CPU needs a route recorded from the slot it starts on, and
+    # most tracks have none from slot 0 (the single player's slot). Every versus track for two players
+    # (the CPU on slot 0 bug only showed on 9 of the 13), the first track for three and four players.
+    Path("single/race/cpus-drive", TO_SINGLE + [k(RIGHT), s(SINGLE_RACE), k(DOWN), k(ENTER), s(PICK_RACER),
+                                                k(ENTER), "r", "m"], cpus_drive(5), timeout=150),
+] + [
+    Path("multi/single/2p-cpus-drive/track-%02d" % i, TO_MULTI + track(i, 7) + [k(ENTER)] + TWO_JOIN_READY +
+         ["r", "m"], cpus_drive(4), timeout=150) for i in range(13)
+] + [
+    Path("multi/single/3p-cpus-drive", TO_MULTI + PLAYERS(3) + [k(ENTER)] + join_ready(1) + ["r", "m"],
+         cpus_drive(3), pads=1, timeout=150),
+    Path("multi/single/4p-cpus-drive", TO_MULTI + PLAYERS(4) + [k(ENTER)] + join_ready(2) + ["r", "m"],
+         cpus_drive(2), pads=2, timeout=150),
+    Path("multi/circuit/2p-cpus-drive", TO_MULTI + [k(LEFT), s(CIRCUIT_RACE)] + track(1, 3) + [k(ENTER)] +
+         TWO_JOIN_READY + ["r", "m"], cpus_drive(4), timeout=150),
 
     # ---- Options
     Path("options/esc", TO_OPTIONS + [k(ESC), s(MAIN)], screen(MAIN)),

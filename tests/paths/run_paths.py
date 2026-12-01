@@ -27,6 +27,12 @@ CRASH_RE = re.compile(r"Segmentation fault|SIGSEGV|SIGABRT|Assertion|AddressSani
                       r"\bfatal\b|Unhandled exception|stack smashing", re.I)
 
 
+# "[path] racer N slot S control C route R moved D progress P" (LEGORacers/src/app/pathprobe.cpp)
+RACER_RE = re.compile(r"\[path\] racer (\d+) slot (\d+) control (\d+) route (\d+) moved ([\d.]+) progress ([\d.-]+)")
+CPU_CONTROL = 2  # Racer::c_controlAi
+MIN_CPU_MOVE = 30.0  # game units a CPU covers in the first seconds after the start
+
+
 def run_one(args, path, display):
     work = os.path.join(args.out, path.name.replace("/", "__"))
     shutil.rmtree(work, ignore_errors=True)
@@ -145,6 +151,21 @@ def check_end(path, log):
         ok = st["race"] and st["pause"] == 0
     elif kind == "pause":
         ok = st["race"] and st["pause"] == 1
+    elif kind == "cpus_drive":
+        if not (st["race"] and st["pause"] == 0):
+            return "fail", "expected a running race, ended at %s" % st
+        racers = RACER_RE.findall(log)
+        if not racers:
+            return "fail", "the race never logged its racers (no '[path] racer' lines)"
+        cpus = [r for r in racers if int(r[2]) == CPU_CONTROL]
+        stuck = ["racer %s (slot %s, route %s) moved %s" % (i, slot, route, moved)
+                 for i, slot, control, route, moved, _ in cpus
+                 if route != "1" or float(moved) < MIN_CPU_MOVE]
+        if len(cpus) != path.end[1]:
+            return "fail", "expected %d CPU racers, the race has %d" % (path.end[1], len(cpus))
+        if stuck:
+            return "fail", "CPU racers did not drive away: " + "; ".join(stuck)
+        return "pass", ""
     elif kind == "quit":
         ok = False
     else:

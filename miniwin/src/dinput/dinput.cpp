@@ -562,6 +562,14 @@ void MiniwinGamepad_Init()
 	GamepadSlots_ScanAll();
 }
 
+bool MiniwinGamepad_SetVirtualButton(int p_pad, int p_button, bool p_down)
+{
+	if (p_pad < 1 || p_pad > c_gamepadSlotCount || !g_virtualPads[p_pad - 1]) {
+		return false;
+	}
+	return SDL_SetJoystickVirtualButton(g_virtualPads[p_pad - 1], p_button, p_down);
+}
+
 int MiniwinGamepad_ConnectedMask()
 {
 	int mask = 0;

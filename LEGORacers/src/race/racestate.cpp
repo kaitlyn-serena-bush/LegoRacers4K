@@ -1,5 +1,6 @@
 #include "race/racestate.h"
 
+#include "app/pathprobe.h"
 #include "audio/soundnode.h"
 #include "audio/spatialsoundinstance.h"
 #include "audio/streamingsoundinstance.h"
@@ -236,22 +237,27 @@ void RaceState::CreateRacers(CreateRacersParams* p_params, RacerContext* p_conte
 	m_setup.Initialize(m_roster.m_racers, m_roster.m_racerCount);
 }
 
-// [library:config] LegoRacers4K: the grid slot a racer starts on (time races aside). One player:
-// racer N on slot N. Split screen (the original two-player layout, kept for 2-4 players with CPUs):
-// player 1 (racer 0) and racer 2 swap slots 0 and 2, everyone else keeps their own. It is a
-// one-to-one mapping of the six slots, so no two racers ever share one. CPU route recordings
-// (rN_*.rrb) start on grid slot N, so RaceSession::LoadRouteRecords picks a CPU's route by this slot
-// too; a route picked by racer index would put the CPU back on another racer's slot when the race
-// starts (Racer::ResetRaceProgress -> RacerPhysics::AttachRoute).
+// [library:config] LegoRacers4K: the grid slot a racer starts on (time races aside). It is a
+// one-to-one mapping of the six slots, so no two racers ever share one.
+//
+// A CPU can only drive from a slot that has CPU route recordings: rN_*.rrb start on grid slot N,
+// RaceSession::LoadRouteRecords picks a CPU's route by this slot, and a CPU without one never
+// moves. Slot 0 is the single player's own slot (back row, middle), so most tracks have no r0
+// recordings (only RACEC0R1-R3 and RACEC1R0 do); slots 1-5 have them on every track. So slot 0 must
+// always hold a human:
+//   One player: racer N on slot N (the original game).
+//   Split screen (2-4 players, racers 0..n-1 are the humans): the players fill the back row
+//   (player 1 on slot 0 like a single player, then 5 and 4), a fourth player the front middle (1);
+//   the CPUs get the slots left over, all of which have routes.
+// The grid (STARTPOS.SPB): front row 2 1 3, back row 5 0 4 (0 right behind 1).
+// The original two-player race had no CPUs and put the players on 2 and 1; once versus got CPUs,
+// keeping that put a CPU on slot 0 with no route, and it never left the grid.
 LegoU32 RaceState::GetGridSlot(LegoU32 p_racerIndex, LegoBool32 p_splitScreen)
 {
-	if (p_splitScreen) {
-		if (p_racerIndex == 0) {
-			return 2;
-		}
-		if (p_racerIndex == 2) {
-			return 0;
-		}
+	static const LegoU32 c_splitScreenSlots[] = {0, 5, 4, 1, 2, 3};
+
+	if (p_splitScreen && p_racerIndex < sizeOfArray(c_splitScreenSlots)) {
+		return c_splitScreenSlots[p_racerIndex];
 	}
 
 	return p_racerIndex;
@@ -639,6 +645,22 @@ void RaceState::UpdateRacers(LegoU32 p_elapsedMs)
 		racer->UpdateEngineSound(p_elapsedMs);
 		racer->UpdateSpatialSounds();
 	}
+
+	// [library:config] LegoRacers4K: the path tests check that every CPU drives away (pathprobe.h).
+	PathProbeRacer probe[sizeOfArray(m_roster.m_placementSlots)];
+	LegoU32 probeCount = 0;
+	for (racer = m_roster.m_racers; racer < end && probeCount < sizeOfArray(probe); racer++, probeCount++) {
+		GolVec3 position;
+		racer->m_visuals.m_carEntity->GetPosition(&position);
+		probe[probeCount].m_slot = static_cast<int>(m_roster.m_placementSlots[probeCount]);
+		probe[probeCount].m_controlMode = static_cast<int>(racer->m_controlMode);
+		probe[probeCount].m_hasRoute = racer->m_routeRecord != NULL;
+		probe[probeCount].m_position[0] = position.m_x;
+		probe[probeCount].m_position[1] = position.m_y;
+		probe[probeCount].m_position[2] = position.m_z;
+		probe[probeCount].m_progress = racer->GetRaceProgress();
+	}
+	PathProbe_Racers(probe, static_cast<int>(probeCount), p_elapsedMs);
 
 	for (racer = m_roster.m_racers; racer < end; racer++) {
 		racer->UpdateTimers(p_elapsedMs);

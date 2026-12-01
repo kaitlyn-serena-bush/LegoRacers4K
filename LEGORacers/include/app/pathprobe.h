@@ -11,6 +11,19 @@ void PathProbe_Dialogs(int p_openCount);
 void PathProbe_Race(int p_running);
 void PathProbe_RacePause(int p_paused);
 
+// One racer as the race update sees it (RaceState::UpdateRacers).
+struct PathProbeRacer {
+	int m_slot;          // grid slot it started on
+	int m_controlMode;   // Racer::c_control* (0 human, 1 player, 2 CPU)
+	int m_hasRoute;      // a CPU route recording is attached
+	float m_position[3]; // car position
+	float m_progress;    // Racer::GetRaceProgress
+};
+
+// Called every race update with the time it covered. Some seconds into each race it logs how far
+// every racer moved from where it started ("[path] racer N ..."), then "[path] racers checked".
+void PathProbe_Racers(const PathProbeRacer* p_racers, int p_count, unsigned p_elapsedMs);
+
 // Called from the app's main loop (main thread): runs the next RACERS_PATHSCRIPT steps.
 void PathProbe_Pump();
 

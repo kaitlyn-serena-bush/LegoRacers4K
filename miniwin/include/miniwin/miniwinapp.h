@@ -24,6 +24,8 @@ void MiniwinInput_HandleEvent(const SDL_Event& p_event);
 void MiniwinGamepad_Init();
 void MiniwinGamepad_HandleMainThreadEvent(const SDL_Event& p_event);
 int MiniwinGamepad_ConnectedMask(); // bit i set = slot i has a pad
+// Tests: press (p_down) or release an SDL gamepad button on RACERS_VIRTUAL_PADS pad p_pad (1-4).
+bool MiniwinGamepad_SetVirtualButton(int p_pad, int p_button, bool p_down);
 // DirectInput DIK_* code for an SDL key name ("Left", "Right Ctrl", "Keypad 4"), 0 if unknown.
 int MiniwinInput_DikFromKeyName(const char* p_name);
 // SDL key name for a DirectInput DIK_* code ("" if unknown); the reverse of the above.
