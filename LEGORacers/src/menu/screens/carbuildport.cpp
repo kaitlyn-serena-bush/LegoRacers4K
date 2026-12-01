@@ -899,6 +899,9 @@ LegoBool32 CarBuildScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 		if (m_portHelpOpen) {
 			PortDrawHelp();
 		}
+		if (m_portAskOpen) {
+			PortDrawAsk(m_renderer->FindFontByName("font_ths"));
+		}
 	}
 	return result;
 }
@@ -1369,4 +1372,113 @@ LegoBool32 CarBuildScreen::PortTypingKey(InputEventQueue::Event* p_event)
 		PortSetTyping(FALSE); // Esc, Enter, keypad Enter, Tab
 	}
 	return TRUE;
+}
+
+// "UNSAVED CHANGES" over a dimmed screen: DISCARD CHANGES leaves, KEEP BUILDING (picked first)
+// closes it. Keys: left / right choose, Enter or Space picks, Esc keeps building; clicks pick.
+LegoBool32 CarBuildScreen::PortAskKey(InputEventQueue::Event* p_event)
+{
+	if (!m_portAskOpen) {
+		return FALSE;
+	}
+	if (p_event->m_isRepeat) {
+		return TRUE;
+	}
+	LegoU32 key = p_event->m_keyCode;
+	LegoU32 source = key & InputDevice::c_sourceMask;
+	if (source == InputDevice::c_sourceMouse) {
+		if (key == c_carBuildMouseButton0 && m_cursor) {
+			LegoS32 x = m_cursor->m_cursorX + m_cursor->m_originX;
+			LegoS32 y = m_cursor->m_cursorY + m_cursor->m_originY;
+			if (Inside(m_portAskRects[0], x, y)) {
+				PortExit(c_portExitBack);
+			}
+			else if (Inside(m_portAskRects[1], x, y)) {
+				m_portAskOpen = FALSE;
+			}
+			m_portHelpMouseHeld = TRUE; // the click does nothing else
+		}
+		return TRUE;
+	}
+	if (source != InputDevice::c_sourceKeyboard) {
+		return TRUE; // pads: PortUpdatePads
+	}
+	LegoU32 low = key & 0xff;
+	switch (low) {
+	case 0xcb: // left
+	case 0xcd: // right
+	case 0x0f: // Tab
+		m_portAskChoice = 1 - m_portAskChoice;
+		m_soundGroupBinding->PlaySoundByIndex(6);
+		break;
+	case 0x1c: // Enter
+	case 0x9c:
+	case 0x39: // Space
+		if (m_portAskChoice == 0) {
+			PortExit(c_portExitBack);
+		}
+		else {
+			m_portAskOpen = FALSE;
+		}
+		break;
+	case 0x01: // Esc
+		m_portAskOpen = FALSE;
+		break;
+	}
+	return TRUE;
+}
+
+void CarBuildScreen::PortDrawAsk(GolFont* p_font)
+{
+	if (!p_font) {
+		return;
+	}
+	LegoFloat s = m_portScale;
+	auto X = [&](LegoFloat p_x) { return static_cast<LegoS32>(m_portOriginX + p_x * s + 0.5f); };
+	auto Y = [&](LegoFloat p_y) { return static_cast<LegoS32>(m_portOriginY + p_y * s + 0.5f); };
+	LegoS32 extra = MiniwinGetWideExtra();
+	Rect screen;
+	screen.m_left = -extra;
+	screen.m_right = 640 + extra;
+	screen.m_top = 0;
+	screen.m_bottom = 480;
+	Fill(screen, 0xc0000008);
+	Rect panel;
+	panel.m_left = X(226);
+	panel.m_top = Y(150);
+	panel.m_right = X(626);
+	panel.m_bottom = Y(330);
+	Fill(panel, 0xf0060c3c);
+	Frame(panel, 3.0f * s, 0xff1f35d6);
+	LegoS32 centre = (panel.m_left + panel.m_right) >> 1;
+	auto centred = [&](const LegoChar* p_text, LegoS32 p_x, LegoS32 p_y, LegoFloat p_size, LegoU32 p_color) {
+		LegoS32 w = DrawWord(m_renderer, p_font, p_text, 0, FALSE, 0, p_size * s, p_color, FALSE);
+		DrawWord(m_renderer, p_font, p_text, p_x - w / 2, FALSE, p_y, p_size * s, p_color, TRUE);
+		return w;
+	};
+	centred("UNSAVED CHANGES", centre, Y(196), 24.0f, c_white);
+	centred("LEAVE WITHOUT SAVING?", centre, Y(232), 14.0f, c_grey);
+
+	m_portAskHover = -1;
+	LegoS32 mx = -10000;
+	LegoS32 my = -10000;
+	if (m_cursor && m_cursor->IsCursorEnabled()) {
+		mx = m_cursor->m_cursorX + m_cursor->m_originX;
+		my = m_cursor->m_cursorY + m_cursor->m_originY;
+	}
+	static const LegoChar* const c_choices[2] = {"DISCARD CHANGES", "KEEP BUILDING"};
+	LegoS32 xs[2] = {X(340), X(512)};
+	for (LegoS32 i = 0; i < 2; i++) {
+		LegoS32 w = DrawWord(m_renderer, p_font, c_choices[i], 0, FALSE, 0, 17.0f * s, c_white, FALSE);
+		Rect& r = m_portAskRects[i];
+		r.m_left = xs[i] - w / 2 - 6;
+		r.m_right = xs[i] + w / 2 + 6;
+		r.m_top = Y(282);
+		r.m_bottom = Y(310);
+		if (Inside(r, mx, my)) {
+			m_portAskHover = i;
+		}
+		LegoBool32 on = m_portAskChoice == i || m_portAskHover == i;
+		centred(c_choices[i], xs[i], (r.m_top + r.m_bottom) >> 1, 17.0f, on ? c_white : c_grey);
+	}
 }

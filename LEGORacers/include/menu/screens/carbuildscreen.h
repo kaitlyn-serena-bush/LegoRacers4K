@@ -316,6 +316,16 @@ protected:
 	LegoS32 m_portHoverName;
 	LegoS32 m_portChassisCursor; // the cell the keys and pads are on in the CHASSIS tab
 	LegoS32 m_portHoverChassis;  // the CHASSIS tab's cell under the mouse (-1: none)
+	// Esc / BACK with unsaved changes asks first (Master: only when there really are changes).
+	LegoBool32 PortHasUnsavedChanges();
+	LegoBool32 PortAskKey(InputEventQueue::Event* p_event);
+	void PortDrawAsk(GolFont* p_font);
+	LegoBool32 m_portAskOpen;
+	LegoS32 m_portAskChoice; // 0 DISCARD CHANGES, 1 KEEP BUILDING
+	LegoS32 m_portAskHover;
+	Rect m_portAskRects[2];
+	LegoU8 m_portStartCar[0x202];
+	LegoChar m_portStartName[16];
 	LegoBool32 PortTypingKey(InputEventQueue::Event* p_event);
 	void PortPickChassisCell(LegoS32 p_cell);
 

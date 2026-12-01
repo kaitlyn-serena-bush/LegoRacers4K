@@ -1138,6 +1138,18 @@ void CarBuildModel::EmitPieceGeometry(
 
 					*vertexIndex = AddBuildVertex(&vertex);
 				}
+				// [library:config] LegoRacers4K: the chassis's steering wheel and column (its faces
+				// well above the deck) keep their own colour when the chassis is painted.
+				if (paintFixed && p_height == 0) {
+					LegoFloat zmin = m_buildVertices[primitive->m_vertexIndices[0]].m_position.m_z;
+					for (LegoS32 k = 1; k < 3; k++) {
+						LegoFloat z = m_buildVertices[primitive->m_vertexIndices[k]].m_position.m_z;
+						zmin = z < zmin ? z : zmin;
+					}
+					if (zmin >= c_paintKeepAboveZ) {
+						primitive->m_materialIndex = materialIndex >= 3 ? materialIndex : static_cast<LegoU16>(colorMaterialIndex);
+					}
+				}
 
 				if (++m_buildPrimitiveCount >= c_buildPrimitiveCapacity) {
 					m_buildStatus |= c_buildStatusOverflow;

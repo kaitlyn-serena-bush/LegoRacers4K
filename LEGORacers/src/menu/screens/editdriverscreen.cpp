@@ -10,7 +10,6 @@
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
 #include "camera/golcamera.h"
-#include "camera/goltransform.h"
 #include "menu/portlayout.h"
 #include "audio/soundgroupbinding.h"
 #include "font/golfont.h"
@@ -141,22 +140,7 @@ void EditDriverScreen::CreateDriverScene()
 	m_modelSlot.Create(&createParams);
 	m_sceneView.AddElement(&m_modelSlot);
 
-	// [library:config] LegoRacers4K: the camera moves sideways so the racer and its stand are in the
-	// middle of the preview (the original framed them left of centre). In this scene's camera the
-	// screen's sideways direction is the transform's "up" axis (its "right" axis looks at the racer).
-	if (GolCamera* camera = m_sceneView.GetCamera()) {
-		GolTransformBase* transform = camera->m_transform;
-		GolVec3 side;
-		GolVec3 position;
-		transform->GetUp(&side);
-		transform->GetPosition(&position);
-		const LegoFloat d = -1.1f; // measured: centres the racer at 16:9 and 4:3
-		position.m_x += side.m_x * d;
-		position.m_y += side.m_y * d;
-		position.m_z += side.m_z * d;
-		transform->SetPosition(&position);
-		camera->m_flags |= GolCamera::c_flagViewDirty;
-	}
+
 }
 
 // FUNCTION: LEGORACERS 0x0047d2f0
@@ -740,7 +724,7 @@ void EditDriverScreen::PortLayoutGrids()
 	if (frameH <= areaBottom - areaTop && X(830) - frameW >= X(470)) {
 		Rect local = *frame->GetRect();
 		PortLayout::MoveBy(frame, X(830) - (local.m_right), areaTop + ((areaBottom - areaTop - frameH) >> 1) - local.m_top);
-		m_sceneView.RefreshViewport();
+		PortLayout::FitCamera(&m_sceneView); // the whole frame, widescreen sides too
 	}
 	else {
 		LegoFloat oldAspect = m_sceneView.GetCamera() ? m_sceneView.GetCamera()->m_aspectRatio : 1.0f;
@@ -759,7 +743,7 @@ void EditDriverScreen::PortLayoutGrids()
 		sceneRect.m_right = sceneRect.m_left + viewW;
 		sceneRect.m_bottom = sceneRect.m_top + viewH;
 		m_sceneView.SetRect(&sceneRect);
-		m_sceneView.RefreshViewport();
+		PortLayout::FitCamera(&m_sceneView); // the whole frame, widescreen sides too
 		(void) oldAspect; // same shape, smaller: the camera keeps its aspect (matches the game's own 4:3 look)
 	}
 	// The tabs, the grid and RANDOMIZE are centred between the real left screen edge and the preview.
@@ -782,6 +766,9 @@ void EditDriverScreen::PortLayoutGrids()
 		m_portPageRects[i].m_left += dx;
 		m_portPageRects[i].m_right += dx;
 	}
+		// With the camera covering the whole frame (PortLayout::FitCamera) the racer and its stand are
+		// centred: no sideways move is needed (measured at 16:9 and 4:3).
+
 	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
 	const Rect* title = m_infoLabel.GetRect();
 	PortLayout::MoveBy(&m_infoLabel, 0, Y(30) - ((title->m_top + title->m_bottom) >> 1));

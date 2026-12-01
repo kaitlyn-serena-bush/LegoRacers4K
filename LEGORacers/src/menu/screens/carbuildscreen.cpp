@@ -626,6 +626,9 @@ LegoBool32 CarBuildScreen::HandleKeyDown(
 {
 	// [library:config] The name box takes the keys while it is being typed in, then the help sheet
 	// takes every key and click while it is open.
+	if (!m_navPending && PortAskKey(p_event)) {
+		return TRUE;
+	}
 	if (!m_navPending && PortTypingKey(p_event)) {
 		return TRUE;
 	}
@@ -939,7 +942,7 @@ LegoBool32 CarBuildScreen::Update(undefined4 p_elapsed)
 		if (m_navPending) {
 			PortClearPaintPreview(); // never save a preview colour
 		}
-		else if (m_cursor && m_cursor->IsCursorEnabled() && !m_portHelpOpen) {
+		else if (m_cursor && m_cursor->IsCursorEnabled() && !m_portHelpOpen && !m_portAskOpen) {
 			PortUpdateHover(m_cursor->m_cursorX + m_cursor->m_originX, m_cursor->m_cursorY + m_cursor->m_originY);
 		}
 		if (m_portPendingPaint >= 0 && m_mode == c_modeBrowse) {
@@ -1451,7 +1454,7 @@ void CarBuildScreen::PortFollowMouse()
 	m_portLastX = x;
 	m_portLastY = y;
 	if (!inside || !moved || m_mode != c_modeBrowse || !m_cursor->IsCursorEnabled() || m_portTab != c_portTabBricks ||
-		m_portHelpOpen) {
+		m_portHelpOpen || m_portAskOpen) {
 		return;
 	}
 	if (m_partPlacement.FollowScreenPoint(static_cast<LegoFloat>(x), static_cast<LegoFloat>(y))) {
@@ -1508,6 +1511,24 @@ void CarBuildScreen::PortUpdatePads(LegoU32 p_elapsed)
 	LegoU32 pressed = buttons & ~m_portPadButtons;
 	m_portPadButtons = buttons;
 	if (m_navPending || m_dialog->GetOpenCount() > 0) {
+		return;
+	}
+	// The unsaved-changes question: left / right choose, A picks, B keeps building.
+	if (m_portAskOpen) {
+		if (pressed & ((1u << SDL_GAMEPAD_BUTTON_DPAD_LEFT) | (1u << SDL_GAMEPAD_BUTTON_DPAD_RIGHT))) {
+			m_portAskChoice = 1 - m_portAskChoice;
+		}
+		if (pressed & (1u << SDL_GAMEPAD_BUTTON_SOUTH)) {
+			if (m_portAskChoice == 0) {
+				PortExit(c_portExitBack);
+			}
+			else {
+				m_portAskOpen = FALSE;
+			}
+		}
+		if (pressed & ((1u << SDL_GAMEPAD_BUTTON_EAST) | (1u << SDL_GAMEPAD_BUTTON_BACK))) {
+			m_portAskOpen = FALSE;
+		}
 		return;
 	}
 	// Pressing the right stick opens the help sheet; while it is open, any button closes it.

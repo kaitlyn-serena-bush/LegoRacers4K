@@ -107,6 +107,38 @@ inline void KeepCameraShape(T_View* p_view, LegoS32 p_oldW, LegoS32 p_oldH, Lego
 	camera->m_flags = flags | (1 << 3);
 }
 
+// [library:3d] Points a resized scene view's camera at its whole rect, the widescreen sides
+// included (MenuSceneView::RefreshViewport clamps it to the render target, which can cut the scene
+// off and squash it), with the rect's own shape.
+template <class T_View>
+inline void FitCamera(T_View* p_view)
+{
+	auto* camera = p_view->GetCamera();
+	if (!camera) {
+		return;
+	}
+	Rect rect = *p_view->GetGlobalRect();
+	LegoFloat w = static_cast<LegoFloat>(rect.m_right - rect.m_left);
+	LegoFloat h = static_cast<LegoFloat>(rect.m_bottom - rect.m_top);
+	if (w <= 0.0f || h <= 0.0f) {
+		return;
+	}
+	SDL_Log(
+		"Preview camera: rect %d,%d..%d,%d (was viewport %d,%d..%d,%d, aspect %.3f)",
+		static_cast<int>(rect.m_left),
+		static_cast<int>(rect.m_top),
+		static_cast<int>(rect.m_right),
+		static_cast<int>(rect.m_bottom),
+		static_cast<int>(camera->GetViewport()->m_left),
+		static_cast<int>(camera->GetViewport()->m_top),
+		static_cast<int>(camera->GetViewport()->m_right),
+		static_cast<int>(camera->GetViewport()->m_bottom),
+		static_cast<double>(camera->m_aspectRatio)
+	);
+	camera->SetAspectRatio(w / h);
+	camera->SetViewport(&rect);
+}
+
 } // namespace PortLayout
 
 #endif // PORTLAYOUT_H

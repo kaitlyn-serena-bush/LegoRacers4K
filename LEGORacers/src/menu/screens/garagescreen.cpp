@@ -6,6 +6,7 @@
 #include "menu/menugamecontext.h"
 #include "menu/menuscreenid.h"
 #include "camera/golcamera.h"
+#include "camera/goltransform.h"
 #include "menu/portlayout.h"
 #include "audio/soundgroupbinding.h"
 #include "font/golfont.h"
@@ -709,8 +710,23 @@ void GarageScreen::PortArrange()
 	sceneRect.m_right = sceneRect.m_left + viewW;
 	sceneRect.m_bottom = sceneRect.m_top + viewH;
 	view->SetRect(&sceneRect);
-	view->RefreshViewport();
-	PortLayout::KeepCameraShape(view, viewRect.m_right - viewRect.m_left, viewRect.m_bottom - viewRect.m_top, oldAspect);
+	PortLayout::FitCamera(view); // the whole frame, widescreen sides too
+	// The racer and car sat right of centre (the hand and light reached the frame's edge): the
+	// camera moves sideways to centre them.
+	if (GolCamera* camera = view->GetCamera()) {
+		GolTransformBase* transform = camera->m_transform;
+		GolVec3 side;
+		GolVec3 position;
+		transform->GetUp(&side);
+		transform->GetPosition(&position);
+		const LegoFloat d = 1.0f; // measured: car and racer centred
+		position.m_x += side.m_x * d;
+		position.m_y += side.m_y * d;
+		position.m_z += side.m_z * d;
+		transform->SetPosition(&position);
+		camera->m_flags |= GolCamera::c_flagViewDirty;
+	}
+	(void) oldAspect;
 
 	// The words: the picked racer's actions under the preview; NEW RACER inside the first card.
 	static GolString s_texts[3];
@@ -913,7 +929,7 @@ void GarageScreen::PortStillName(LegoS32 p_index, LegoChar* p_out, LegoS32 p_siz
 	mix(car, sizeof(car));
 	mix(&cosmetics, sizeof(cosmetics));
 	mix(chassis, sizeof(chassis));
-	SDL_snprintf(p_out, p_size, "racerb%08x", static_cast<unsigned int>(hash));
+	SDL_snprintf(p_out, p_size, "racerd%08x", static_cast<unsigned int>(hash));
 }
 
 // One racer's picture at a time: it is put in the preview, the preview is read back after a few

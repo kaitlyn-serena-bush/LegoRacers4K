@@ -74,6 +74,11 @@ void CarBuildScreen::PortPrepareCar(MenuGameContext* p_context, MenuScreenCreate
 		m_context = p_context;
 		PortSetChassis(0, FALSE); // a new car starts on the first chassis
 	}
+	m_portAskOpen = FALSE;
+	m_portAskChoice = 1;
+	m_portAskHover = -1;
+	::memset(m_portStartCar, 0, sizeof(m_portStartCar));
+	p_context->m_carBuildModel.Serialize(m_portStartCar);
 	m_portQuickCursor.SetSaveSystem(&p_context->m_saveSystem);
 	m_portQuickCursor.Begin(4);
 	m_portSavePending = FALSE;
@@ -283,6 +288,7 @@ void CarBuildScreen::PortLoadName()
 		m_portName[m_portNameLength++] = static_cast<LegoChar>(buffer[i]);
 	}
 	m_portName[m_portNameLength] = '\0';
+	::memcpy(m_portStartName, m_portName, sizeof(m_portStartName));
 	SDL_Log("Build car: racer '%s'", m_portName);
 }
 
@@ -391,6 +397,14 @@ void CarBuildScreen::PortExit(LegoS32 p_exit)
 		return;
 	}
 	PortClearPaintPreview();
+	if (p_exit == c_portExitBack && !m_portAskOpen && PortHasUnsavedChanges()) {
+		m_portAskOpen = TRUE;
+		m_portAskChoice = 1; // KEEP BUILDING first: a stray Enter loses nothing
+		PortSetTyping(FALSE);
+		m_soundGroupBinding->PlaySoundByIndex(6);
+		return;
+	}
+	m_portAskOpen = FALSE;
 	if (p_exit != c_portExitBack) {
 		if (!PortStoreName()) {
 			m_portNameFlashMs = 4000; // the box turns red and a note asks for a name
@@ -513,4 +527,17 @@ void CarBuildScreen::OnChar(undefined4 p_char)
 	m_portName[m_portNameLength] = '\0';
 	m_portCaretMs = 0;
 	m_portNameFlashMs = 0; // the "please enter a name" note goes once there is one
+}
+
+// Unsaved: editing a racer whose car or name changed since Build Car opened. A new racer's BACK
+// goes to Build Driver and keeps the car, so it loses nothing.
+LegoBool32 CarBuildScreen::PortHasUnsavedChanges()
+{
+	if (m_context->m_modelBuilder.GetMenuFlowFlags() & DriverModelBuilder::c_menuFlowNewRacer) {
+		return FALSE;
+	}
+	LegoU8 car[c_carBuildSaveBufferSize];
+	::memset(car, 0, sizeof(car));
+	m_context->m_carBuildModel.Serialize(car);
+	return ::memcmp(car, m_portStartCar, sizeof(car)) != 0 || ::strcmp(m_portName, m_portStartName) != 0;
 }

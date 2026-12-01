@@ -324,6 +324,7 @@ public:
 
 	enum {
 		c_paintFixedFlag = 0x80, // [library:config] LegoRacers4K: painted chassis colour flag
+		c_paintKeepAboveZ = 5,   // [library:config] chassis faces from this height up (steering wheel) keep their colour
 		c_indexCommandModeMask = 0x3000,
 		c_indexCommandTextured = 0x1000,
 		c_indexCommandQuad = 0x2000,
