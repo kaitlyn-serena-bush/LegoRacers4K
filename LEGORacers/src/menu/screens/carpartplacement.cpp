@@ -888,7 +888,7 @@ LegoBool32 CarModelScreenBase::CarPartPlacement::CommitPiece()
 	LegoS32 result = m_context->m_carBuildModel.TestPlacement(pieceRecord, x, y, rotation);
 	if (result < 0) {
 		if (result != -7) {
-			m_soundGroupBinding->PlaySoundByIndex(18);
+			MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		}
 		else {
 			m_screen->ShowPlacementError();
@@ -915,7 +915,7 @@ LegoBool32 CarModelScreenBase::CarPartPlacement::UndoLastPiece(
 	LegoS32 count = carModel->GetPlacedPieceCount();
 
 	if (count == 1) {
-		m_soundGroupBinding->PlaySoundByIndex(18);
+		MenuSound_PlayDeny(m_soundGroupBinding); // [library:audio]
 		*p_colorRecordIndex = 0;
 		*p_pieceType = 0;
 		*p_partType = 0;
