@@ -1,4 +1,21 @@
-# LEGO Racers, portable
+# LEGO Racers 4K
+
+**Status: complete (December 2, 2026).** This branch, `modern-port`, is the finished 4K version of LEGO Racers (1999). It builds on the portable version described below. The HD artwork and the original game's data are not in this repository.
+
+## Sound credits
+
+The 4K version's menu and Build Car sounds were cut, faded and levelled from these [Freesound](https://freesound.org/) recordings:
+
+| Sound | Author | License | Used for |
+| - | - | - | - |
+| [Lego Bricks](https://freesound.org/s/431420/) | byjoshberry | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Button click, picking a racer or part, snapping a brick on, taking it off |
+| [Building_lego_sound.wav](https://freesound.org/s/595399/) | AikenOli4 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (no commercial use) | Button hover |
+| [Lego falling on wooden floor](https://freesound.org/s/707543/) | LiezelDippenaar | CC0 | Tabs and pages, rotating a brick |
+| [Spray bottle.wav](https://freesound.org/s/271461/) | bdunis4 | CC0 | Painting |
+| [Modern UI Hover](https://freesound.org/s/770203/) | yuugfr1a | CC0 | Option sliders |
+| [owl-plonk-200ms-via-209010](https://freesound.org/s/725407/) | Jerimee | CC0 | A brick that can't be placed |
+
+## About the portable version
 
 This initiative is a portable version of LEGO Racers (1999) based on the [decompilation project](https://github.com/isledecomp/racers). Our primary goal is to transform the codebase to achieve platform independence, thereby enhancing compatibility across various systems while preserving the original game's experience as faithfully as possible.
 
