@@ -14,8 +14,7 @@
 
 namespace
 {
-const LegoFloat c_fullVolume = 1.0f;  // the LEGO sounds are levelled in their samples
-const LegoFloat c_pageVolume = 0.85f; // -4.5 dB: a soft swish (Master: slightly louder)
+const LegoFloat c_fullVolume = 1.0f; // the LEGO sounds are levelled in their samples
 const LegoFloat c_paintVolume = 0.9f;
 const LegoFloat c_volumeStepVolume = 0.85f;
 
@@ -86,7 +85,7 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 		break;
 	}
 	case e_menuSoundPage:
-		PlayFile(p_binding, "cammove.pcm", c_pageVolume);
+		PlayFile(p_binding, "cammove.pcm", c_fullVolume);
 		break;
 	case e_menuSoundCarTurn:
 	case e_menuSoundCarGrab:

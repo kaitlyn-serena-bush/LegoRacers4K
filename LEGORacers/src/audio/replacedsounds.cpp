@@ -9,7 +9,6 @@ namespace
 #include "../menu/denyplace.inc"
 #include "../menu/legosounds.inc"
 #include "../menu/menuselect.inc"
-#include "../menu/pagewoosh.inc"
 
 struct Replacement {
 	const LegoChar* m_file;
@@ -30,7 +29,7 @@ const Replacement c_replacements[] = {
 	REPLACEMENT("discnnct.pcm", c_takeOffSamples, 44100),   // a brick comes off
 	REPLACEMENT("rotatepc.pcm", c_rotateSamples, 44100),    // rotating a brick, undo and redo
 	REPLACEMENT("noconnct.pcm", c_denyPlaceSamples, 22050), // a brick that cannot go there
-	REPLACEMENT("cammove.pcm", c_pageWooshSamples, 22050),  // tabs and pages
+	REPLACEMENT("cammove.pcm", c_tabsSamples, 44100),       // tabs and pages
 };
 
 const LegoS32 c_replacementCount = sizeof(c_replacements) / sizeof(c_replacements[0]);
