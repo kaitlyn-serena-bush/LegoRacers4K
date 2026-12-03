@@ -486,6 +486,7 @@ LegoBool32 SingleRaceSelectBase::HandleModeChanged(MenuWidget* p_source)
 		}
 		m_modeSwitchMenuId = menu;
 		m_nextMenuId = menu;
+		MenuSound_PageChanged(); // [library:audio]
 		// The picker's own (hidden) carousel never finishes animating, so do not wait on it.
 		m_clickedWidget = NULL;
 		m_navPending = TRUE;

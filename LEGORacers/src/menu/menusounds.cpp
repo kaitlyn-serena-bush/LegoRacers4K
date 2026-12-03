@@ -29,6 +29,10 @@ void LogSound(const char* p_what, LegoS32 p_value, LegoFloat p_volume)
 	}
 }
 
+// When a tab or page last changed: what the new page selects as it opens makes no sound of its own.
+Uint64 g_lastPageMs = 0;
+const Uint64 c_pageQuietMs = 300;
+
 void PlayFile(SoundGroupBinding* p_binding, const LegoChar* p_file, LegoFloat p_volume)
 {
 	if (p_binding) {
@@ -41,6 +45,11 @@ void MenuSound_PlayDeny(SoundGroupBinding* p_binding)
 {
 	LogSound("deny", 0, 1.0f);
 	PlayFile(p_binding, "noconnct.pcm", c_fullVolume);
+}
+
+void MenuSound_PageChanged()
+{
+	g_lastPageMs = SDL_GetTicks();
 }
 
 void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
@@ -57,13 +66,14 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 		// of them (four at once were four times as loud).
 		static Uint64 s_lastSelectMs = 0;
 		Uint64 now = SDL_GetTicks();
-		if (!s_lastSelectMs || now - s_lastSelectMs >= 30) {
+		if ((!s_lastSelectMs || now - s_lastSelectMs >= 30) && (!g_lastPageMs || now - g_lastPageMs >= c_pageQuietMs)) {
 			PlayFile(p_binding, "hilight1.pcm", c_fullVolume);
 		}
 		s_lastSelectMs = now;
 		break;
 	}
 	case e_menuSoundPage:
+		MenuSound_PageChanged();
 		PlayFile(p_binding, "cammove.pcm", c_fullVolume);
 		break;
 	case e_menuSoundCarTurn:
@@ -99,5 +109,5 @@ void MenuSound_PlayPress(SoundGroupBinding* p_binding, LegoU32 p_ownSound)
 void MenuSound_PlayVolumeStep(SoundGroupBinding* p_binding, LegoS32 p_level)
 {
 	LogSound("volume-step", p_level, c_fullVolume);
-	PlayFile(p_binding, "slider2.pcm", c_fullVolume);
+	PlayFile(p_binding, "slider.pcm", c_fullVolume);
 }

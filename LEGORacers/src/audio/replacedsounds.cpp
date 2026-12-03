@@ -22,13 +22,14 @@ const Replacement c_replacements[] = {
 	REPLACEMENT("hilight1.pcm", c_hoverSamples),     // button hover
 	REPLACEMENT("activate.pcm", c_clickSamples),     // button click
 	REPLACEMENT("backup.pcm", c_clickSamples),       // BACK
-	REPLACEMENT("slider2.pcm", c_sliderSamples),     // option sliders
 	REPLACEMENT("movbrick.pcm", c_pickSamples),      // picking a brick, racer or part
 	REPLACEMENT("connect.pcm", c_snapOnSamples),     // a brick snaps on
 	REPLACEMENT("discnnct.pcm", c_takeOffSamples),   // a brick comes off
 	REPLACEMENT("rotatepc.pcm", c_rotateSamples),    // rotating a brick, undo and redo
 	REPLACEMENT("noconnct.pcm", c_denyPlaceSamples), // a brick that cannot go there
 	REPLACEMENT("cammove.pcm", c_tabsSamples),       // tabs and pages
+	REPLACEMENT("slider2.pcm", c_tabsSamples),       // the arrow pickers: circuits, races, time trial, players, laps
+	REPLACEMENT("slider.pcm", c_sliderSamples),      // the Options sliders (not a file of the game\'s)
 	REPLACEMENT("paint.pcm", c_paintSamples),        // painting a brick (not a file of the game's)
 };
 
