@@ -210,6 +210,12 @@ LegoBool32 SoundBuffer::LoadSoundData(SoundData* p_data)
 	LegoS32 sampleRate = p_data->m_sampleRate << p_data->m_shift;
 	m_sampleRate = (LegoFloat) sampleRate;
 
+	// [library:audio] LegoRacers4K: the playing speed was worked out from the default 22050 Hz before
+	// this sound was known; a port sound at another rate would play at the wrong speed.
+	if (p_data->m_loaded == SoundData::c_loadedSamples) {
+		m_directSoundFrequency = (LegoS32) (m_sampleRate * m_frequencyScale);
+	}
+
 	if (!CreateDirectSoundBuffer(p_data->m_decodedSize << p_data->m_shift)) {
 		return FALSE;
 	}

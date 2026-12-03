@@ -12,7 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const DWORD c_engineSampleRate = 22050;
+// [library:audio] LegoRacers4K: mixed at 44100 Hz (was 22050), so sounds above the original game's rate
+// keep their top half. Every buffer is pitched from its own rate, so the rest sounds as before.
+static const DWORD c_engineSampleRate = 44100;
 static const DWORD c_engineChannels = 2;
 
 static ma_engine g_engine;

@@ -1,19 +1,20 @@
 #include "menu/screens/editdriverscreen.h"
 
+#include "audio/soundgroupbinding.h"
+#include "camera/golcamera.h"
+#include "font/golfont.h"
 #include "golhashtable.h"
 #include "golname.h"
 #include "golstream.h"
 #include "golstring.h"
 #include "golstringtable.h"
+#include "input/inputdevice.h"
 #include "menu/menudialog.h"
 #include "menu/menugamecontext.h"
 #include "menu/menuscreencreateparams.h"
 #include "menu/menuscreenid.h"
-#include "camera/golcamera.h"
+#include "menu/menusounds.h"
 #include "menu/portlayout.h"
-#include "audio/soundgroupbinding.h"
-#include "font/golfont.h"
-#include "input/inputdevice.h"
 #include "racer/drivercosmetics.h"
 #include "render/gold3drenderdevice.h"
 #include "save/memorycardsavegame.h"
@@ -139,8 +140,6 @@ void EditDriverScreen::CreateDriverScene()
 
 	m_modelSlot.Create(&createParams);
 	m_sceneView.AddElement(&m_modelSlot);
-
-
 }
 
 // FUNCTION: LEGORACERS 0x0047d2f0
@@ -396,7 +395,12 @@ void EditDriverScreen::Navigate()
 }
 
 // FUNCTION: LEGORACERS 0x0047da50
-LegoBool32 EditDriverScreen::HandleKeyDown(MenuWidget* p_source, InputEventQueue::Event* p_event, undefined4 p_x, undefined4 p_y)
+LegoBool32 EditDriverScreen::HandleKeyDown(
+	MenuWidget* p_source,
+	InputEventQueue::Event* p_event,
+	undefined4 p_x,
+	undefined4 p_y
+)
 {
 	if (m_navPending) {
 		return TRUE;
@@ -696,17 +700,17 @@ void EditDriverScreen::PortLayoutGrids()
 		return rect;
 	};
 	for (LegoS32 i = 0; i < c_portTabs; i++) {
-		m_portTabRects[i] = R(static_cast<LegoFloat>(c_gridLeft + i * (c_tabWidth + c_tabGap)), c_tabTop, c_tabWidth, 30);
+		m_portTabRects[i] =
+			R(static_cast<LegoFloat>(c_gridLeft + i * (c_tabWidth + c_tabGap)), c_tabTop, c_tabWidth, 30);
 	}
 	for (LegoS32 i = 0; i < c_portCells; i++) {
 		LegoS32 column = i % c_portColumns;
 		LegoS32 row = i / c_portColumns;
-		m_portCellRects[i] = R(
-			static_cast<LegoFloat>(c_gridLeft + column * (c_cell + c_gap)),
-			static_cast<LegoFloat>(c_gridTop + row * (c_cell + c_gap)),
-			c_cell,
-			c_cell
-		);
+		m_portCellRects[i] =
+			R(static_cast<LegoFloat>(c_gridLeft + column * (c_cell + c_gap)),
+			  static_cast<LegoFloat>(c_gridTop + row * (c_cell + c_gap)),
+			  c_cell,
+			  c_cell);
 	}
 	LegoFloat gridWidth = static_cast<LegoFloat>(c_portColumns * c_cell + (c_portColumns - 1) * c_gap);
 	LegoFloat gridBottom = static_cast<LegoFloat>(c_gridTop + c_portRows * c_cell + (c_portRows - 1) * c_gap);
@@ -728,7 +732,11 @@ void EditDriverScreen::PortLayoutGrids()
 	LegoS32 areaBottom = Y(440);
 	if (frameH <= areaBottom - areaTop && X(830) - frameW >= X(470)) {
 		Rect local = *frame->GetRect();
-		PortLayout::MoveBy(frame, X(830) - (local.m_right), areaTop + ((areaBottom - areaTop - frameH) >> 1) - local.m_top);
+		PortLayout::MoveBy(
+			frame,
+			X(830) - (local.m_right),
+			areaTop + ((areaBottom - areaTop - frameH) >> 1) - local.m_top
+		);
 		PortLayout::FitCamera(&m_sceneView); // the whole frame, widescreen sides too
 	}
 	else {
@@ -771,8 +779,8 @@ void EditDriverScreen::PortLayoutGrids()
 		m_portPageRects[i].m_left += dx;
 		m_portPageRects[i].m_right += dx;
 	}
-		// With the camera covering the whole frame (PortLayout::FitCamera) the racer and its stand are
-		// centred: no sideways move is needed (measured at 16:9 and 4:3).
+	// With the camera covering the whole frame (PortLayout::FitCamera) the racer and its stand are
+	// centred: no sideways move is needed (measured at 16:9 and 4:3).
 
 	PortLayout::ScaleTitle(&m_infoLabel, 0.7f, 320);
 	const Rect* title = m_infoLabel.GetRect();
@@ -784,11 +792,19 @@ void EditDriverScreen::PortLayoutGrids()
 		m_randomButton.SetText(&s_randomText);
 	}
 	const Rect* mix = m_randomButton.GetRect();
-	PortLayout::MoveTo(&m_randomButton, m_portCellRects[0].m_left - m_randomButton.GetImageWidth(), Y(gridBottom + 24) - ((mix->m_bottom - mix->m_top) >> 1));
+	PortLayout::MoveTo(
+		&m_randomButton,
+		m_portCellRects[0].m_left - m_randomButton.GetImageWidth(),
+		Y(gridBottom + 24) - ((mix->m_bottom - mix->m_top) >> 1)
+	);
 	const Rect* done = m_doneButton.GetRect();
 	LegoS32 doneRight = done->m_left + m_doneButton.GetLabelRect()->m_right;
 	// The real bottom-right corner, opposite BACK (ESC) (the same place as X(830) below 21:9).
-	PortLayout::MoveBy(&m_doneButton, 640 + extra - static_cast<LegoS32>(22.0f * s) - doneRight, m_backButton.GetRect()->m_bottom - done->m_bottom);
+	PortLayout::MoveBy(
+		&m_doneButton,
+		640 + extra - static_cast<LegoS32>(22.0f * s) - doneRight,
+		m_backButton.GetRect()->m_bottom - done->m_bottom
+	);
 }
 
 void EditDriverScreen::PortCreateGrids()
@@ -865,7 +881,7 @@ void EditDriverScreen::PortSetTab(LegoS32 p_tab)
 	m_portTab = p_tab;
 	m_portGrids[p_tab].ShowPage(m_portChosen[p_tab] / c_portCells);
 	if (m_soundGroupBinding) {
-		m_soundGroupBinding->PlaySoundByIndex(6);
+		MenuSound_Play(m_soundGroupBinding, e_menuSoundPage); // [library:audio]
 	}
 }
 
@@ -962,7 +978,7 @@ LegoBool32 EditDriverScreen::PortClick(LegoS32 p_x, LegoS32 p_y)
 		LegoS32 pages = PortPages(m_portTab);
 		grid->ShowPage((grid->GetPage() + (m_portHoverPage ? 1 : pages - 1)) % pages);
 		if (m_soundGroupBinding) {
-			m_soundGroupBinding->PlaySoundByIndex(6);
+			MenuSound_Play(m_soundGroupBinding, e_menuSoundPage); // [library:audio]
 		}
 		return TRUE;
 	}
@@ -1003,7 +1019,13 @@ LegoBool32 EditDriverScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 		LegoBool32 bright = on || m_portHoverTab == i;
 		Fill(rect, on ? 0x24ffffff : c_cellFill);
 		Frame(rect, on ? 2.5f * s : 1.2f * s, on ? c_white : c_grey);
-		text(c_tabNames[i], (rect.m_left + rect.m_right) >> 1, (rect.m_top + rect.m_bottom) >> 1, 17.0f, bright ? c_white : c_grey);
+		text(
+			c_tabNames[i],
+			(rect.m_left + rect.m_right) >> 1,
+			(rect.m_top + rect.m_bottom) >> 1,
+			17.0f,
+			bright ? c_white : c_grey
+		);
 	}
 
 	PartGrid* grid = &m_portGrids[m_portTab];
@@ -1018,7 +1040,13 @@ LegoBool32 EditDriverScreen::Draw(Rect* p_arg1, Rect* p_arg2)
 		Fill(rect, on ? c_cellLitFill : c_cellFill);
 		Frame(rect, on ? 3.0f * s : (hover ? 2.0f * s : 1.2f * s), on || hover ? c_white : c_grey);
 		if (m_portTab == 0 && grid->GetValue(first + i) == 0) {
-			text("NO HAT", (rect.m_left + rect.m_right) >> 1, (rect.m_top + rect.m_bottom) >> 1, 12.0f, on || hover ? c_white : c_grey);
+			text(
+				"NO HAT",
+				(rect.m_left + rect.m_right) >> 1,
+				(rect.m_top + rect.m_bottom) >> 1,
+				12.0f,
+				on || hover ? c_white : c_grey
+			);
 		}
 	}
 	grid->Draw();

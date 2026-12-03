@@ -60,3 +60,13 @@ Changes apply on the next race. Delete that controls.ini to get the defaults bac
 
 Single-player races use player 1's controls from the same screen: the first
 plugged-in gamepad, and the keyboard set 1 keys at the same time.
+
+SOUND CREDITS
+Menu and Build sounds made from recordings on freesound.org (cut, trimmed and levelled):
+- "Lego Bricks" by byjoshberry, freesound.org/s/431420, CC BY 4.0
+  (creativecommons.org/licenses/by/4.0)
+- "Building_lego_sound.wav" by AikenOli4, freesound.org/s/595399, CC BY-NC 4.0: not for commercial use
+  (creativecommons.org/licenses/by-nc/4.0)
+- "Lego falling on wooden floor.wav" by LiezelDippenaar, freesound.org/s/707543, CC0
+- "Modern UI Hover" by yuugfr1a, freesound.org/s/770203, CC0
+- "owl-plonk-200ms-via-209010" by Jerimee, freesound.org/s/725407, CC0

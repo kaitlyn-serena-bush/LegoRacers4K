@@ -1,6 +1,7 @@
 #include "audio/sounddata.h"
 
 #include "audio/audiohelpers.h"
+#include "audio/replacedsounds.h"
 #include "decomp.h"
 #include "golfile.h"
 #include "golstream.h"
@@ -53,6 +54,11 @@ LegoBool32 SoundData::Load(const LegoChar* p_path)
 	GolFile file;
 
 	Release();
+
+	// [library:audio] LegoRacers4K: some menu sound files play a new sound instead.
+	if (ReplacedSound_Load(p_path, this)) {
+		return TRUE;
+	}
 
 	if (file.BufferedOpen(p_path, GolStream::c_modeRead, c_fileBufferSize)) {
 		return FALSE;

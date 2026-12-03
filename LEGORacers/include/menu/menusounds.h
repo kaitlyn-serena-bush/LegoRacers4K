@@ -28,7 +28,7 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue);
 void MenuSound_PlayDeny(SoundGroupBinding* p_binding);
 void MenuSound_PlayPress(SoundGroupBinding* p_binding, LegoU32 p_ownSound);
 
-// Options volume slider: a soft tick whose pitch follows the level (0-100).
+// Options volume slider: one soft tick per step, the same at every level.
 void MenuSound_PlayVolumeStep(SoundGroupBinding* p_binding, LegoS32 p_level);
 
 // Menu sound bank (MENUDATA/GENC0R0.SBK), 1-based like SoundGroupBinding::PlaySoundByIndex.
