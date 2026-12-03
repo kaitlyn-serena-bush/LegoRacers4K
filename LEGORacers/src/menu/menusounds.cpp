@@ -52,6 +52,15 @@ void MenuSound_PageChanged()
 	g_lastPageMs = SDL_GetTicks();
 }
 
+void MenuSound_PageOpened()
+{
+	const Uint64 c_pageLoadMs = 3000;
+	Uint64 now = SDL_GetTicks();
+	if (g_lastPageMs && now - g_lastPageMs < c_pageLoadMs) {
+		g_lastPageMs = now;
+	}
+}
+
 void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue)
 {
 	if (!p_binding) {

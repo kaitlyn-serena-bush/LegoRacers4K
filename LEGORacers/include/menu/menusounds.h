@@ -23,6 +23,9 @@ void MenuSound_Play(SoundGroupBinding* p_binding, MenuSoundCue p_cue);
 // A page changed and its own control plays the sound: only keeps the new page's selection quiet.
 void MenuSound_PageChanged();
 
+// The new page is ready: the quiet counts from here, however long it took to load.
+void MenuSound_PageOpened();
+
 // The one button press. Every button calls this when it is pressed, whichever way (click, Enter,
 // Esc, a pad button, a button the port draws itself). p_ownSound is the button's own sound from
 // the game data (1-based menu sound, 0 = none given); back buttons pass MenuSound_c_back.

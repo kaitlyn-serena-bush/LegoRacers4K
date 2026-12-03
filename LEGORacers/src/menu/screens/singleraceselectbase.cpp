@@ -1277,6 +1277,7 @@ void SingleRaceSelectBase::UpdateGridLook()
 // frame is shown and kept (in p_cache, between visits, until the window size changes).
 void SingleRaceSelectBase::StartGridCapture(GridStillCache* p_cache)
 {
+	MenuSound_PageOpened(); // [library:audio]
 	m_gridCache = p_cache;
 	if (p_cache->m_width != m_gridCellW || p_cache->m_height != m_gridCellH) {
 		for (LegoS32 i = 0; i < c_gridMax; i++) {
